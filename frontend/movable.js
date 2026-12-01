@@ -165,6 +165,7 @@ export function movableDialogs(labels = {}, skip = ".cc-vergroter, .cc-origineel
   if (watching || typeof MutationObserver === "undefined") return stopWatching;
   watching = true;
   const wire = (dialog) => {
+    guardBackdrop(dialog);
     if (dialog.dataset.ccVersleepbaar || dialog.matches(skip)) return;
     const header = dialog.querySelector(".cdx-dialog__header");
     if (!header) return;
@@ -179,6 +180,25 @@ export function movableDialogs(labels = {}, skip = ".cc-vergroter, .cc-origineel
   watching.observe(document.body, { childList: true, subtree: true });
   scan();
   return stopWatching;
+}
+/* A double-click on a button that opens a dialog: the second click lands on the backdrop that
+   just appeared, and Codex closes the dialog on a click there (robustness test 3, Olaf
+   1-12-2026). For a short moment after it opens, clicks on the backdrop itself are ignored;
+   Escape and the close button still work. Every dialog, also those that are not movable. */
+export const BACKDROP_GUARD_MS = 600;
+export function guardBackdrop(dialog, ms = BACKDROP_GUARD_MS) {
+  const backdrop = dialog?.parentElement;
+  if (!backdrop || !backdrop.classList.contains("cdx-dialog-backdrop") || backdrop.dataset.ccBeschermd) return;
+  backdrop.dataset.ccBeschermd = "1";
+  const until = Date.now() + ms;
+  const stop = (event) => {
+    if (event.target === backdrop && Date.now() < until) {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+    }
+  };
+  backdrop.addEventListener("mousedown", stop, true);
+  backdrop.addEventListener("click", stop, true);
 }
 // Stops watching (the tests; a page never needs it).
 function stopWatching() {

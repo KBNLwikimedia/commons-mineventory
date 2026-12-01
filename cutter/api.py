@@ -593,6 +593,10 @@ def patch_object(mid, n, object_id):
         raise DetectionError("Te wijzigen: 'bijschrift', 'naam', 'status', 'prullenbak' en 'item'.", status=400)
     file = _page_file(mid, n)
     service = _service()
+    # An object in the trash is not changed, except to take it out: it may have been put there in
+    # another tab meanwhile (robustness test 4, Olaf 1-12-2026). The interface then reloads the list.
+    if body.get("prullenbak") is not False and set(body) - {"prullenbak"} and service.in_trash(file, n, object_id):
+        raise DetectionError("Dit object staat in de prullenbak, misschien weggezet in een ander tabblad; er is niets gewijzigd.", status=409, code="object_in_trash")
     if "prullenbak" in body:
         if not isinstance(body["prullenbak"], bool):
             raise DetectionError("'prullenbak' is true of false.", status=400)

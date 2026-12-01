@@ -53,28 +53,16 @@
            and what is found gets that item as its depicts. Read only: the search word is the English label. -->
       <cdx-accordion v-if="commonsDepicts.length" v-model="open.beeldtaf" class="cc-deel-uitklap" data-deel="beeldtaf">
         <template #title>{{ t("panel.commons_depicts", { n: commonsDepicts.length }) }}</template>
-        <!-- The explanation as a short list (wish Olaf). -->
+        <!-- What Commons says, then at once the items (wish Olaf 27-11-2026); how they work under them. -->
         <div class="cc-uitleg cc-termen-uitleg">
           <p>
             {{ t("panel.commons_depicts_intro_before") }}
             (<a href="https://www.wikidata.org/wiki/Property:P180" target="_blank" rel="noopener">P180</a>)
             {{ t("panel.commons_depicts_intro_after") }}
           </p>
-          <ul class="cc-uitleg-lijst">
-            <li><strong>{{ t("panel.commons_depicts_single") }}</strong> {{ t("panel.commons_depicts_click") }}</li>
-            <li><strong>{{ t("panel.commons_depicts_bulk") }}</strong> {{ t("panel.commons_depicts_untick") }}</li>
-            <li><strong>{{ t("panel.commons_depicts_results") }}</strong> {{ t("panel.terms_colours") }}</li>
-            <!-- Something new for depicts: the three ways, as links to their sections (wish Olaf). -->
-            <li>
-              <strong>{{ t("panel.commons_depicts_add_new") }}</strong>
-              <ul>
-                <li>{{ t("panel.commons_depicts_try") }} <button type="button" class="cc-link" @click="showSuggestions">{{ t("panel.suggestions") }}</button></li>
-                <li>{{ t("panel.commons_depicts_use") }} <button type="button" class="cc-link" @click="showSearch">{{ t("panel.search") }}</button> {{ t("panel.commons_depicts_below") }}</li>
-                <li>{{ t("panel.commons_depicts_go") }} <button type="button" class="cc-link" @click="showPointOrDraw">{{ t("panel.point_or_draw") }}</button></li>
-              </ul>
-            </li>
-          </ul>
         </div>
+        <!-- The tick-box links above the items they tick (wish Olaf 27-11-2026). -->
+        <tick-links class="cc-termen-alles" :label="t('objects.select_label')" :keys="TERM_LINKS" :disabled="busy" @all="setExcludedItems([])" @none="setExcludedItems(commonsDepicts.map((item) => item.q))" @invert="invertItems(commonsDepicts.map((item) => item.q))" />
         <div class="cc-knoppen">
           <span v-for="item in commonsDepicts" :key="item.q" class="cc-term" :class="{ 'cc-term-uit': excludedItems.includes(item.q), ...resultClass(itemCount(item), itemWord(item)) }">
             <input
@@ -99,7 +87,7 @@
               <span v-if="itemCount(item) || wasSearched(itemWord(item))" class="cc-term-aantal">{{ itemCount(item) }}</span>
             </cdx-button>
           </span>
-          <!-- The tick-box links next to the button they steer, under the items (wish Olaf). -->
+          <!-- The button for all ticked items, under the items (wish Olaf). -->
           <div class="cc-termen-bulk">
           <!-- After the first round (an item has a linked object) the label says "again" (wish Olaf). The amount
                is what it really costs: a word searched before comes from the cache, free. -->
@@ -113,11 +101,27 @@
             {{ t(depictsLabel, { n: includedItems.length }) }}
             <span class="cc-kosten">{{ itemsCost(includedItems) }}</span>
           </cdx-button>
-          <tick-links class="cc-termen-alles" :label="t('objects.select_label')" :keys="TERM_LINKS" :disabled="busy" @all="setExcludedItems([])" @none="setExcludedItems(commonsDepicts.map((item) => item.q))" @invert="invertItems(commonsDepicts.map((item) => item.q))" />
           </div>
         </div>
         <busy-note v-if="busy && where === 'commons-depicts'" :message="t('busy.sam')" />
         <result-message v-if="lastResult && resultAt === 'commons-depicts' && !busy" v-bind="resultProps(lastResult)" :busy="busy" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
+        <!-- The explanation as a short list (wish Olaf), under the items (wish Olaf 27-11-2026). -->
+        <div class="cc-uitleg cc-termen-uitleg">
+          <ul class="cc-uitleg-lijst">
+            <li><strong>{{ t("panel.commons_depicts_single") }}</strong> {{ t("panel.commons_depicts_click") }}</li>
+            <li><strong>{{ t("panel.commons_depicts_bulk") }}</strong> {{ t("panel.commons_depicts_untick") }}</li>
+            <li><strong>{{ t("panel.commons_depicts_results") }}</strong> {{ t("panel.terms_colours") }}</li>
+            <!-- Something new for depicts: the three ways, as links to their sections (wish Olaf). -->
+            <li>
+              <strong>{{ t("panel.commons_depicts_add_new") }}</strong>
+              <ul>
+                <li>{{ t("panel.commons_depicts_try") }} <button type="button" class="cc-link" @click="showSuggestions">{{ t("panel.suggestions") }}</button></li>
+                <li>{{ t("panel.commons_depicts_use") }} <button type="button" class="cc-link" @click="showSearch">{{ t("panel.search") }}</button> {{ t("panel.commons_depicts_below") }}</li>
+                <li>{{ t("panel.commons_depicts_go") }} <button type="button" class="cc-link" @click="showPointOrDraw">{{ t("panel.point_or_draw") }}</button></li>
+              </ul>
+            </li>
+          </ul>
+        </div>
       </cdx-accordion>
     </cdx-accordion>
 

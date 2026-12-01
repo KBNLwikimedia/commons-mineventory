@@ -154,6 +154,8 @@
           :hovered="hoveredId"
           :new-ids="newIds"
           :result-ids="resultIds"
+          :notices="rowNotices"
+          @dismiss="dismiss"
           @toggle="toggleSelected"
           @select="selectInList"
           @focus="focusObject"
@@ -597,7 +599,9 @@ function undoAction(run, where, done = t("feedback.undone"), label = "") {
 // asked for it (wish Olaf), with `where`: commons, ai-beschrijving, ai-zoektermen, ai-alles,
 // vergroter, opslaan, objecten, bulk (just above the bulk tabs).
 const topNotices = computed(() => notices.value.filter((n) => !n.where));
-const objectNotices = computed(() => notices.value.filter((n) => n.where === "objecten"));
+// About one object (`at`): shown in the list at that object (ObjectList.vue); the rest above the list.
+const objectNotices = computed(() => notices.value.filter((n) => n.where === "objecten" && !n.at));
+const rowNotices = computed(() => notices.value.filter((n) => n.where === "objecten" && n.at));
 const noticesAt = (where) => notices.value.filter((n) => n.where === where);
 function dismiss(id) {
   const notice = notices.value.find((n) => n.id === id);
@@ -622,11 +626,13 @@ function warnDamaged(copies) {
     remember: fresh.map((c) => `${file.value?.mid}/${pageN.value}/${c.bestand}`),
   });
 }
-function fail(error, where = undefined) {
+// `at`: the object the action was about; with where "objecten" the list shows the message at that
+// object, or where it was when it is gone (wish Olaf 1-12-2026).
+function fail(error, where = undefined, at = undefined) {
   // Not found: the object (or page) changed elsewhere, e.g. in another tab. The list is loaded
   // again, so it shows what is really there, and the message says so.
-  const stale = error?.status === 404 && Boolean(file.value && page.value);
-  notify("error", errorText(t, error) + (stale ? ` ${t("feedback.list_reloaded")}` : ""), where ? { where } : {});
+  const stale = (error?.status === 404 || error?.code === "object_in_trash") && Boolean(file.value && page.value);
+  notify("error", errorText(t, error) + (stale ? ` ${t("feedback.list_reloaded")}` : ""), { ...(where ? { where } : {}), ...(at ? { at } : {}) });
   if (stale) reloadObjects();
 }
 // The objects of the open page as the server has them now (free).
@@ -874,13 +880,13 @@ async function renameObject(id, typed) {
     if ("item" in body) {
       const oldLabel = before.item ? depictsItems().find((item) => item.q === before.item.q)?.label || before.item.label || before.item.q : "";
       const text = body.item ? t("objects.renamed_linked", { item: match.label, q: match.q }) : t("objects.renamed_unlinked", { item: oldLabel });
-      notify("warning", text, { where: "objecten", object: shownObject(changed, n), actions: [undo] });
+      notify("warning", text, { where: "objecten", at: id, object: shownObject(changed, n), actions: [undo] });
     } else {
-      // A plain rename: green, with Undo (wish Olaf 13-11-2026).
-      notify("success", t("feedback.renamed"), { where: "objecten", object: shownObject(changed, n), actions: [undo] });
+      // A plain rename: green, with Undo (wish Olaf 13-11-2026), at the object in the list (1-12-2026).
+      notify("success", t("feedback.renamed"), { where: "objecten", at: id, object: shownObject(changed, n), actions: [undo] });
     }
   } catch (error) {
-    fail(error, "objecten");
+    fail(error, "objecten", id);
   }
 }
 
@@ -1680,9 +1686,9 @@ async function removeShape(id) {
   try {
     const result = await del(`${objectPath(file.value.mid, pageN.value, id)}/vorm`);
     if (stillOn(key)) objects.value = objects.value.map((o) => (o.id === id ? result.object : o));
-    notify("success", t("objects.shape_removed", { name: objectName(result.object, props.config.taal, t) }), { where: "objecten" });
+    notify("success", t("objects.shape_removed", { name: objectName(result.object, props.config.taal, t) }), { where: "objecten", at: id });
   } catch (error) {
-    fail(error, "objecten");
+    fail(error, "objecten", id);
   }
 }
 

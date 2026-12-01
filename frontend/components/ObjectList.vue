@@ -22,9 +22,10 @@
     <slot name="under-header" />
     <p v-if="!objects.length" class="cc-leeg">{{ emptyText || t("objects.empty") }}</p>
     <ul ref="list" :class="{ 'cc-vaste-hoogte': listHeight }" :style="listHeight ? { height: `${listHeight}px` } : null">
+      <!-- A message about an object that is gone and was first in the list (wish Olaf 1-12-2026). -->
+      <li v-for="note in notesAt(null)" :key="`m${note.id}`" class="cc-object-melding"><notice-list :notices="[note]" @dismiss="emit('dismiss', $event)" /></li>
+      <template v-for="obj in sorted" :key="obj.id">
       <li
-        v-for="obj in sorted"
-        :key="obj.id"
         :data-id="obj.id"
         :class="[`cc-object-${obj.status}`, `cc-bron-${obj.bron}`, { focus: obj.id === focused, hover: obj.id === hovered, 'cc-nieuw': newIds.includes(obj.id), 'cc-uitkomst': resultIds.includes(obj.id) }]"
         @mouseenter="emit('hover', obj.id, true)"
@@ -90,6 +91,12 @@
           </cdx-button>
         </span>
       </li>
+      <!-- The outcome of an action on this object (renaming), or on one that stood here and is
+           gone now (e.g. put in the trash in another tab): in the list, not above it (wish Olaf 1-12-2026). -->
+      <li v-for="note in notesAt(obj.id)" :key="`m${note.id}`" class="cc-object-melding"><notice-list :notices="[note]" @dismiss="emit('dismiss', $event)" /></li>
+      </template>
+      <!-- Where it stood is not known: at the bottom of the list. -->
+      <li v-for="note in notesAt(undefined)" :key="`m${note.id}`" class="cc-object-melding"><notice-list :notices="[note]" @dismiss="emit('dismiss', $event)" /></li>
     </ul>
     <!-- The grey line under the list: drag it up or down to make the list shorter or longer
          (wish Olaf, 12-11-2026); arrow keys too, a double-click gives the list its own height back. -->
@@ -117,6 +124,7 @@ import { useT } from "../i18n.js";
 import SavedLabel from "./SavedLabel.vue";
 import AlsoFoundAs from "./AlsoFoundAs.vue";
 import TickLinks from "./TickLinks.vue";
+import NoticeList from "./NoticeList.vue";
 import { numberedNames, objectName } from "../state.js";
 import { classColor, classKey } from "../class-colors.js";
 import { readStored, removeStored, writeStored } from "../storage.js";
@@ -133,10 +141,12 @@ const props = defineProps({
   newIds: { type: Array, default: () => [] },
   // Objects the latest search message is about (found, or where a hit went): a green outline.
   resultIds: { type: Array, default: () => [] },
+  // Messages about one object ({id, at, …}): shown under that object, or where it stood.
+  notices: { type: Array, default: () => [] },
   mid: { type: String, required: true },
   n: { type: Number, required: true },
 });
-const emit = defineEmits(["toggle", "select", "focus", "open", "hover", "trash", "ungroup", "rename", "changed", "error"]);
+const emit = defineEmits(["toggle", "select", "focus", "open", "hover", "trash", "ungroup", "rename", "changed", "error", "dismiss"]);
 
 // Renaming in the list: Enter or leaving the field saves, Esc cancels; empty goes back
 // to the automatic name (which shows in grey while typing).
@@ -269,6 +279,34 @@ const sorted = computed(() =>
 // as the names in the image (numberedNames); the magnifier and Commons keep the name.
 const numbered = computed(() => numberedNames(props.objects, language, t));
 const listName = (obj) => numbered.value[obj.id] || name(obj);
+
+// Where a message about an object goes (wish Olaf 1-12-2026): under that object; when it is gone
+// from the list, under the object that stood just above it (null: it was the first); when that is
+// not known either, at the bottom (undefined). The list remembers, for each object that left it,
+// which one stood above it.
+const stoodAfter = new Map();
+watch(sorted, (now, before) => {
+  if (!before) return;
+  const present = new Set(now.map((o) => o.id));
+  before.forEach((obj, i) => {
+    if (present.has(obj.id)) return;
+    const above = before.slice(0, i).reverse().find((o) => present.has(o.id));
+    stoodAfter.set(obj.id, above ? above.id : null);
+  });
+});
+function anchorOf(note) {
+  if (sorted.value.some((o) => o.id === note.at)) return note.at;
+  return stoodAfter.has(note.at) ? stoodAfter.get(note.at) : undefined;
+}
+const notesAt = (anchor) => props.notices.filter((note) => anchorOf(note) === anchor);
+// A new message scrolls into view in the list (it may be far down).
+watch(
+  () => props.notices.map((n) => n.id).join(),
+  async () => {
+    await nextTick();
+    root.value?.querySelector(".cc-object-melding:last-of-type")?.scrollIntoView({ block: "nearest" });
+  }
+);
 // A new search message: the first object it is about (in list order) scrolls into view,
 // once the list shows it (wish Olaf).
 watch(

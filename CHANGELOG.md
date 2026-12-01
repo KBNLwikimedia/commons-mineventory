@@ -5,6 +5,18 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-01
+
+### Opgelost
+
+- **Dubbelklikken op een knop met een venster** (bijv. *Geselecteerde groeperen*): het venster bleef niet staan, want de tweede klik viel op de achtergrond die er net onder kwam (testlijst robuustheid, test 3, Olaf). Vlak na het openen negeert elk venster een klik op zijn achtergrond (`guardBackdrop` in `movable.js`); Escape en het kruisje werken gewoon.
+- **Hernoemen van een object dat in een ander tabblad in de prullenbak ging** (test 4): de server wijzigde het gewoon. Nu weigert de server elke wijziging aan een object in de prullenbak, behalve terugzetten (409 `object_in_trash`); de app laadt de lijst opnieuw en zet de rode melding in de lijst, op de plek waar het object stond (wens Olaf).
+
+### Gewijzigd
+
+- Meldingen over één object (hernoemen, de vorm weghalen) staan in de objectenlijst onder dat object, niet meer boven de lijst; is het object weg, dan op de plek waar het stond, anders onderaan (wens Olaf).
+- *Beeldt af, zonder regio*: na de eerste alinea meteen de vinkjesregel (*alle aan · alle uit · omkeren*) en de items, met daaronder de knop voor alle items; de uitleg over losse items, in bulk, de resultaten en nieuwe items staat onder de knoppen (wens Olaf).
+
 ## [0.44.0] - 2026-11-19
 
 ### Toegevoegd

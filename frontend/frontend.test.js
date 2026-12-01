@@ -1431,3 +1431,27 @@ it("shows a Q-id as a link to Wikidata, and other text as it is", () => {
   expect(link.text()).toBe("Q1137226");
   expect(mount(QidLink, { props: { q: "geen" }, global }).find("a").exists()).toBe(false);
 });
+
+// A double-click on a button that opens a dialog does not close it at once (test 3, Olaf 1-12-2026).
+import { guardBackdrop } from "./movable.js";
+
+it("ignores clicks on a dialog's backdrop just after it opens", () => {
+  vi.useFakeTimers();
+  const backdrop = document.createElement("div");
+  backdrop.className = "cdx-dialog-backdrop";
+  const dialog = document.createElement("div");
+  backdrop.appendChild(dialog);
+  document.body.appendChild(backdrop);
+  const closed = vi.fn();
+  backdrop.addEventListener("click", closed);
+  guardBackdrop(dialog, 600);
+  backdrop.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  expect(closed).not.toHaveBeenCalled();
+  dialog.dispatchEvent(new MouseEvent("click", { bubbles: true })); // inside the dialog: untouched
+  expect(closed).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(700);
+  backdrop.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  expect(closed).toHaveBeenCalledTimes(2);
+  backdrop.remove();
+  vi.useRealTimers();
+});

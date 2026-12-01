@@ -438,6 +438,7 @@
   "error.not_saved": "Dit object heeft geen opgeslagen uitsnede.",
   "error.nothing_saved": "Er is nog niets opgeslagen.",
   "error.nothing_selected": "Selecteer eerst een of meer objecten.",
+  "error.object_in_trash": "Dit object staat in de prullenbak, misschien weggezet in een ander tabblad; er is niets gewijzigd.",
   "error.request_too_large": "Het verzoek is te groot voor de server.",
   "error.server_error": "Er ging iets mis op de server. Probeer het opnieuw; blijft het misgaan, herlaad dan de pagina.",
   "error.server_unavailable": "De server is even niet bereikbaar (misschien start hij opnieuw op). Wacht even en probeer het opnieuw.",

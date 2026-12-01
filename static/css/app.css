@@ -1263,3 +1263,9 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 
 /* A text in another language than the interface (LanguageMark.vue). */
 .cc-taal-vervanger { display: inline-flex; vertical-align: middle; margin-left: 0.25rem; color: var(--color-subtle, #54595d); cursor: help; }
+/* The explanation under the depicts items: a little room after the buttons (wish Olaf 27-11-2026). */
+.cc-knoppen ~ .cc-termen-uitleg { margin-top: 0.75rem; }
+/* A message in the list of objects, at the object it is about (ObjectList.vue, wish Olaf 1-12-2026). */
+.cc-objecten li.cc-object-melding { display: block; padding: 0.15rem 0; border: 0; background: none; }
+.cc-objecten li.cc-object-melding .cdx-message { margin: 0; }
+.cc-objecten li.cc-object-melding:hover { background: none; }

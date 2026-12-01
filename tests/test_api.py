@@ -176,6 +176,11 @@ def test_object_patch_trash_and_restore(http):
     assert http.delete(url).get_json()["verwijderd"] == obj["id"]
     assert http.get(url).get_json()["in_prullenbak"] is True
     assert http.get("/api/v1/prullenbak").get_json()["aantal"] == 1
+    # Put in the trash in another tab: renaming it in the first tab changes nothing (test 4, Olaf 1-12-2026).
+    renamed = http.patch(url, json={"naam": "nog hier?"})
+    assert renamed.status_code == 409 and renamed.get_json()["code"] == "object_in_trash"
+    assert http.get(url).get_json().get("naam") is None
+    assert http.patch(url, json={"prullenbak": True}).status_code == 200
     assert http.patch(url, json={"prullenbak": False}).get_json()["in_prullenbak"] is False
     http.delete(url)
     assert http.delete(f"/api/v1/prullenbak/{ALBUM_MID}/1/{obj['id']}").get_json()["over"] == 0

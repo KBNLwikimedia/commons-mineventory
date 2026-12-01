@@ -171,6 +171,7 @@ De paden van vóór 0.29.0 (`…/object/{object_id}` en alles daaronder, POST `�
 | `too_many_terms` | Meer dan 20 zoektermen in één opdracht (sinds 0.26.0) |
 | `corrupt_file`, `bad_image` (502), `bad_mask` (422) | Sinds 0.40.6 (robuustheid): een beschadigd bestand van de app (er blijft een kopie `<naam>.kapot-<hash>` naast staan), een afbeelding die niet te lezen is, of een masker dat niet te lezen is (het kader blijft bruikbaar) |
 | `already_on_page` (409) | Terugzetten uit de prullenbak terwijl een object met dezelfde id al op de pagina staat |
+| `object_in_trash` (409) | Sinds 0.44.1: een object in de prullenbak wijzigen (naam, bijschrift, status, item), bijv. na het weggooien in een ander tabblad; alleen terugzetten (`{"prullenbak": false}`) kan. De interface ververst dan de lijst |
 | `internal_error` (500), `store_busy` (503), `disk_full` (507), `too_large` (413) | Sinds 0.40.6: een onverwachte fout (altijd als JSON, de details in het log), de opslag van de pagina is even bezet, de schijf is vol, of een body groter dan 5 MB |
 | `cross_site` (403), `not_json` (415) | Een verzoek dat iets verandert of geld kost, komt niet van de eigen pagina's van de app, of heeft geen JSON-body (bescherming tegen CSRF, sinds 0.25.0) |
 | `invalid_body`, `invalid_mid`, `no_description` (409), `no_thumbnail`, `method_not_allowed` | Ongeldige body of M-id, nog geen beschrijving, Commons gaf geen verkleinde afbeelding, of een methode die de route niet kent |
