@@ -5,6 +5,12 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.54.1] - 2026-12-02
+
+### Documentatie
+
+- BACKLOG: nieuwe items 18g (venster op de pagina *Objecten* gelijktrekken), 18h (*Alle verwijderen* bij de eerdere beschrijvingen van de hele afbeelding) en 18i (blauw kader bij meer sprongen). CLAUDE.md noemt de gedeelde bouwstenen: `cutter/versies.py` en `removeVersions` voor eerdere versies, `pointTo`, `SidePanes.vue` en `magnifierAddress`. De overdracht noemt wat open staat.
+
 ## [0.54.0] - 2026-12-02
 
 ### Toegevoegd

@@ -80,6 +80,9 @@ Werk de items in volgorde af, tenzij Olaf anders zegt. Bron: `docs/functioneel-o
 18d. [x] **Invoer filteren** (wens Olaf 1-12-2026, uit test 3 van 18c; gebouwd na akkoord): `cutter/invoer.py` haalt emoji, onzichtbare en stuurtekens weg en weigert te lange teksten (400 `input_too_long`); `frontend/limits.js` en `CharCount.vue` begrenzen de velden met een tellertje; de hint gaat als citaat in de prompt.
 18e. [ ] **Bezig-balk bij de knop** (test 8 van 18c werkt niet, Olaf 2-12-2026): wacht op welke knop (*Zoektermen opnieuw laten maken*, *Wat staat op deze pagina?*, een *Beeldt af*-item lokaliseren of *Zoektermen uit de beschrijving halen*) en wat er misging (balk voor het bevestigen, bovenaan in plaats van bij de knop, of geen balk). In dummy-modus is de balk te kort om te zien.
 18f. [ ] **Lengteschuif van de hele afbeelding rustig maken** (uit 0.46.0): `PageDescription.vue` op dezelfde manier als de uitsnede: lengtes gestapeld (hoogte van de langste), direct tonen, bewaren nadat de schuif stilstaat, vaste breedte van het schuifblok.
+18g. [ ] **Venster op de pagina *Objecten* gelijktrekken** (uit 0.49.0 en 0.51.0): het venster daar (objecten in de prullenbak) zet zijn tabblad nog niet in het adres (`magnifierAddress`) en toont de hele afbeelding niet naast de uitsnede (`SidePanes.vue`, `page`).
+18h. [ ] **Alle verwijderen bij de eerdere beschrijvingen van de hele afbeelding** (uit 0.50.0): `PageDescription.vue` heeft nog geen *Alle n versies verwijderen*; server: `versies.forget` zonder `which` op `inventaris_geschiedenis`, endpoint `DELETE …/inventaris/geschiedenis`, en in de app `removeVersions` met `delete-all-from="5"`.
+18i. [ ] **Blauw kader bij meer sprongen** (wens Olaf 2-12-2026, 0.47.0): elke nieuwe link die naar een deel van de pagina springt, gebruikt `pointTo` (`frontend/point-to.js`). Nalopen of er nog sprongen zonder kader zijn (bijv. de pagina *Objecten*, het Commons-concept).
 
 ## Fase 4: verdieping
 
