@@ -5,6 +5,25 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-03
+
+### Gewijzigd
+
+- Uitsnede, *Wat staat hierop?*: zonder beschrijving staat het blok *Laten beschrijven* bovenaan, naast het beeld dat de AI ziet, met de korte uitleg onder de kop en de knop direct eronder. Met een beschrijving staat eerst de beschrijving en daaronder *Opnieuw laten beschrijven*, met de uitleg hoe je een beter antwoord krijgt (de AI bijsturen via de tabel). Eén vraagblok, op zijn plaats gezet met een CSS-raster (wens Olaf).
+- Wat je krijgt als je de AI een uitsnede laat beschrijven (soort, onderwerp en beschrijving, tekst, zoektermen voor *Beeldt af*) staat nu als opsomming onder de kop; *de soort* is uitgelegd: wat voor afbeelding het is, uit een vaste lijst, met de zekerheid, en hij gaat niet mee naar Commons (wens Olaf).
+- De uitleg bij *Korte omschrijving* van een eigen prompt is nu even klein en grijs als de andere uitlegteksten (wens Olaf).
+- Kopblok van het hoofdscherm rustiger en strakker (wens Olaf): op de eerste regel de bestandsnaam, met rechts *Bijsnijden in CropTool*, *Waar gebruikt* en *Geschiedenis* als stille Codex-knoppen met pictogram. Daaronder één kleine grijze regel met M-id, Q-id, maker en afmetingen, en daarna alleen de chips voor licentie en rechten. De metadata hebben één lettergrootte, grijze labels in een vaste kolom, en twee groepen met een dun kopje: *Op Commons* (met de licentiesjablonen bij de rechten) en *Werk op Wikidata* (naam en Q-id in het kopje). Op een smal scherm staan label en waarde onder elkaar.
+- Een datum als `{{other date|decade|1920}}` wordt in het kopblok leesbaar getoond: *jaren 1920* / *1920s*, en *17e eeuw* / *17th century*. In de wikitekst voor Commons blijft het sjabloon staan.
+- Metadata, *Beeldt af*: de Wikidata-items heten nu in de taal van de interface (in het Engels dus *car*, *pipe*, *father* …), zoals elders in de app; is er geen label in die taal, dan een andere taal met het taalmerkje (wens Olaf).
+- Metadata, *Werk op Wikidata*, *Afmetingen*: naast hoogte (P2048) en breedte (P2049) nu ook lengte (P2043), diepte (P5524), dikte (P2610) en diameter (P2386), als Wikidata die heeft. Bijvoorbeeld *breedte 240 mm × lengte 300 mm* (wens Olaf).
+- Kopblok: de chips voor licentie en rechten staan rechts naast het M-id en het Q-id, op dezelfde regel (wens Olaf).
+- Kopblok: maker, datum en afmetingen in pixels staan nu in de metadata onder *Op Commons*, na de beschrijving; de grijze regel onder de bestandsnaam heeft alleen nog het M-id en het Q-id (en het aantal pagina's) (wens Olaf).
+
+### Documentatie
+
+- BACKLOG: 18c bijgewerkt (nog te doen: tests 4 en 12) en 18j toegevoegd (testlijst robuustheid, ronde 3, voor alles sinds 0.47.0); overdracht, README en CLAUDE.md naar 0.55.0.
+- BACKLOG 18e (bezig-balk bij de knop) afgevinkt: bij hertest door Olaf staat de balk met teller recht onder de knop die erom vroeg.
+
 ## [0.54.1] - 2026-12-02
 
 ### Documentatie

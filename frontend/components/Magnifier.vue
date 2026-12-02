@@ -335,22 +335,16 @@
                   3. folded away: AI modifiers, earlier descriptions, model and cost.
                 -->
 
-                <!-- Step 1 on the left; on the right the cut-out as the AI sees it (red frame, chosen space). -->
-                <div class="cc-concept-kop">
+                <!-- On the right the cut-out as the AI sees it (red frame, chosen space). On the left: with a
+                     description, the description card and under both the ask block; without one, the ask block itself,
+                     at the top, so the first step is the first thing you see (wish Olaf 2-12-2026). One ask block,
+                     placed by the grid (cc-beschrijf-raster), not two copies. -->
+                <div class="cc-concept-kop cc-beschrijf-raster" :class="{ 'cc-nog-geen-beschrijving': !description }">
                 <div class="cc-concept-links">
-                <!-- 1a. Before the first answer: what the AI will do, and the caption that goes along. -->
-                <section v-if="!description" class="cc-uitleg-vooraf">
-                  <p><em-text :text="t('describe.intro')" /></p>
-                  <p>{{ t("describe.intro_modifiers") }}</p>
-                  <p v-if="object.bijschrift?.tekst" class="cc-klein">
-                    {{ t("magnifier.caption") }}: <strong>{{ object.bijschrift.tekst }}</strong> — {{ t("describe.caption_goes_along") }}
-                  </p>
-                </section>
-
-                <!-- 1b. The answer. -->
+                <!-- The answer. -->
                 <!-- Block 1 of 3 (wish Olaf 1-12-2026): the answer as one card. Head: title and length
                      slider; body: the fields; foot: what you can do with it and what that did. -->
-                <section v-else class="cc-antwoord cc-beschrijving-kaart">
+                <section v-if="description" class="cc-antwoord cc-beschrijving-kaart">
                   <!-- All four lengths come at once, as for the whole image: the slider shows another one,
                        live and free, with the Commons-caption switch (wish Olaf 17-11-2026). -->
                   <div class="cc-kaart-kop">
@@ -436,12 +430,27 @@
                 </div>
                 <!-- The image moves to the AI modifiers while they are open, beside the slider (see glidePreview). -->
                 <cutout-preview v-if="!previewInModifiers" class="cc-ai-voorbeeld" :src="modelInputUrl" :caption="t('describe.model_sees')" :large="largeInputUrl" :lightbox-title="name" :texts="readTexts" @save-text="saveTexts({ [$event.key]: $event.value })" />
-                </div>
 
 
                 <!-- Block 2 of 3: the next question to the AI, with its steering and the button. -->
                 <section ref="askCard" class="cc-vraag-kaart">
                 <h4 class="cc-kaart-titel">{{ t(description ? "describe.block_again" : "describe.block_first") }}</h4>
+                <!-- What this is for, depending on the moment (wish Olaf 2-12-2026): the first time what the AI
+                     will do (and the caption that goes along); after an answer, how to get a better one. -->
+                <template v-if="!description">
+                  <!-- What you get, one bullet each (wish Olaf 3-12-2026). -->
+                  <div class="cc-uitleg">
+                    {{ t("describe.intro") }}
+                    <ul class="cc-uitleg-lijst">
+                      <li v-for="key in INTRO_ITEMS" :key="key"><em-text :text="t(key)" /></li>
+                    </ul>
+                    {{ t("describe.intro_after") }}
+                  </div>
+                  <p v-if="object.bijschrift?.tekst" class="cc-uitleg">
+                    {{ t("magnifier.caption") }}: <strong>{{ object.bijschrift.tekst }}</strong> — {{ t("describe.caption_goes_along") }}
+                  </p>
+                </template>
+                <p v-else class="cc-uitleg"><em-text :text="t('describe.intro_modifiers')" /></p>
                 <!-- Ask the AI first, with its steering folded under the button (wish Olaf 1-12-2026); the first time it is the main action. -->
                 <!-- The button and, beside it, what the question goes with (two columns, wish Olaf 2-12-2026). -->
                 <div class="cc-vraag-rij">
@@ -562,6 +571,8 @@
                 </cdx-accordion>
 
                 </section>
+
+                </div>
 
                 <!-- Block 3 of 3: background, folded: the current description's model and cost, then the earlier descriptions. -->
                 <section v-if="history.length || plan || description" class="cc-achtergrond">
@@ -800,6 +811,8 @@ function onStepKey(event) {
 }
 onMounted(() => window.addEventListener("keydown", onStepKey));
 const t = useT();
+// What the AI description gives you, shown as a list before the first description.
+const INTRO_ITEMS = ["describe.intro_kind", "describe.intro_subject", "describe.intro_text", "describe.intro_terms"];
 const language = inject("language", "nl");
 const config = inject("config");
 // The tab asked for, when this object has it (a trashed object only has the cut-out).

@@ -1378,6 +1378,17 @@ it("bulletList reads bullets and sub-bullets, and nothing else", async () => {
   expect(bulletList(null)).toEqual([]);
 });
 
+it("readableDate shows {{other date}} as words, and leaves other dates alone", async () => {
+  const { readableDate } = await import("./text.js");
+  const t = (key, { n }) => `${key}:${n}`;
+  expect(readableDate("{{other date|decade|1920}}", t)).toBe("file.date_decade:1920");
+  expect(readableDate("{{other date|century|17}}", t, "nl")).toBe("file.date_century:17e");
+  expect(readableDate("{{other date|century|21}}", t, "en")).toBe("file.date_century:21st");
+  expect(readableDate("{{other date|century|11}}", t, "en")).toBe("file.date_century:11th");
+  expect(readableDate("1920-05", t)).toBe("1920-05");
+  expect(readableDate(null, t)).toBe("");
+});
+
 it("original.js: caption languages and the edit summary for Commons", async () => {
   const { isLanguageCode, languageFromInput, editSummary } = await import("./original.js");
   expect(isLanguageCode("de")).toBe(true);

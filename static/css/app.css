@@ -112,21 +112,41 @@ h2, h3, h4 { margin: 0.5rem 0; }
 .cc-invoer-form { display: flex; gap: 0.5rem; align-items: flex-start; flex: 0 1 30rem; min-width: 16rem; }
 .cc-invoer-form .cdx-field { flex: 1; margin: 0; }
 .cc-bestand { display: flex; gap: 0.75rem; margin: 0; align-items: flex-start; flex: 1 1 30rem; min-width: 0; }
-.cc-bestand-miniatuur { width: 4rem; max-height: 4rem; object-fit: contain; border: 1px solid var(--cc-rand); }
+.cc-bestand-miniatuur { width: 4.5rem; max-height: 4.5rem; object-fit: contain; border: 1px solid var(--cc-rand); border-radius: 2px; }
 .cc-bestand-gegevens { flex: 1; min-width: 0; }
-.cc-bestand-titel { font-size: 1rem; margin: 0; line-height: 1.3; }
-.cc-bestand-regel { margin: 0.15rem 0 0; }
-.cc-bestand-regel .cdx-info-chip { font-size: 0.75rem; }
+/* Calmer and tighter (wish Olaf 3-12-2026): three short lines in two sizes, then the metadata. */
+/* Line 1: the name, and the tools for the whole file on the right, on one line while there is room. */
+.cc-bestand-kop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 1rem; row-gap: 0.15rem; }
+.cc-bestand-titel { font-size: 1rem; margin: 0; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.cc-bestand-titel .cc-bestand-buiten { color: var(--cc-tekst-zacht); margin-left: 0.2rem; }
+.cc-bestand-hulpmiddelen { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.25rem; }
+.cc-bestand-hulpmiddel { display: inline-flex; align-items: center; }
+.cc-bestand-hulpmiddelen a.cdx-button { font-weight: normal; gap: 0.25rem; }
+/* Line 2: the facts, small and grey; line 3: licence and rights, chips only. */
+.cc-bestand-feiten { margin: 0.1rem 0 0; font-size: 0.8125rem; line-height: 1.4; color: var(--cc-tekst-zacht); }
+.cc-bestand-feiten a { white-space: nowrap; }
+.cc-bestand-feitenrij { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.75rem; row-gap: 0.2rem; margin-top: 0.15rem; }
+.cc-bestand-feitenrij > .cc-bestand-feiten { margin: 0; }
+.cc-bestand-chips { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.cc-bestand-chips .cdx-info-chip { font-size: 0.75rem; margin: 0; }
+.cc-bestand-chips .cc-rechtenlabel { margin: 0; }
 /* The metadata fold-out as a small link-like line, not a full-height block. */
-.cc-metadata.cdx-accordion { border: 0; }
+.cc-metadata.cdx-accordion { border: 0; margin-top: 0.25rem; }
 .cc-metadata > summary { padding: 0.1rem 0 !important; min-height: 0 !important; font-size: 0.8125rem; }
 .cc-metadata > summary .cdx-accordion__header__title { font-weight: normal; }
-.cc-metadata dl, .cc-gegevens { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 1rem; }
-.cc-metadata dt, .cc-gegevens dt { font-weight: bold; grid-column: 1; }
-.cc-metadata dd, .cc-gegevens dd { margin: 0; grid-column: 2; }
-/* The fields of the work on Wikidata: indented under "Work on Wikidata", as on Commons. */
-.cc-metadata dt.cc-werk-veld { font-weight: normal; padding-left: 0.75rem; color: var(--cc-tekst-zacht); }
-.cc-werk-via { color: var(--cc-tekst-zacht); font-style: italic; }
+/* Inside: one size (as the facts), grey labels in one fixed column, two groups with a thin heading. */
+.cc-metadata.cdx-accordion > .cdx-accordion__content { font-size: 0.8125rem; line-height: 1.45; padding-top: 0; max-width: 60rem; }
+.cc-metadata-groep { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 1rem; margin: 0.6rem 0 0.3rem; padding-bottom: 0.15rem; border-bottom: 1px solid var(--border-color-subtle, #c8ccd1); font-size: 0.8125rem; font-weight: bold; }
+.cc-metadata-groep a { font-weight: normal; }
+.cc-metadata-groep .cc-qid { margin: 0 0 0 0.35rem; font-weight: normal; }
+.cc-metadata dl { margin: 0; display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0.2rem 1rem; }
+.cc-metadata dt { grid-column: 1; color: var(--cc-tekst-zacht); }
+.cc-metadata dd { margin: 0; grid-column: 2; overflow-wrap: anywhere; }
+.cc-gegevens { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 1rem; }
+.cc-gegevens dt { font-weight: bold; grid-column: 1; }
+.cc-gegevens dd { margin: 0; grid-column: 2; }
+.cc-werk-via { color: var(--cc-tekst-zacht); font-style: italic; font-weight: normal; }
+@media (max-width: 40rem) { .cc-metadata dl { grid-template-columns: minmax(0, 1fr); } .cc-metadata dt, .cc-metadata dd { grid-column: 1; } .cc-metadata dd + dt { margin-top: 0.3rem; } }
 .cc-depicts::after { content: " · "; }
 .cc-depicts:last-child::after { content: ""; }
 
@@ -364,6 +384,14 @@ h2, h3, h4 { margin: 0.5rem 0; }
 .cc-invoer-knop-tekst.cdx-button { padding: 2px 8px; font-weight: bold; }
 .cc-invoer-knop.cdx-button { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); min-width: 0; min-height: 0; padding: 4px; }
 .cc-concept-kop { display: flex; gap: 1.5rem; align-items: flex-start; margin-top: 1rem; }
+/* The cut-out's description tab as a grid (wish Olaf 2-12-2026): the card left, the AI's view right, the
+   ask block under both; without a description the ask block takes the card's place at the top. */
+.cc-concept-kop.cc-beschrijf-raster { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.5rem; align-items: start; }
+.cc-beschrijf-raster > .cc-concept-links { grid-column: 1; grid-row: 1; min-width: 0; }
+.cc-beschrijf-raster > .cc-ai-voorbeeld { grid-column: 2; grid-row: 1; }
+.cc-beschrijf-raster > .cc-vraag-kaart { grid-column: 1 / -1; grid-row: 2; }
+.cc-beschrijf-raster.cc-nog-geen-beschrijving > .cc-vraag-kaart { grid-column: 1; grid-row: 1; margin-top: 0; }
+.cc-beschrijf-raster.cc-nog-geen-beschrijving > .cc-concept-links { grid-row: 2; }
 .cc-concept-links { flex: 1; min-width: 0; }
 .cc-concept-links .cdx-field:first-of-type { margin-top: 0.5rem; }
 .cc-concept-voorbeeld { margin: 0; flex-shrink: 0; max-width: 14rem; text-align: center; }
@@ -399,6 +427,10 @@ h2, h3, h4 { margin: 0.5rem 0; }
 /* -- Narrow screens (functional design 10.5): the columns stack ---------------------- */
 @media (max-width: 64rem) {
   .cc-concept-kop { flex-direction: column-reverse; }
+  .cc-concept-kop.cc-beschrijf-raster { grid-template-columns: minmax(0, 1fr); }
+  .cc-beschrijf-raster > .cc-ai-voorbeeld { grid-column: 1; grid-row: 1; }
+  .cc-beschrijf-raster > .cc-concept-links, .cc-beschrijf-raster.cc-nog-geen-beschrijving > .cc-vraag-kaart { grid-column: 1; grid-row: 2; }
+  .cc-beschrijf-raster > .cc-vraag-kaart, .cc-beschrijf-raster.cc-nog-geen-beschrijving > .cc-concept-links { grid-column: 1; grid-row: 3; }
   .cc-werkblad { grid-template-columns: 1fr; height: auto; gap: 0.75rem; }
   .cc-splitter { display: none; }
   .cc-midden { height: 70vh; }
@@ -492,8 +524,6 @@ h2, h3, h4 { margin: 0.5rem 0; }
 span.cc-facet-duim { display: inline-block; cursor: default; }
 .cc-geschiedenis-acties { display: inline-flex; align-items: center; flex: none; }
 .cc-vergroter-melding { flex-basis: 100%; }
-.cc-bestand-ids { margin-left: 0.5rem; font-size: 0.8125rem; font-weight: normal; }
-.cc-bestand-ids a { white-space: nowrap; }
 .cc-bevestig-objecten-boven { margin-top: 0; }
 .cc-bevestig-objecten.cc-bevestig-objecten-boven img { width: auto; max-width: 100%; height: 10rem; object-fit: contain; }
 .cc-object-vinkje .cc-ook-regel { display: block; font-size: 0.75rem; line-height: 1.4; }
@@ -1006,7 +1036,7 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-commons-merkje { color: #069; margin-right: 0.3rem; vertical-align: -0.15rem; }
 .cc-wikidata-merkje { height: 0.95em; width: auto; aspect-ratio: 1050 / 590; margin-right: 0.3rem; vertical-align: -0.1em; }
 .cc-wikidata-merkje.cc-wikidata-na { margin: 0 0 0 0.3rem; }
-.cc-sjabloon-link { margin-right: 0.4rem; }
+.cc-sjabloon-link { margin-right: 0.6rem; font-family: monospace, monospace; font-size: 0.75rem; }
 .cc-sjabloon-link code { color: inherit; }
 .cc-werk-logo { height: 1.1em; width: auto; max-width: 4em; object-fit: contain; margin-left: 0.4rem; vertical-align: -0.2em; }
 
@@ -1386,6 +1416,8 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 .cc-vraag-kaart .cc-ai-bijsturing .cc-ai-sturing { margin: 0 0 1rem; }
 /* Your short description of an own prompt: under the text field, and on top of an earlier prompt. */
 .cc-prompt-label { margin: 0.5rem 0 0; max-width: 32rem; }
+/* Its help as small and grey as every other explanation (cc-uitleg), not Codex's larger size (wish Olaf 3-12-2026). */
+.cc-prompt-label.cdx-field .cdx-label .cdx-label__description { font-size: 0.75rem; line-height: 1.4; color: var(--cc-tekst-zacht); }
 /* The current description: its title with, under it, which version it is and when it was made. */
 /* The slider always stays beside the title: the line about the current version wraps instead
    (wish Olaf 2-12-2026); only on a narrow screen it goes under it. */

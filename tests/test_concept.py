@@ -165,6 +165,8 @@ def test_the_work_comes_from_p6243_when_the_template_has_no_wikidata(client):
     assert work["wikidata"] == "Q72752528" and work["via"] == "sdc"
     assert work["datum"] == "{{other date|decade|1920}}"
     assert {"soort", "onderdeel_van", "collectie", "inventarisnummers", "afmetingen", "links", "beschrijving"} <= work.keys()
+    # Width and length (P2043) on Wikidata, no height: both shown (wish Olaf 3-12-2026).
+    assert [(s["maat"], s["waarde"], s["eenheid"]) for s in work["afmetingen"]] == [("breedte", "240", "mm"), ("lengte", "300", "mm")]
     # |wikidata= in the template goes first.
     assert client._work_for("{{Book\n|Wikidata=Q72752528\n}}", {})["via"] == "wikitekst"
     assert client._work_for(artwork, {}) is None

@@ -507,6 +507,7 @@ class CommonsClient:
         "plaats": "P1071",  # location of creation
     }
     UNITS = {"Q174728": "cm", "Q174789": "mm", "Q11573": "m"}
+    WORK_SIZES = (("P2048", "hoogte"), ("P2049", "breedte"), ("P2043", "lengte"), ("P5524", "diepte"), ("P2610", "dikte"), ("P2386", "diameter"))
 
     def work(self, qid):
         """The Wikidata item of the work the file shows (|wikidata= in {{Book}},
@@ -553,7 +554,9 @@ class CommonsClient:
         found = {key: [(item_id(v), q) for v, q in values(prop) if item_id(v)] for key, prop in self.WORK_ITEMS.items()}
         units = {}
         sizes = []
-        for prop, key in (("P2048", "hoogte"), ("P2049", "breedte")):
+        # Every measure Wikidata has, in the usual order: height × width × length/depth/thickness, and
+        # a diameter (wish Olaf 3-12-2026; a book often has width and length, not height).
+        for prop, key in self.WORK_SIZES:
             for value, _ in values(prop)[:1]:
                 if isinstance(value, dict) and value.get("amount"):
                     unit = str(value.get("unit") or "").rsplit("/", 1)[-1]

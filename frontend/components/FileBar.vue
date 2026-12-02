@@ -17,37 +17,48 @@
       </cdx-button>
     </form>
 
+    <!-- Calmer and tighter (wish Olaf 3-12-2026): the name with the tools for the whole file on one
+         line, one grey line of facts, the licence and rights as chips, and the metadata in two groups
+         (on Commons, the work on Wikidata) in one size, with grey labels as on a Commons file page. -->
     <div v-if="file" class="cc-bestand">
       <img
         v-if="file.ondersteund"
         class="cc-bestand-miniatuur"
-        :src="`/api/v1/bestand/${file.mid}/pagina/1/afbeelding?w=120`"
+        :src="`/api/v1/bestand/${file.mid}/pagina/1/afbeelding?w=160`"
         alt=""
       />
       <div class="cc-bestand-gegevens">
-        <h2 class="cc-bestand-titel">
-          <a :href="file.url" target="_blank" rel="noopener">{{ file.naam }}</a>
-          <cdx-icon :icon="cdxIconLinkExternal" size="small" />
-          <!-- The M-id to the file's structured data on Commons and the work on Wikidata, next to the name (wish Olaf). -->
-          <span class="cc-bestand-ids">
-            <a :href="`https://commons.wikimedia.org/wiki/Special:EntityPage/${file.mid}`" target="_blank" rel="noopener" :title="t('file.mid_link')">{{ file.mid }}</a>
-            <template v-if="file.werk?.wikidata"> · <a :href="`https://www.wikidata.org/wiki/${file.werk.wikidata}`" target="_blank" rel="noopener" :title="t('file.qid_link', { name: workName })"><wikidata-logo />{{ file.werk.wikidata }}</a></template>
-            <!-- Tools for the whole file, outside this app (wish Olaf): CropTool (single images
-                 only), where the file is used, and the history of its page on Commons. -->
-            <template v-if="cropTool"> · <a :href="cropTool" target="_blank" rel="noopener" :title="t('file.croptool_help')"><cdx-icon :icon="cdxIconCut" size="small" class="cc-croptool-logo" />{{ t("file.croptool") }}</a> <info-dialog :title="t('file.croptool')" :label="t('panel.info_label', { section: t('file.croptool') })" :paragraphs="[1, 2, 3].map((n) => t(`file.info_croptool_${n}`))" /></template>
-            · <a :href="usageLink" target="_blank" rel="noopener" :title="t('file.usage_help')">{{ t("file.usage") }}</a>
-            · <a :href="historyLink" target="_blank" rel="noopener" :title="plainText(t('file.history_help'))">{{ t("file.history") }}</a>
-          </span>
-        </h2>
-        <!-- Licence, rights and facts on one line, to keep the top of the page low. -->
-        <p class="cc-bestand-regel cc-klein">
+        <div class="cc-bestand-kop">
+          <h2 class="cc-bestand-titel">
+            <a :href="file.url" target="_blank" rel="noopener">{{ file.naam }}</a>
+            <cdx-icon :icon="cdxIconLinkExternal" size="small" class="cc-bestand-buiten" />
+          </h2>
+          <!-- Tools for the whole file, outside this app (wish Olaf): CropTool (single images only),
+               where the file is used, and the history of its page on Commons. Links that look like
+               quiet Codex buttons. -->
+          <nav class="cc-bestand-hulpmiddelen" :aria-label="t('file.tools')">
+            <span v-if="cropTool" class="cc-bestand-hulpmiddel">
+              <a :href="cropTool" target="_blank" rel="noopener" :title="t('file.croptool_help')" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconCut" size="small" />{{ t("file.croptool") }}</a>
+              <info-dialog :title="t('file.croptool')" :label="t('panel.info_label', { section: t('file.croptool') })" :paragraphs="[1, 2, 3].map((n) => t(`file.info_croptool_${n}`))" />
+            </span>
+            <a :href="usageLink" target="_blank" rel="noopener" :title="t('file.usage_help')" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconGlobe" size="small" />{{ t("file.usage") }}</a>
+            <a :href="historyLink" target="_blank" rel="noopener" :title="plainText(t('file.history_help'))" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconHistory" size="small" />{{ t("file.history") }}</a>
+          </nav>
+        </div>
+        <!-- One grey line with the ids: the M-id to the file's structured data on Commons, the work on
+             Wikidata (wish Olaf). The maker, date and size are metadata, below (wish Olaf 3-12-2026). -->
+        <!-- The ids, and on the same line the licence and rights as chips (wish Olaf 3-12-2026). -->
+        <div class="cc-bestand-feitenrij">
+        <p class="cc-bestand-feiten">
+          <a :href="`https://commons.wikimedia.org/wiki/Special:EntityPage/${file.mid}`" target="_blank" rel="noopener" :title="t('file.mid_link')">{{ file.mid }}</a>
+          <template v-if="file.werk?.wikidata"> · <a :href="`https://www.wikidata.org/wiki/${file.werk.wikidata}`" target="_blank" rel="noopener" :title="t('file.qid_link', { name: workName })"><wikidata-logo />{{ file.werk.wikidata }}</a></template>
+          <template v-if="file.paginas > 1"> · {{ t("file.pages", { n: file.paginas }) }}</template>
+        </p>
+        <p class="cc-bestand-chips">
           <cdx-info-chip status="notice">{{ file.licentie.kort || t("file.licence_unknown") }}</cdx-info-chip>
           <rights-label v-for="label in file.rechten.labels" :key="label" :label="label" />
-          <span v-if="file.maker">{{ t("file.maker") }}: {{ file.maker }}</span>
-          <span v-if="file.datum"> · {{ t("file.date") }}: {{ file.datum }}</span>
-          <span> · {{ file.breedte }} × {{ file.hoogte }} px</span>
-          <span v-if="file.paginas > 1"> · {{ t("file.pages", { n: file.paginas }) }}</span>
         </p>
+        </div>
         <p v-if="file.tegels" class="cc-klein">{{ t("file.tiles", { mp: file.megapixels }) }}</p>
         <cdx-message v-if="file.ondersteund && !file.uitsnijden_mogelijk" type="warning" :inline="true">
           {{ t("file.too_large", { mp: file.megapixels }) }}
@@ -57,9 +68,20 @@
         </cdx-message>
         <cdx-accordion class="cc-metadata">
           <template #title>{{ t("file.metadata") }}</template>
+          <h3 class="cc-metadata-groep">{{ t("file.on_commons") }}</h3>
           <dl>
             <dt>{{ t("file.description") }}</dt>
             <dd>{{ file.beschrijving || "—" }}</dd>
+            <template v-if="file.maker">
+              <dt>{{ t("file.maker") }}</dt>
+              <dd>{{ file.maker }}</dd>
+            </template>
+            <template v-if="file.datum">
+              <dt>{{ t("file.date") }}</dt>
+              <dd>{{ readableDate(file.datum, t, language) }}</dd>
+            </template>
+            <dt>{{ t("file.size_pixels") }}</dt>
+            <dd>{{ file.breedte }} × {{ file.hoogte }} px</dd>
             <template v-if="Object.keys(file.sdc.captions).length">
               <dt>{{ t("file.captions") }}</dt>
               <dd v-for="(value, lang) in file.sdc.captions" :key="lang">{{ lang }}: {{ value }}</dd>
@@ -74,8 +96,8 @@
             <dd>
               <span v-if="!file.sdc.beeldt_af.length">—</span>
               <span v-for="(item, i) in file.sdc.beeldt_af" :key="i" class="cc-depicts">
-                <!-- Linked to the Wikidata item (wish Olaf). -->
-                <a v-if="/^Q\d+$/.test(item.waarde || '')" :href="`https://www.wikidata.org/wiki/${item.waarde}`" target="_blank" rel="noopener">{{ item.label }}</a><template v-else>{{ item.label }}</template><small v-if="item.positie"> ▭</small>
+                <!-- Linked to the Wikidata item (wish Olaf), named in the language of the interface (wish Olaf 3-12-2026). -->
+                <a v-if="/^Q\d+$/.test(item.waarde || '')" :href="`https://www.wikidata.org/wiki/${item.waarde}`" target="_blank" rel="noopener">{{ statementName(item, language).text }}</a><template v-else>{{ item.label }}</template><language-mark v-if="item.soort === 'item'" :lang="statementName(item, language).lang" /><small v-if="item.positie"> ▭</small>
               </span>
             </dd>
             <dt>{{ t("file.rights_reasons") }}</dt>
@@ -84,16 +106,24 @@
             </template>
             <dd v-for="(reason, i) in file.rechten.reden_codes ? [] : file.rechten.redenen" :key="`o${i}`">{{ reason }}</dd>
             <dd v-if="!file.rechten.redenen.length">{{ t("rights.in_orde") }}</dd>
-            <!-- The work on Wikidata, as {{Artwork}} shows it on Commons (|wikidata= or the file's P6243). -->
-            <template v-if="file.werk">
-              <dt>{{ t("file.work") }}<wikidata-logo class="cc-wikidata-na" /></dt>
-              <dd>
+            <dt>{{ t("file.licence_templates") }}</dt>
+            <!-- Each template once, linked to its page on Commons (wish Olaf). -->
+            <dd><a v-for="tpl in licenceTemplates" :key="tpl.text" :href="tpl.href" target="_blank" rel="noopener" class="cc-sjabloon-link">{{ tpl.text }}</a></dd>
+          </dl>
+          <!-- The work on Wikidata, as {{Artwork}} shows it on Commons (|wikidata= or the file's P6243):
+               its name in the heading, how it was found on the right. -->
+          <template v-if="file.werk">
+            <h3 class="cc-metadata-groep">
+              <span>
+                {{ t("file.work") }}<wikidata-logo class="cc-wikidata-na" /> ·
                 <a :href="`https://www.wikidata.org/wiki/${file.werk.wikidata}`" target="_blank" rel="noopener">{{ workName }}</a><language-mark :lang="workLanguage" />
                 <small class="cc-qid"><qid-link :q="file.werk.wikidata" /></small>
-                <small class="cc-werk-via">{{ t(file.werk.via === "sdc" ? "file.work_via_sdc" : "file.work_via_template") }}</small>
-              </dd>
+              </span>
+              <small class="cc-werk-via">{{ t(file.werk.via === "sdc" ? "file.work_via_sdc" : "file.work_via_template") }}</small>
+            </h3>
+            <dl v-if="workRows.length">
               <template v-for="row in workRows" :key="row.key">
-                <dt class="cc-werk-veld">{{ t(`file.work_${row.key}`) }}</dt>
+                <dt>{{ t(`file.work_${row.key}`) }}</dt>
                 <dd>
                   <template v-for="(part, i) in row.parts" :key="i">
                     <template v-if="i"> · </template>
@@ -104,11 +134,8 @@
                   </template>
                 </dd>
               </template>
-            </template>
-            <dt>{{ t("file.licence_templates") }}</dt>
-            <!-- Each template once, linked to its page on Commons (wish Olaf). -->
-            <dd><a v-for="tpl in licenceTemplates" :key="tpl.text" :href="tpl.href" target="_blank" rel="noopener" class="cc-sjabloon-link"><code>{{ tpl.text }}</code></a></dd>
-          </dl>
+            </dl>
+          </template>
         </cdx-accordion>
       </div>
     </div>
@@ -121,10 +148,11 @@ import { computed, inject, ref, watch } from "vue";
 import InfoDialog from "./InfoDialog.vue";
 import WikidataLogo from "./WikidataLogo.vue";
 import { CdxAccordion, CdxButton, CdxField, CdxIcon, CdxInfoChip, CdxMessage, CdxTextInput } from "@wikimedia/codex";
-import { cdxIconCut, cdxIconLinkExternal, cdxIconSearch } from "@wikimedia/codex-icons";
+import { cdxIconCut, cdxIconGlobe, cdxIconHistory, cdxIconLinkExternal, cdxIconSearch } from "@wikimedia/codex-icons";
 import { cropToolLink } from "../state.js";
 import { useT } from "../i18n.js";
-import { pickLanguage } from "../wikidata.js";
+import { pickLanguage, statementName } from "../wikidata.js";
+import { readableDate } from "../text.js";
 import LanguageMark from "./LanguageMark.vue";
 import QidLink from "./QidLink.vue";
 import RightsLabel from "./RightsLabel.vue";
@@ -138,6 +166,8 @@ const emit = defineEmits(["open"]);
 const t = useT();
 const language = inject("language", "nl");
 const text = ref(props.initial);
+// A link that looks like a small quiet Codex button (Codex's CSS-only button on an <a>).
+const FAKE_BUTTON = "cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--action-progressive cdx-button--weight-quiet cdx-button--size-small";
 
 // The work's fields in the order of {{Artwork}} on Commons; empty ones are left out.
 const cropTool = computed(() => cropToolLink(props.file));
@@ -185,7 +215,7 @@ const workRows = computed(() => {
     ["titel", work.titel && work.titel !== workName.value ? [{ text: work.titel }] : []],
     // Linked to their Wikidata items (wish Olaf); a file read before that has only the names.
     ["makers", work.maker_items?.length ? itemParts(work.maker_items) : (work.makers || []).map((text) => ({ text }))],
-    ["datum", work.datum ? [{ text: work.datum }] : []],
+    ["datum", work.datum ? [{ text: readableDate(work.datum, t, language) }] : []],
     ["beschrijving", description ? [{ text: description }] : []],
     ["soort", itemParts(work.soort)],
     ["onderdeel_van", itemParts(work.onderdeel_van)],

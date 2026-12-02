@@ -23,3 +23,17 @@ export function bulletList(text) {
   }
   return items;
 }
+
+/* A date as the wikitext for Commons has it, readable for a person (wish Olaf 3-12-2026):
+   {{other date|decade|1920}} → "jaren 1920" / "1920s", {{other date|century|17}} → "17e eeuw" /
+   "17th century". Anything else comes back as it is. */
+export function readableDate(value, t, language = "nl") {
+  const text = String(value || "");
+  const match = text.match(/^\{\{\s*other date\s*\|\s*(decade|century)\s*\|\s*(\d+)\s*\}\}$/i);
+  if (!match) return text;
+  const n = Number(match[2]);
+  if (match[1].toLowerCase() === "decade") return t("file.date_decade", { n });
+  if (language !== "en") return t("file.date_century", { n: `${n}e` });
+  const suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th";
+  return t("file.date_century", { n: `${n}${suffix}` });
+}
