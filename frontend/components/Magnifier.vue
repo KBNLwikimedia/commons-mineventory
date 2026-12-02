@@ -52,9 +52,7 @@
         </div>
         <!-- The cut-out left and, beside it, the whole image with this object's mask and outline, opened
              zoomed in on it; zoom out to see it in context (wish Olaf 2-12-2026). Under each other when narrow. -->
-        <div class="cc-uitsnede-twee" :class="{ 'cc-met-context': contextPage }">
-        <div class="cc-uitsnede-kolom">
-        <p v-if="contextPage" class="cc-klein cc-uitsnede-kop">{{ t("magnifier.cutout_alone") }}</p>
+        <side-panes :side="Boolean(contextPage)" :main-title="t('magnifier.cutout_alone')" :side-title="t('magnifier.in_context')" :side-name="t('magnifier.in_context_short')" storage-key="cc-vergroter-context-dicht">
         <!-- While the cut-out is made (from a large original this can take a while): a progress bar and a text. -->
         <div class="cc-vergroter-beeld" :class="{ 'cc-laden': imageState === 'loading' }" :aria-busy="imageState === 'loading' ? 'true' : 'false'">
           <div v-if="imageState === 'loading'" class="cc-beeld-laden" role="status">
@@ -73,9 +71,7 @@
             @error="imageState = 'error'"
           />
         </div>
-        </div>
-        <div v-if="contextPage" class="cc-uitsnede-kolom">
-          <p class="cc-klein cc-uitsnede-kop">{{ t("magnifier.in_context") }}</p>
+          <template #side>
           <div class="cc-vergroter-beeld cc-context-beeld">
             <zoom-image
               :src="contextPage.src"
@@ -88,8 +84,8 @@
               :focus="object.id"
             />
           </div>
-        </div>
-        </div>
+          </template>
+        </side-panes>
         <dl class="cc-gegevens">
           <dt>{{ t("magnifier.source") }}</dt>
           <dd>{{ t(`source.${object.bron}`) }}<template v-if="groupNames">: {{ groupNames }}</template> <ai-badge v-if="object.bron === 'sam'" kind="detectie" :model="object.herkomst?.model || config.sam_model" :score="object.score" /><template v-if="object.wikidata"> · <a :href="`https://www.wikidata.org/wiki/${object.wikidata}`" target="_blank" rel="noopener">{{ object.wikidata }}</a></template></dd>
@@ -195,9 +191,20 @@
             </cdx-button>
           </template>
           <template v-else>
-          <h4>{{ t("completion.title") }} <ai-badge kind="aanvulling" :model="object.aangevuld.model" /></h4>
-          <cdx-message type="warning" :inline="true">{{ t("completion.warning") }}</cdx-message>
-          <cdx-toggle-switch v-model="showFilled" class="cc-aanvulling-schakelaar">{{ t("completion.show_filled") }}</cdx-toggle-switch>
+          <!-- The AI-completed version beside the original cut-out, to compare; the original folds away
+               to the right (wish Olaf 2-12-2026). -->
+          <side-panes :main-title="t('completion.title')" :side-title="t('completion.original')" :side-name="t('completion.original_short')" storage-key="cc-vergroter-origineel-dicht">
+            <!-- Under each heading what belongs to that image only (wish Olaf 2-12-2026): left the AI mark,
+                 the warning, its resolution and the switch; right the cut-out's own size. -->
+            <template #main-badge><ai-badge kind="aanvulling" :model="object.aangevuld.model" /></template>
+            <template #main-head>
+              <cdx-message type="warning" :inline="true">{{ t("completion.warning") }}</cdx-message>
+              <p class="cc-klein cc-uitsnede-maat">{{ t("completion.resolution") }}: {{ (object.aangevuld.afmetingen || []).join(" × ") }} px</p>
+              <cdx-toggle-switch v-model="showFilled" class="cc-aanvulling-schakelaar">{{ t("completion.show_filled") }}</cdx-toggle-switch>
+            </template>
+            <template #side-head>
+              <p class="cc-klein cc-uitsnede-maat">{{ t("completion.resolution") }}: {{ Math.round(object.box.w) }} × {{ Math.round(object.box.h) }} px</p>
+            </template>
           <div class="cc-vergroter-beeld">
             <zoom-image
               :src="`${base}/aangevuld.png?v=${object.aangevuld.sleutel}`"
@@ -207,44 +214,43 @@
               :overlay="showFilled ? `${base}/aangevuld-ingevuld.png?v=${object.aangevuld.sleutel}` : ''"
             />
           </div>
+            <template #side>
+              <div class="cc-vergroter-beeld">
+                <zoom-image :src="originalCutoutUrl" :width="object.box.w" :height="object.box.h" :alt="name" />
+              </div>
+            </template>
+          </side-panes>
           <p v-if="showFilled" class="cc-uitleg"><span class="cc-aanvulling-staal"></span> {{ t("completion.filled_help") }}</p>
           <dl class="cc-gegevens">
             <dt>{{ t("magnifier.source") }}</dt>
             <dd>{{ t("completion.source") }} <ai-badge kind="aanvulling" :model="object.aangevuld.model" /></dd>
-            <dt>{{ t("completion.resolution") }}</dt>
-            <dd>
-              {{ (object.aangevuld.afmetingen || []).join(" × ") }} px
-              <span class="cc-klein">{{ t("completion.cutout_size", { size: `${Math.round(object.box.w)} × ${Math.round(object.box.h)}` }) }}</span>
-            </dd>
-            <dt>{{ t("describe.group_prompt") }}</dt>
-            <dd class="cc-groep-prompt">
-              <!-- The prompt, with a pencil to change it for the next question (wish Olaf). -->
-              <template v-if="!editingPrompt">
-                <em><template v-for="(part, i) in completionPrompt" :key="i"><span v-if="part.pill" class="cc-groep-pillen"><cdx-info-chip>{{ part.text }}</cdx-info-chip></span><template v-else>{{ part.text }}</template></template></em>
-                <span v-if="object.aangevuld.prompt_eigen" class="cc-klein"> ({{ t("completion.prompt_own") }})</span>
-                <cdx-button action="progressive" weight="quiet" size="small" :aria-label="t('completion.prompt_edit')" :title="t('completion.prompt_edit')" @click="startPrompt">
-                  <cdx-icon :icon="cdxIconEdit" size="small" />
-                </cdx-button>
-              </template>
-              <template v-else>
-                <cdx-text-area v-model="promptDraft" :maxlength="LIMITS.long" :rows="5" :aria-label="t('completion.prompt_edit')" />
-                <p class="cc-klein">
-                  {{ t("completion.prompt_edit_help") }}
-                  <button type="button" class="cc-link" @click="resetPrompt">{{ t("completion.prompt_default") }}</button>
-                  · <button type="button" class="cc-link" @click="editingPrompt = false">{{ t("actions.cancel") }}</button>
-                </p>
-              </template>
-            </dd>
           </dl>
           <p class="cc-uitleg">{{ t("completion.after") }}</p>
           <div class="cc-knoppen">
             <cdx-button action="progressive" @click="downloadCompletion"><cdx-icon :icon="cdxIconDownload" /> PNG</cdx-button>
             <cdx-button action="progressive" weight="quiet" @click="viewCompletion"><cdx-icon :icon="cdxIconLinkExternal" /> {{ t("completion.view") }}</cdx-button>
-            <cdx-button action="progressive" :disabled="completing" @click="complete">
-              {{ t("completion.again") }} <span class="cc-kosten">{{ completionCost }}</span>
-            </cdx-button>
             <cdx-button action="destructive" weight="quiet" @click="forgetCompletion"><cdx-icon :icon="cdxIconTrash" /> {{ t("completion.remove") }}</cdx-button>
           </div>
+          <!-- Asking again as a block of its own, as on "Wat staat hierop?" (wish Olaf 2-12-2026): the button
+               first, under it the prompt to change, folded; it only matters for a new completion. -->
+          <section class="cc-vraag-kaart">
+            <h4 class="cc-kaart-titel">{{ t("completion.block_again") }}</h4>
+            <div class="cc-vraag-knop">
+              <cdx-button action="progressive" :disabled="completing" @click="complete">
+                {{ t("completion.again") }} <span class="cc-kosten">{{ completionCost }}</span>
+              </cdx-button>
+            </div>
+            <cdx-accordion v-model="openCompletionPrompt" class="cc-beschrijving-blok cc-ai-bijsturing">
+              <template #title>{{ t("pagedescribe.prompt_title") }}</template>
+              <template #description>{{ completionDraftChanged ? t("completion.prompt_changed") : object.aangevuld.prompt_eigen ? t("completion.prompt_current_own") : t("completion.prompt_current") }}</template>
+              <p class="cc-uitleg"><em-text :text="t('completion.prompt_edit_help')" /></p>
+              <cdx-text-area v-model="completionDraft" :maxlength="LIMITS.long" :rows="6" class="cc-eigen-prompt-veld" :aria-label="t('pagedescribe.prompt_title')" />
+              <div class="cc-knoppen cc-pagina-prompt-acties">
+                <button v-if="completionDraftChanged" type="button" class="cc-link" @click="completionDraft = currentCompletionPrompt">{{ t("pagedescribe.prompt_undo") }}</button>
+                <button type="button" class="cc-link" @click="resetPrompt">{{ t("completion.prompt_default") }}</button>
+              </div>
+            </cdx-accordion>
+          </section>
           </template>
           <busy-note v-if="completing" :message="t('completion.busy')" />
           <cdx-message v-if="completionError" type="error" :inline="true">{{ completionError }}</cdx-message>
@@ -671,13 +677,14 @@
 <script setup>
 import { plainText } from "../emphasis.js";
 import { pointTo } from "../point-to.js";
+import SidePanes from "./SidePanes.vue";
 import EmText from "./EmText.vue";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { isPlaceholderTerm } from "../class-colors.js";
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxIcon, CdxInfoChip, CdxLookup, CdxMessage, CdxProgressBar, CdxRadio, CdxTab, CdxTabs, CdxTextArea, CdxTextInput, CdxToggleButtonGroup, CdxToggleSwitch } from "@wikimedia/codex";
-import { cdxIconClose, cdxIconDownload, cdxIconEdit, cdxIconLinkExternal, cdxIconNext, cdxIconPrevious, cdxIconSearch, cdxIconTrash } from "@wikimedia/codex-icons";
+import { cdxIconClose, cdxIconDownload, cdxIconLinkExternal, cdxIconNext, cdxIconPrevious, cdxIconSearch, cdxIconTrash } from "@wikimedia/codex-icons";
 import { API, del, errorText, get, objectPath, patch, post, put } from "../api.js";
 import { askConfirm, askRemoval, confirmDeleteVersion, textParts } from "../confirm.js";
 import { formatStamp, money, priceLabel, useT } from "../i18n.js";
@@ -1061,6 +1068,9 @@ const contextPage = computed(() => {
     height: page.hoogte,
   };
 });
+// The original cut-out beside the AI-completed version: with its shape when it has one (as the
+// AI got it), else the rectangle.
+const originalCutoutUrl = computed(() => (props.object.masker ? `${base.value}/uitsnede.png` : `${base.value}/uitsnede.jpg?w=1200`));
 const imageUrl = computed(() => (props.object.masker && view.value === "png" ? `${base.value}/uitsnede.png` : `${base.value}/uitsnede.jpg?w=1200`));
 watch(imageUrl, () => {
   imageState.value = "loading";
@@ -1662,17 +1672,6 @@ function viewFull(kind) {
 // -- AI-completed version (Muse Image, 7.7) --------------------------------------------------
 
 const completing = ref(false);
-// The prompt of the AI-completed version, exactly as it went to the model (in English),
-// with the subject shown as a pill wherever it occurs. Older versions did not keep it:
-// then a summary of it.
-const completionPrompt = computed(() => {
-  const note = props.object.aangevuld;
-  if (!note) return [];
-  const subject = note.onderwerp || "";
-  const text = note.prompt || t("completion.prompt", { subject });
-  if (!subject) return [{ text }];
-  return text.split(subject).flatMap((piece, i) => (i ? [{ text: subject, pill: true }, { text: piece }] : [{ text: piece }])).filter((part) => part.text);
-});
 // The overlay with what the AI filled in, switched on and off (remembered while the magnifier is open).
 const showFilled = ref(false);
 // Another object without an AI-completed version: back to the cut-out tab.
@@ -1680,7 +1679,6 @@ watch(
   () => props.object.aangevuld,
   (note) => {
     if (!note && !completionHistory.value.length && tab.value === "aangevuld") tab.value = "uitsnede";
-    editingPrompt.value = false;
   }
 );
 const completionError = ref("");
@@ -1697,10 +1695,9 @@ async function complete() {
   }
   completing.value = true;
   try {
-    // Your own prompt, when you changed it with the pencil.
-    const own = editingPrompt.value && promptDraft.value.trim() ? { prompt: promptDraft.value.trim() } : {};
+    // The prompt in the field, when it differs from the one of the current image.
+    const own = completionDraftChanged.value && completionDraft.value.trim() ? { prompt: completionDraft.value.trim() } : {};
     const result = await post(`${base.value}/aanvulling`, { opnieuw: again, ...own });
-    editingPrompt.value = false;
     emit("changed", result.object);
     // Show the result in its own tab, once it is there.
     await nextTick();
@@ -1725,16 +1722,16 @@ async function forgetCompletion() {
   }
 }
 
-// The prompt for the next "Complete again": start from the current one; the app's own is one click away.
-const editingPrompt = ref(false);
-const promptDraft = ref("");
-function startPrompt() {
-  promptDraft.value = props.object.aangevuld?.prompt || "";
-  editingPrompt.value = true;
-}
+// The prompt for the next "Complete again", straight in a field: it starts as the prompt of the current
+// image; changed, it goes along with the button (wish Olaf 2-12-2026). The app's own is one click away.
+const openCompletionPrompt = ref(false);
+const currentCompletionPrompt = computed(() => props.object.aangevuld?.prompt || "");
+const completionDraft = ref(currentCompletionPrompt.value);
+const completionDraftChanged = computed(() => completionDraft.value !== currentCompletionPrompt.value);
+watch(currentCompletionPrompt, (text) => (completionDraft.value = text)); // another object, or a new image
 async function resetPrompt() {
   try {
-    promptDraft.value = (await get(`${base.value}/aanvulling`)).standaard_prompt || promptDraft.value;
+    completionDraft.value = (await get(`${base.value}/aanvulling`)).standaard_prompt || completionDraft.value;
   } catch (failure) {
     completionError.value = errorText(t, failure);
   }

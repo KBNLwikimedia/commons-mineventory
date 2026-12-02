@@ -863,11 +863,27 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
    other in a narrow window. The whole image has no checkerboard: it is not transparent. */
 .cc-uitsnede-twee.cc-met-context { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; }
 .cc-uitsnede-kolom { min-width: 0; }
-.cc-uitsnede-kop { margin: 0.5rem 0 0; }
+/* Folded away: the cut-out takes the room, the strip on the right opens it again. */
+.cc-uitsnede-twee.cc-context-dicht { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: stretch; }
+.cc-uitsnede-twee .cc-kolom-strook { display: flex; margin-top: 1.5rem; }
+/* The headings of the two images: bold and a size up (wish Olaf 2-12-2026); with a control under the
+   left one, both heading blocks keep its height, so the images start on one line. */
+.cc-uitsnede-kop { display: flex; align-items: center; justify-content: flex-start; gap: 0.5rem; min-height: 2rem; margin: 0.5rem 0 0; font-size: 0.9375rem; font-weight: bold; text-align: left; }
+.cc-uitsnede-twee.cc-met-context { grid-template-rows: auto auto; }
+.cc-uitsnede-twee.cc-met-context > .cc-uitsnede-kolom { display: grid; grid-row: span 2; grid-template-rows: subgrid; align-content: start; }
+.cc-uitsnede-kopblok { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.cc-uitsnede-kopblok .cdx-message { margin: 0; }
+.cc-uitsnede-maat { margin: 0; }
+.cc-uitsnede-kopblok .cc-aanvulling-schakelaar { margin: 0.15rem 0 0; }
+.cc-uitsnede-kop .cc-context-dicht-knop { margin-left: auto; }
 .cc-uitsnede-kolom .cc-vergroter-beeld { margin-top: 0.25rem; }
 .cc-context-beeld, .cc-context-beeld .cc-zoombeeld-vlak.viewer { background: #f8f9fa; }
 .cc-context-beeld .object .object-masker { opacity: 0.25; }
-@media (max-width: 50rem) { .cc-uitsnede-twee.cc-met-context { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 50rem) {
+  .cc-uitsnede-twee.cc-met-context, .cc-uitsnede-twee.cc-context-dicht { grid-template-columns: minmax(0, 1fr); }
+  .cc-uitsnede-twee .cc-kolom-strook { width: 100%; min-height: 0; flex-direction: row; justify-content: center; margin-top: 0; }
+  .cc-uitsnede-twee .cc-kolom-strook-tekst { writing-mode: horizontal-tb; transform: none; }
+}
 .cc-vergroter-beeld:has(.cc-zoombeeld) { background: none; }
 
 /* The instruction the app adds itself when a group is described (7.4). */

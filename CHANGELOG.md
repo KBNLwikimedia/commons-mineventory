@@ -5,6 +5,14 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-02
+
+### Toegevoegd
+
+- Uitsnede, tabblad *Uitsnede*: de hele afbeelding rechts schuift in met de knop *Inschuiven ›* rechtsboven het paneel, zoals de kolommen van het hoofdscherm. De uitsnede neemt dan de ruimte; een smalle strook *Hele afbeelding* opent haar weer. De browser onthoudt de keuze (wens Olaf).
+- Uitsnede, tabblad *AI-aangevuld*: de AI-aangevulde versie staat naast de oorspronkelijke uitsnede, om te vergelijken; de oorspronkelijke schuift op dezelfde manier in (wens Olaf). Beide tabbladen gebruiken het gedeelde `SidePanes.vue`. De koppen boven de twee beelden zijn vet en iets groter; Onder de linker kop staan het AI-merkje, de waarschuwing, de resolutie van de aangevulde versie en *Toon wat de AI invulde*; onder de rechter kop de resolutie van de uitsnede. De twee beelden beginnen op één hoogte.
+- Uitsnede, tabblad *AI-aangevuld*: *Opnieuw aanvullen met AI* staat nu in een eigen blok *Opnieuw laten aanvullen*, als hoofdknop; daaronder ingeklapt *Prompt aanpassen*, met de prompt van het huidige beeld meteen in een tekstvak. Een aangepaste prompt gaat mee als je op de knop klikt; *Wijziging ongedaan maken* en *Terug naar de prompt van de app* staan eronder. De prompt staat niet meer los bij de gegevens met een potloodje (wens Olaf).
+
 ## [0.51.0] - 2026-12-02
 
 ### Toegevoegd
