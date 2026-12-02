@@ -465,6 +465,13 @@ def inventory_history(mid, n):
     return jsonify({"geschiedenis": _descriptions().inventory_history(_page_file(mid, n), n)})
 
 
+@api.post("/bestand/<mid>/pagina/<int:n>/inventaris/geschiedenis")
+def restore_inventory_versions(mid, n):
+    """{"terugzetten": true}: undo the last delete of an earlier description of the image. Free."""
+    _want_restore()
+    return jsonify(_descriptions().restore_inventory_versions(_page_file(mid, n), n))
+
+
 @api.delete("/bestand/<mid>/pagina/<int:n>/inventaris/geschiedenis/<versie>")
 def delete_inventory_version(mid, n, versie):
     """Delete one earlier description of the image. Free."""
@@ -502,6 +509,19 @@ def save_page_part_prompt(mid, n, deel):
 def reset_page_part_prompt(mid, n, deel):
     """Back to the app's prompt; yours goes to the history. Free."""
     return jsonify(_descriptions().reset_page_prompt(_page_file(mid, n), n, deel))
+
+
+@api.delete("/bestand/<mid>/pagina/<int:n>/inventaris/<deel>/prompt/geschiedenis")
+def forget_all_page_part_prompts(mid, n, deel):
+    """Remove all earlier prompts of your own for this part at once. Free."""
+    return jsonify(_descriptions().forget_all_page_prompt_versions(_page_file(mid, n), n, deel))
+
+
+@api.post("/bestand/<mid>/pagina/<int:n>/inventaris/<deel>/prompt/geschiedenis")
+def restore_page_part_prompts(mid, n, deel):
+    """{"terugzetten": true}: undo the last "delete all earlier prompts". Free."""
+    _want_restore()
+    return jsonify(_descriptions().restore_page_prompt_versions(_page_file(mid, n), n, deel))
 
 
 @api.delete("/bestand/<mid>/pagina/<int:n>/inventaris/<deel>/prompt/geschiedenis/<versie>")
@@ -849,6 +869,12 @@ def description_history(mid, n, object_id):
     return jsonify({"geschiedenis": _descriptions().history(_page_file(mid, n), n, object_id)})
 
 
+def _want_restore():
+    """The body of an Undo after "delete all": {"terugzetten": true}."""
+    if _body().get("terugzetten") is not True:
+        raise DetectionError("Geef {\"terugzetten\": true} om terug te zetten wat gewist is.", status=400, code="invalid_body")
+
+
 @api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/beschrijving/geschiedenis")
 def delete_all_description_versions(mid, n, object_id):
     """Delete every earlier version at once; the current description stays. Free."""
@@ -858,8 +884,7 @@ def delete_all_description_versions(mid, n, object_id):
 @api.post("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/beschrijving/geschiedenis")
 def restore_description_versions(mid, n, object_id):
     """{"terugzetten": true}: undo the last "delete all versions". Free."""
-    if _body().get("terugzetten") is not True:
-        raise DetectionError("Geef {\"terugzetten\": true} om de gewiste versies terug te zetten.", status=400, code="invalid_body")
+    _want_restore()
     return jsonify(_descriptions().restore_wiped_versions(_page_file(mid, n), n, object_id))
 
 
@@ -908,6 +933,21 @@ def save_description_prompt(mid, n, object_id):
 def reset_description_prompt(mid, n, object_id):
     """Back to the app's prompt; yours goes to the history. Free."""
     _descriptions().reset_prompt(_page_file(mid, n), n, object_id)
+    return jsonify(_prompt_answer(mid, n, object_id))
+
+
+@api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/beschrijving/prompt/geschiedenis")
+def forget_all_description_prompts(mid, n, object_id):
+    """Remove all earlier prompts of your own at once (the answer as for GET …/prompt). Free."""
+    gone = _descriptions().forget_all_prompt_versions(_page_file(mid, n), n, object_id)
+    return jsonify({**_prompt_answer(mid, n, object_id), "gewist": gone})
+
+
+@api.post("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/beschrijving/prompt/geschiedenis")
+def restore_description_prompts(mid, n, object_id):
+    """{"terugzetten": true}: undo the last "delete all earlier prompts". Free."""
+    _want_restore()
+    _descriptions().restore_prompt_versions(_page_file(mid, n), n, object_id)
     return jsonify(_prompt_answer(mid, n, object_id))
 
 

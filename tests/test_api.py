@@ -1104,3 +1104,53 @@ def test_delete_all_description_versions_and_undo(http):
     back = http.post(url + "/geschiedenis", json={"terugzetten": True}).get_json()["geschiedenis"]
     assert [e["versie"] for e in back] == [e["versie"] for e in before]
     assert http.post(url + "/geschiedenis", json={"terugzetten": True}).status_code == 404
+
+
+def test_delete_all_earlier_prompts_and_undo(http):
+    """All earlier prompts at once (wish Olaf 2-12-2026), for an object and for the whole image;
+    Undo brings them back; the current prompt stays."""
+    obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
+    for url in (f"{PAGE}/objecten/{obj['id']}/beschrijving/prompt", f"{PAGE}/inventaris/beschrijving/prompt"):
+        if "inventaris" in url:
+            http.post(PAGE + "/inventaris", json={})
+        for i in range(7):
+            assert http.put(url, json={"prompt": f"Prompt {i}.", "label": f"v{i}"}).status_code == 200
+        before = http.get(url).get_json()
+        assert len(before["geschiedenis"]) == 6
+        wiped = http.delete(url + "/geschiedenis").get_json()
+        assert wiped["geschiedenis"] == [] and wiped["gewist"] == 6 and wiped["eigen_prompt"]["tekst"] == "Prompt 6."
+        back = http.post(url + "/geschiedenis", json={"terugzetten": True}).get_json()
+        assert [h["label"] for h in back["geschiedenis"]] == [h["label"] for h in before["geschiedenis"]]
+        assert http.post(url + "/geschiedenis", json={"terugzetten": True}).status_code == 404
+
+
+def test_one_deleted_version_comes_back_with_undo(http):
+    """Deleting one earlier description (or prompt) can be undone too (wish Olaf 2-12-2026)."""
+    obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
+    url = f"{PAGE}/objecten/{obj['id']}/beschrijving"
+    for hint in ("", "alleen het schild"):
+        http.post(url, json={"opnieuw": True, "aanwijzing": hint})
+    before = http.get(url + "/geschiedenis").get_json()["geschiedenis"]
+    gone = before[0]["versie"]
+    after = http.delete(f"{url}/geschiedenis/{quote(gone, safe='')}").get_json()["geschiedenis"]
+    assert gone not in [e["versie"] for e in after]
+    back = http.post(url + "/geschiedenis", json={"terugzetten": True}).get_json()["geschiedenis"]
+    assert [e["versie"] for e in back] == [e["versie"] for e in before]
+    for i in range(2):
+        http.put(url + "/prompt", json={"prompt": f"P{i}.", "label": f"p{i}"})
+    entry = http.get(url + "/prompt").get_json()["geschiedenis"][0]
+    http.delete(f"{url}/prompt/geschiedenis/{quote(entry['bewaard_op'], safe='')}")
+    back = http.post(url + "/prompt/geschiedenis", json={"terugzetten": True}).get_json()
+    assert [h["label"] for h in back["geschiedenis"]] == ["p0"]
+
+
+def test_deleted_image_description_version_comes_back(http):
+    """An earlier description of the whole image, deleted, comes back with Undo (wish Olaf 2-12-2026)."""
+    http.post(PAGE + "/inventaris", json={})
+    http.post(PAGE + "/inventaris", json={"opnieuw": True})
+    before = http.get(PAGE + "/inventaris/geschiedenis").get_json()["geschiedenis"]
+    assert before
+    gone = before[0]["versie"]
+    http.delete(f"{PAGE}/inventaris/geschiedenis/{quote(gone, safe='')}")
+    back = http.post(PAGE + "/inventaris/geschiedenis", json={"terugzetten": True}).get_json()["geschiedenis"]
+    assert [e["versie"] for e in back] == [e["versie"] for e in before]

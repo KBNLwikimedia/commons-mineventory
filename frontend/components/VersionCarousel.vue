@@ -17,12 +17,9 @@
       </cdx-button>
       <span class="cc-versies-acties">
         <cdx-button action="progressive" size="small" :disabled="disabled" @click="emit('use', current)">{{ t("describe.history_use") }}</cdx-button>
-        <cdx-button action="destructive" weight="quiet" size="small" :disabled="disabled" :aria-label="t('describe.history_delete')" :title="t('describe.history_delete')" @click="emit('delete', current)">
-          <cdx-icon :icon="cdxIconTrash" size="small" />
-        </cdx-button>
-        <!-- With many versions, all of them away at once (wish Olaf 2-12-2026); the page asks first. -->
-        <cdx-button v-if="deleteAllFrom && items.length > deleteAllFrom" action="destructive" weight="quiet" size="small" :disabled="disabled" @click="emit('delete-all')">
-          {{ t("version.delete_all", { n: items.length }) }}
+        <!-- This one version: the bin with its words, beside Use (wish Olaf 2-12-2026). -->
+        <cdx-button action="destructive" weight="quiet" size="small" :disabled="disabled" :title="t('describe.history_delete')" @click="emit('delete', current)">
+          <cdx-icon :icon="cdxIconTrash" size="small" /> {{ t("version.delete_one") }}
         </cdx-button>
       </span>
     </div>
@@ -42,6 +39,13 @@
         :title="t('version.dot', { i: i + 1 })"
         @click="go(i)"
       ></button>
+    </div>
+    <!-- The whole list, apart from the version shown: under a line, below the dots (wish Olaf
+         2-12-2026); only with many versions. The page asks first. -->
+    <div v-if="deleteAllFrom && items.length > deleteAllFrom" class="cc-versies-voet">
+      <cdx-button action="destructive" weight="quiet" size="small" :disabled="disabled" @click="emit('delete-all')">
+        <cdx-icon :icon="cdxIconTrash" size="small" /> {{ t("version.delete_all", { n: items.length }) }}
+      </cdx-button>
     </div>
   </div>
 </template>

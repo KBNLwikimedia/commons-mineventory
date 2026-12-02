@@ -473,7 +473,7 @@
                   <!-- Your earlier prompts, one at a time: use one again or remove it (free). -->
                   <template v-if="promptInfo?.geschiedenis?.length">
                     <h4 class="cc-commons-kop">{{ t("describe.prompt_history", { n: promptInfo.geschiedenis.length }) }}</h4>
-                    <version-carousel :items="promptInfo.geschiedenis" item-key="bewaard_op" :label="t('describe.prompt_history_short')" @use="useOwnPrompt" @delete="deleteOwnPrompt">
+                    <version-carousel :items="promptInfo.geschiedenis" item-key="bewaard_op" :label="t('describe.prompt_history_short')" :delete-all-from="5" @use="useOwnPrompt" @delete="deleteOwnPrompt" @delete-all="deleteAllOwnPrompts">
                       <template #default="{ item: entry }">
                         <div>
                           <strong v-if="entry.label" class="cc-prompt-label-tekst">{{ entry.label }}</strong>
@@ -496,23 +496,24 @@
                 <cdx-accordion v-if="plan || description" class="cc-beschrijving-blok">
                   <template #title>{{ t(description ? "describe.model_block_current" : "describe.model_block") }}</template>
                   <template #description>{{ (description || plan).model }}</template>
-                  <p class="cc-klein">
-                    <template v-for="(part, i) in textParts(modelReason, reasonLinks)" :key="i">
-                      <a v-if="part.link" :href="part.link.href" target="_blank" rel="noopener">{{ part.link.label }}</a>
-                      <template v-else>{{ part.text }}</template>
-                    </template>
-                    <template v-if="description?.alleen_naar"><br />{{ t("describe.group_used", { members: description.alleen_naar }) }}</template>
-                    <template v-if="description?.aanwijzing"><br />{{ t("describe.hint_used", { hint: description.aanwijzing }) }}</template>
-                    <!-- When it was made and what it cost, with links to the usage log and to what a token
-                         is (wish Olaf 2-12-2026). -->
-                    <template v-for="(line, k) in costLines" :key="k">
-                      <br />
+                  <!-- One line each (no empty first line): the question's group and hint, when and what the AI
+                       answer cost, and after that why this model (wish Olaf 2-12-2026). -->
+                  <div class="cc-klein cc-model-regels">
+                    <span v-if="description?.alleen_naar">{{ t("describe.group_used", { members: description.alleen_naar }) }}</span>
+                    <span v-if="description?.aanwijzing">{{ t("describe.hint_used", { hint: description.aanwijzing }) }}</span>
+                    <span v-for="(line, k) in costLines" :key="k">
                       <template v-for="(part, i) in textParts(line, costLinks)" :key="i">
                         <a v-if="part.link" :href="part.link.href" :target="part.link.sameTab ? undefined : '_blank'" :rel="part.link.sameTab ? undefined : 'noopener'">{{ part.link.label }}</a>
                         <template v-else>{{ part.text }}</template>
                       </template>
-                    </template>
-                  </p>
+                    </span>
+                    <span v-if="modelReason">
+                      <template v-for="(part, i) in textParts(modelReason, reasonLinks)" :key="i">
+                        <a v-if="part.link" :href="part.link.href" target="_blank" rel="noopener">{{ part.link.label }}</a>
+                        <template v-else>{{ part.text }}</template>
+                      </template>
+                    </span>
+                  </div>
                   <p class="cc-klein cc-waarschuwing">{{ t("describe.caution") }}</p>
                 </cdx-accordion>
 
@@ -520,6 +521,8 @@
                 <cdx-accordion v-if="history.length" v-model="openHistory" class="cc-beschrijving-blok">
                   <template #title>{{ t("describe.history", { n: history.length }) }}</template>
                   <template #description>{{ t("describe.history_short") }}</template>
+                  <!-- What deleting did, with Undo: right above the versions, where the click was (wish Olaf 2-12-2026). -->
+                  <undo-message :note="historyNote" />
                   <!-- One version at a time: Previous / Next, "2 of 5" and dots (VersionCarousel.vue). -->
                   <version-carousel :items="history" item-key="versie" :label="t('describe.history_short')" :disabled="busy" :delete-all-from="5" @use="restoreDescription" @delete="deleteVersion" @delete-all="deleteAllVersions">
                     <template #default="{ item: entry }">
@@ -545,8 +548,8 @@
                     </template>
                   </version-carousel>
                 </cdx-accordion>
-                <!-- What deleting earlier versions did, with Undo: under them, also when none are left (wish Olaf 2-12-2026). -->
-                <undo-message :note="historyNote" />
+                <!-- With no earlier versions left, the block is gone: the message (with Undo) stays here. -->
+                <undo-message v-if="!history.length" :note="historyNote" />
                 </section>
           </cdx-tab>
           <cdx-tab name="beeldtaf" :label="t('describe.suggestions_tab')">
@@ -668,7 +671,7 @@ import SavedLabel from "./SavedLabel.vue";
 import AlsoFoundAs from "./AlsoFoundAs.vue";
 import NoticeList from "./NoticeList.vue";
 import UndoMessage from "./UndoMessage.vue";
-import { descriptionVersion, promptBack, promptDeleteQuestion, promptLine, useUndoMessage, versionBack } from "../undo.js";
+import { descriptionVersion, promptBack, promptDeleteQuestion, promptLine, promptName, useUndoMessage, versionDeleteQuestion, versionWhen, versionBack } from "../undo.js";
 import PromptLabelField from "./PromptLabelField.vue";
 import { movableDialog } from "../movable.js";
 import { fileName, magnifierTabUrl, objectName, savedLabel } from "../state.js";
@@ -1249,12 +1252,16 @@ function historyMeta(entry) {
 
 // Delete one earlier version (after a confirmation); the list follows the server.
 async function deleteVersion(entry) {
-  const ok = await confirmDeleteVersion(t("describe.history_delete_confirm"), t, descriptionQuote(entry));
+  const ok = await confirmDeleteVersion(versionDeleteQuestion(t, entry, formatTime), t, descriptionQuote(entry));
   if (!ok) return;
   error.value = "";
   try {
     history.value = (await del(`${base.value}/beschrijving/geschiedenis/${encodeURIComponent(entry.versie)}`)).geschiedenis;
-    historyNote.show("success", t("feedback.version_deleted"));
+    // Which version went, and Undo brings it back (wish Olaf 2-12-2026).
+    const subject = language === "en" ? entry.onderwerp_en || entry.onderwerp : entry.onderwerp || entry.onderwerp_en;
+    historyNote.show("success", t("feedback.version_deleted_which", { subject: subject || "", when: versionWhen(t, entry, formatTime) }), async () => {
+      history.value = (await post(`${base.value}/beschrijving/geschiedenis`, { terugzetten: true })).geschiedenis;
+    });
   } catch (e) {
     error.value = errorText(t, e);
   }
@@ -1804,9 +1811,33 @@ const saveOwnPrompt = () =>
     : changeOwnPrompt((path) => put(path, { prompt: ownDraft.value, label: ownLabel.value }), t("feedback.prompt_saved"));
 const resetOwnPrompt = () => changeOwnPrompt((path) => del(path), t("feedback.prompt_app"));
 const useOwnPrompt = (entry) => changeOwnPrompt((path) => put(path, { prompt: entry.tekst, label: entry.label || "" }), t("feedback.prompt_used"));
+// All earlier prompts at once (more than five; wish Olaf 2-12-2026), with Undo that brings them back.
+async function deleteAllOwnPrompts() {
+  const n = promptInfo.value?.geschiedenis?.length || 0;
+  const ok = await askConfirm(t("describe.prompt_history_delete_all_confirm", { n }), { title: t("version.delete_all", { n }), go: t("version.delete_all", { n }), destructive: true });
+  if (!ok) return;
+  ownPromptError.value = "";
+  const id = props.object.id;
+  const path = `${base.value}/beschrijving/prompt/geschiedenis${promptQuery()}`;
+  try {
+    showPromptInfo(await del(path), id);
+    promptNote.show("success", t("feedback.prompts_deleted", { n }), async () => showPromptInfo(await post(path, { terugzetten: true }), id));
+  } catch (failure) {
+    ownPromptError.value = errorText(t, failure);
+  }
+}
 async function deleteOwnPrompt(entry) {
   if (!(await confirmDeleteVersion(promptDeleteQuestion(t, entry, formatTime), t, entry.tekst))) return;
-  await changeOwnPrompt(() => del(`${base.value}/beschrijving/prompt/geschiedenis/${encodeURIComponent(entry.bewaard_op)}${promptQuery()}`), t("feedback.version_deleted"), false);
+  // Which prompt went, and Undo brings it back (wish Olaf 2-12-2026).
+  const id = props.object.id;
+  const path = `${base.value}/beschrijving/prompt/geschiedenis`;
+  ownPromptError.value = "";
+  try {
+    showPromptInfo(await del(`${path}/${encodeURIComponent(entry.bewaard_op)}${promptQuery()}`), id);
+    promptNote.show("success", t("feedback.prompt_deleted_which", { what: promptName(t, entry, formatTime) }), async () => showPromptInfo(await post(`${path}${promptQuery()}`, { terugzetten: true }), id));
+  } catch (failure) {
+    ownPromptError.value = errorText(t, failure);
+  }
 }
 
 const formatTime = (stamp) => formatStamp(stamp, language);

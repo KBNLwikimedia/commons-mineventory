@@ -5,6 +5,18 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-02
+
+### Toegevoegd
+
+- *Eerdere prompts* (bij een uitsnede en bij de hele afbeelding): vanaf zes ook een knop *Alle n versies verwijderen*, met een vraag vooraf en *Ongedaan maken* (wens Olaf). Je huidige prompt blijft. API: `DELETE …/prompt/geschiedenis`, terugzetten met `POST …/prompt/geschiedenis {"terugzetten": true}`.
+
+### Gewijzigd
+
+- Eén eerdere versie verwijderen (beschrijving van een uitsnede of de hele afbeelding, of een eerdere prompt) is nu ook ongedaan te maken. De melding zegt welke versie weg is, bijvoorbeeld "Eerdere versie verwijderd: “nest met eieren van grote karakiet”, het AI-antwoord van 19 nov 2026, 12:35:04." Bij een uitsnede staat de melding boven de versies, dicht bij de knop (wens Olaf). API: dezelfde `POST …/geschiedenis {"terugzetten": true}`, en nieuw voor de hele afbeelding `POST …/inventaris/geschiedenis`. De vraag vooraf zegt niet meer dat terugzetten niet kan.
+- Het venster om één eerdere beschrijving te verwijderen (uitsnede en hele afbeelding) noemt vetgedrukt welke versie: het AI-antwoord met tijdstip, of wanneer ze met de hand is aangepast en op welk AI-antwoord ze gebaseerd is (wens Olaf).
+- Eerdere versies (beschrijvingen, prompts, AI-aangevulde versies): het prullenbakje bij een versie heet nu *Deze verwijderen*, naast *Deze gebruiken*. *Alle n versies verwijderen* staat apart onderaan, onder een lijn onder de bolletjes, zodat duidelijk is dat die knop over de hele lijst gaat (wens Olaf).
+
 ## [0.49.0] - 2026-12-02
 
 ### Toegevoegd
@@ -14,7 +26,7 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ### Gewijzigd
 
-- Uitsnede, *Achtergrond*: eerst *Huidige beschrijving: model, kosten en kwaliteit*, daaronder pas *Eerdere beschrijvingen* (wens Olaf).
+- Uitsnede, *Achtergrond*: eerst *Huidige beschrijving: model, kosten en kwaliteit*, daaronder pas *Eerdere beschrijvingen* (wens Olaf). In dat blok staat eerst wanneer het AI-antwoord gemaakt is en wat het kostte, daarna waarom dit model.
 - Uitsnede, *Bijschrift*: het veld, het prullenbakje en *Opslaan* staan op één rij. Onder het veld staat in gewone taal waar het voor is (wat er op de uitsnede staat in je eigen woorden; de AI krijgt het als hulp mee bij *Wat staat hierop?*; op Commons alleen zolang er geen AI-beschrijving is), met een voorbeeld in het lege veld (wens Olaf).
 - Uitsnede, beschrijving: "uit het AI-antwoord van …" heet nu "met de hand aangepaste versie van het AI-antwoord van …", en bij de eerdere beschrijvingen en de kosten "gebaseerd op het AI-antwoord" (wens Olaf).
 

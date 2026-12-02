@@ -703,6 +703,30 @@ def unique_prompt_label(label, taken):
         number += 1
 
 
+def wipe_prompt_history(holder, history_key="prompt_geschiedenis"):
+    """Remove all earlier prompts at once (wish Olaf 2-12-2026); they are kept once under
+    "<history_key>_gewist", so the last wipe can be undone. Returns how many went."""
+    history = holder.get(history_key) or []
+    holder[f"{history_key}_gewist"] = history
+    holder[history_key] = []
+    return len(history)
+
+
+def restore_prompt_history(holder, key="prompt_eigen", history_key="prompt_geschiedenis"):
+    """Undo the last wipe: the earlier prompts come back, after any saved since (each text once,
+    not your current prompt). False when there is nothing to bring back."""
+    wiped = holder.pop(f"{history_key}_gewist", None)
+    if not wiped:
+        return False
+    current = (holder.get(key) or {}).get("tekst")
+    history = list(holder.get(history_key) or [])
+    for entry in wiped:
+        if entry.get("tekst") != current and not any(h.get("tekst") == entry.get("tekst") for h in history):
+            history.append(entry)
+    holder[history_key] = history[:MAX_PROMPT_HISTORY]
+    return True
+
+
 def apply_own_prompt(holder, text, key="prompt_eigen", history_key="prompt_geschiedenis", label=None):
     """Make `text` the prompt of your own on `holder` (an object, or a page store); None or
     "": back to the app's prompt. The one before goes on top of the history, each text once,
@@ -1291,7 +1315,20 @@ class DescriptionService:
         if not any(h.get("bewaard_op") == version for h in obj.get("prompt_geschiedenis") or []):
             raise DetectionError("Deze eerdere prompt bestaat niet (meer).", status=404, code="not_found")
         with self.objects.editing(file, n, object_id) as (_store, obj):
-            obj["prompt_geschiedenis"] = [h for h in obj.get("prompt_geschiedenis") or [] if h.get("bewaard_op") != version]
+            history = obj.get("prompt_geschiedenis") or []
+            obj["prompt_geschiedenis"] = [h for h in history if h.get("bewaard_op") != version]
+            obj["prompt_geschiedenis_gewist"] = [h for h in history if h.get("bewaard_op") == version]  # for Undo
+
+    def forget_all_prompt_versions(self, file, n, object_id):
+        """Remove all earlier prompts of this object at once; undo with restore_prompt_versions (free)."""
+        with self.objects.editing(file, n, object_id) as (_store, obj):
+            return wipe_prompt_history(obj)
+
+    def restore_prompt_versions(self, file, n, object_id):
+        """Bring back the earlier prompts of the last wipe (free)."""
+        with self.objects.editing(file, n, object_id) as (_store, obj):
+            if not restore_prompt_history(obj):
+                raise DetectionError("Er is niets om terug te zetten.", status=404, code="not_found")
 
     def _booking(self, user, model, effort, input_tokens=None):
         """A paid call books its estimated cost while it runs (Verbruik.reservation):
@@ -1541,11 +1578,14 @@ class DescriptionService:
         if not any(e["versie"] == version for e in self.history(file, n, object_id)):
             raise DetectionError("Die eerdere versie bestaat niet (meer).", status=404, code="not_found")
         with self.objects.editing(file, n, object_id) as (_store, obj):
-            obj["beschrijving_geschiedenis"] = [h for h in obj.get("beschrijving_geschiedenis", []) if self.version(h) != version]
+            kept = obj.get("beschrijving_geschiedenis", [])
+            obj["beschrijving_geschiedenis"] = [h for h in kept if self.version(h) != version]
             hidden = obj.setdefault("beschrijving_verborgen", [])
-            if version not in hidden:
-                hidden.append(version)
+            added = [] if version in hidden else [version]
+            hidden.extend(added)
             del hidden[:-200]  # the most recent 200 are plenty
+            # Kept once, so this delete can be undone too (wish Olaf 2-12-2026; restore_wiped_versions).
+            obj["beschrijving_gewist"] = {"geschiedenis": [h for h in kept if self.version(h) == version], "verborgen": added}
         return self.history(file, n, object_id)
 
     def forget_all_versions(self, file, n, object_id):
@@ -1865,6 +1905,22 @@ class DescriptionService:
             if not any(h.get("bewaard_op") == version for h in history):
                 raise DetectionError("Deze eerdere prompt bestaat niet (meer).", status=404, code="not_found")
             store[history_key] = [h for h in history if h.get("bewaard_op") != version]
+            store[f"{history_key}_gewist"] = [h for h in history if h.get("bewaard_op") == version]  # for Undo
+        return self.page_prompt_preview(file, n, part)
+
+    def forget_all_page_prompt_versions(self, file, n, part="beschrijving"):
+        """Remove all earlier prompts for this part at once; undo with restore_page_prompt_versions (free)."""
+        _key, history_key = self._prompt_keys(part)
+        with self.objects.editing_store(file, n) as store:
+            gone = wipe_prompt_history(store, history_key)
+        return {**self.page_prompt_preview(file, n, part), "gewist": gone}
+
+    def restore_page_prompt_versions(self, file, n, part="beschrijving"):
+        """Bring back the earlier prompts of the last wipe for this part (free)."""
+        key, history_key = self._prompt_keys(part)
+        with self.objects.editing_store(file, n) as store:
+            if not restore_prompt_history(store, key, history_key):
+                raise DetectionError("Er is niets om terug te zetten.", status=404, code="not_found")
         return self.page_prompt_preview(file, n, part)
 
     def forget_inventory(self, file, n, part=None):
@@ -2025,4 +2081,16 @@ class DescriptionService:
             if not any(h.get("versie") == version for h in history):
                 raise DetectionError("Die eerdere beschrijving bestaat niet (meer).", status=404, code="not_found")
             store["inventaris_geschiedenis"] = [h for h in history if h.get("versie") != version]
+            store["inventaris_gewist"] = [h for h in history if h.get("versie") == version]  # for Undo
+        return {"geschiedenis": self.inventory_history(file, n)}
+
+    def restore_inventory_versions(self, file, n):
+        """Undo the last delete of an earlier description of the image (wish Olaf 2-12-2026). Free."""
+        with self.objects.editing_store(file, n) as store:
+            wiped = store.pop("inventaris_gewist", None)
+            if not wiped:
+                raise DetectionError("Er is niets om terug te zetten.", status=404, code="not_found")
+            history = store.get("inventaris_geschiedenis", [])
+            back = [h for h in wiped if not any(e.get("versie") == h.get("versie") for e in history)]
+            store["inventaris_geschiedenis"] = sorted(history + back, key=lambda h: h.get("versie") or "", reverse=True)[:30]
         return {"geschiedenis": self.inventory_history(file, n)}

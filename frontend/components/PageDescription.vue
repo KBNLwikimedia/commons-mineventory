@@ -110,7 +110,7 @@ import { LIMITS } from "../limits.js";
 import { computed, inject, nextTick, reactive, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxField, CdxIcon, CdxInfoChip, CdxMessage, CdxTextArea, CdxTextInput } from "@wikimedia/codex";
 import { cdxIconTrash } from "@wikimedia/codex-icons";
-import { del, errorText, get, pagePath, patch, put } from "../api.js";
+import { del, errorText, get, pagePath, patch, post, put } from "../api.js";
 import { fitToText } from "../autosize.js";
 import { confirmDeleteVersion } from "../confirm.js";
 import { formatStamp, useT } from "../i18n.js";
@@ -121,7 +121,7 @@ import VersionEntry from "./VersionEntry.vue";
 import AiBadge from "./AiBadge.vue";
 import EditPencil from "./EditPencil.vue";
 import UndoMessage from "./UndoMessage.vue";
-import { pageDescriptionVersion, useUndoMessage, versionBack } from "../undo.js";
+import { pageDescriptionVersion, useUndoMessage, versionBack, versionDeleteQuestion, versionWhen } from "../undo.js";
 
 const props = defineProps({
   mid: { type: String, required: true },
@@ -252,11 +252,14 @@ async function use(entry) {
 async function remove(entry) {
   const kind = language === "en" ? entry.paginasoort_en || entry.paginasoort : entry.paginasoort || entry.paginasoort_en;
   const text = entryText(entry, language === "en" ? "en" : "nl") || entryText(entry, language === "en" ? "nl" : "en");
-  if (!(await confirmDeleteVersion(t("describe.history_delete_confirm"), t, [kind, text].filter(Boolean).join("\n")))) return;
+  if (!(await confirmDeleteVersion(versionDeleteQuestion(t, entry, (value) => formatStamp(value, language)), t, [kind, text].filter(Boolean).join("\n")))) return;
   error.value = "";
   try {
     history.value = (await del(`${base.value}/geschiedenis/${encodeURIComponent(entry.versie)}`)).geschiedenis;
-    note.show("success", t("feedback.version_deleted"));
+    // Which version went, and Undo brings it back (wish Olaf 2-12-2026).
+    note.show("success", t("feedback.version_deleted_which", { subject: kind || "", when: versionWhen(t, entry, (value) => formatStamp(value, language)) }), async () => {
+      history.value = (await post(`${base.value}/geschiedenis`, { terugzetten: true })).geschiedenis;
+    });
   } catch (e) {
     error.value = errorText(t, e);
   }

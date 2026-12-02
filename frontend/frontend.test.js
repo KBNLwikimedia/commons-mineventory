@@ -1537,3 +1537,15 @@ describe("the cut-out window in the address (every tab its own URL)", () => {
     expect(magnifierTabUrl("o", "beschrijving", "tekst", location)).toBe("/?mid=M1&pagina=2&vergroten=wat-staat-hierop&object=o&subtab=beschrijving");
   });
 });
+
+import { versionDeleteQuestion } from "./undo.js";
+describe("versionDeleteQuestion (which description version goes)", () => {
+  const t = (key, params) => `${key}${params ? JSON.stringify(params) : ""}`;
+  const time = (stamp) => `@${stamp}`;
+  it("names the AI answer, or the edit by hand and the answer it is based on", () => {
+    expect(versionDeleteQuestion(t, { tijdstempel: "a" }, time)).toBe('describe.history_delete_which{"when":"describe.version_ai{\\"made\\":\\"@a\\"}"}');
+    expect(versionDeleteQuestion(t, { tijdstempel: "a", bewerkt_op: "b", bewerkt: true }, time)).toContain("version_by_hand_from");
+    expect(versionDeleteQuestion(t, { tijdstempel: "a", bewerkt_op: "b", bewerkt: false }, time)).toContain("version_ai");
+    expect(versionDeleteQuestion(t, {}, time)).toBe("describe.history_delete_confirm");
+  });
+});

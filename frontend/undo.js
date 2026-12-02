@@ -76,3 +76,23 @@ export function promptDeleteQuestion(t, entry, formatTime) {
   const time = formatTime(entry?.bewaard_op);
   return entry?.label ? t("describe.prompt_history_delete_label", { label: entry.label, time }) : t("describe.prompt_history_delete_time", { time });
 }
+
+/* The question before removing an earlier description: which version, by its time in bold (wish
+   Olaf 2-12-2026). Edited by hand: when, and the AI answer it is based on; else the AI answer. */
+export function versionDeleteQuestion(t, entry, formatTime) {
+  const when = versionWhen(t, entry, formatTime);
+  return when ? t("describe.history_delete_which", { when }) : t("describe.history_delete_confirm");
+}
+
+/* Which description version, in words: "het AI-antwoord van …", or "met de hand aangepast op …,
+   gebaseerd op het AI-antwoord van …"; "" without a time. */
+export function versionWhen(t, entry, formatTime) {
+  const made = entry?.tijdstempel ? formatTime(entry.tijdstempel) : "";
+  const byHand = Boolean(entry?.bewerkt_op) && entry.bewerkt !== false;
+  if (byHand) return made ? t("describe.version_by_hand_from", { edited: formatTime(entry.bewerkt_op), made }) : t("describe.version_by_hand", { edited: formatTime(entry.bewerkt_op) });
+  return made ? t("describe.version_ai", { made }) : "";
+}
+
+/* What a message after deleting one earlier prompt names: its description and when it was saved. */
+export const promptName = (t, entry, formatTime) =>
+  entry?.label ? t("feedback.prompt_name_label", { label: entry.label, time: formatTime(entry.bewaard_op) }) : t("feedback.prompt_name", { time: formatTime(entry?.bewaard_op) });
