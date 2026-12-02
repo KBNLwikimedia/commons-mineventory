@@ -59,7 +59,7 @@
                 <cdx-icon :icon="cdxIconTrash" size="small" />
               </cdx-button>
             </span>
-            <small>{{ t(`source.${obj.bron}`) }}<template v-if="obj.aangevuld"> · {{ t("objects.ai_augmented") }}</template><template v-if="obj.opgeslagen"> · <saved-label :object="obj" /></template></small>
+            <small>{{ sourceLabel(obj, t) }}<template v-if="obj.aangevuld"> · {{ t("objects.ai_augmented") }}</template><template v-if="obj.opgeslagen"> · <saved-label :object="obj" /></template></small>
             <!-- A saved cut-out: open or download the file; on your own computer also show it in its folder (wish Olaf). -->
             <small v-if="obj.opgeslagen" class="cc-kaart-bestand">
               <a :href="savedUrl(obj)" target="_blank" rel="noopener">{{ t("objects.file_open_cutout") }}</a>
@@ -121,7 +121,7 @@
                 </button>
               </span>
               <!-- As on the objects: a trashed object keeps its saved cut-outs until the trash is emptied. -->
-              <small>{{ t(`source.${obj.bron}`) }}<template v-if="obj.aangevuld"> · {{ t("objects.ai_augmented") }}</template><template v-if="obj.opgeslagen"> · <saved-label :object="obj" /></template></small>
+              <small>{{ sourceLabel(obj, t) }}<template v-if="obj.aangevuld"> · {{ t("objects.ai_augmented") }}</template><template v-if="obj.opgeslagen"> · <saved-label :object="obj" /></template></small>
               <!-- A saved cut-out: open or download the file; on your own computer also show it in its folder (wish Olaf). -->
               <small v-if="obj.opgeslagen" class="cc-kaart-bestand">
                 <a :href="savedUrl(obj)" target="_blank" rel="noopener">{{ t("objects.file_open_cutout") }}</a>
@@ -207,7 +207,7 @@ import { applyFacets, emptyFilters, fileImage, readAddress, writeAddress } from 
 import RetentionInfo from "./RetentionInfo.vue";
 import UndoMessage from "./UndoMessage.vue";
 import { useUndoMessage } from "../undo.js";
-import { fileName, objectName } from "../state.js";
+import { fileName, objectName, sourceLabel } from "../state.js";
 
 const t = useT();
 const language = inject("language", "nl");
@@ -489,7 +489,7 @@ const previewObjects = computed(() => {
     // Trashed ones too: the viewer leaves out the mask of an excluded object only.
     .map((o) => ({ ...o, status: o.status === "uitgesloten" ? "kandidaat" : o.status }));
 });
-const describePreview = (obj) => ({ title: name(obj), details: [t(`source.${obj.bron}`)], hint: "" });
+const describePreview = (obj) => ({ title: name(obj), details: [sourceLabel(obj, t)], hint: "" });
 
 async function openPreview(f) {
   previewFrom.value = tab.value;

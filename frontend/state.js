@@ -224,3 +224,11 @@ export function kindsOf(objects, language = "nl", skip = () => false) {
 export function fileName(title) {
   return String(title || "").replace(/^File:/, "");
 }
+
+/* Where an object comes from, in words. A drawn rectangle and a click are the user's own work, the
+   shape after a click is the AI's: "door de gebruiker getekende rechthoek", "AI-beelddetectie, door de
+   gebruiker aangewezen" (wish Olaf 2-12-2026). */
+export function sourceLabel(obj, t) {
+  const pointed = obj?.bron === "sam" && (obj.zoekterm === "klik" || obj.label === "klik");
+  return t(pointed ? "source.sam_point" : `source.${obj?.bron}`);
+}

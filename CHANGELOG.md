@@ -5,6 +5,12 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.53.1] - 2026-12-02
+
+### Gewijzigd
+
+- Wat de gebruiker zelf deed, heet nu zo (wens Olaf): *door de gebruiker getekende rechthoek* (was: met de hand getekende rechthoek), en een object dat je aanwees heet *door de gebruiker aangewezen object*; als bron staat er *AI-beelddetectie, door de gebruiker aangewezen* (de AI vond de vorm, de gebruiker koos de plek). Overal waar de bron staat: venster, objectenlijst, pagina *Objecten*, tabel en legenda. Eén functie `sourceLabel` in `state.js`.
+
 ## [0.53.0] - 2026-12-02
 
 ### Toegevoegd

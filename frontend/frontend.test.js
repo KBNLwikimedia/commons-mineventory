@@ -96,7 +96,7 @@ describe("page state in the URL", () => {
     // The app's own labels follow the interface language.
     const t = (key) => translate(en, key);
     expect(objectName({ label: "rechthoek" }, "en", t)).toBe("rectangle");
-    expect(objectName({ label: "klik" }, "en", t)).toBe("pointed-out object");
+    expect(objectName({ label: "klik" }, "en", t)).toBe("object pointed out by the user");
   });
 
   it("reads the embedded configuration", () => {
@@ -1547,5 +1547,15 @@ describe("versionDeleteQuestion (which description version goes)", () => {
     expect(versionDeleteQuestion(t, { tijdstempel: "a", bewerkt_op: "b", bewerkt: true }, time)).toContain("version_by_hand_from");
     expect(versionDeleteQuestion(t, { tijdstempel: "a", bewerkt_op: "b", bewerkt: false }, time)).toContain("version_ai");
     expect(versionDeleteQuestion(t, {}, time)).toBe("describe.history_delete_confirm");
+  });
+});
+
+import { sourceLabel } from "./state.js";
+describe("sourceLabel (the user's own work, or the AI's)", () => {
+  const t = (key) => key;
+  it("names a drawn rectangle, a click and an AI find", () => {
+    expect(sourceLabel({ bron: "handmatig" }, t)).toBe("source.handmatig");
+    expect(sourceLabel({ bron: "sam", zoekterm: "klik" }, t)).toBe("source.sam_point");
+    expect(sourceLabel({ bron: "sam", zoekterm: "bird" }, t)).toBe("source.sam");
   });
 });

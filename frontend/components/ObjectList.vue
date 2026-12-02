@@ -64,7 +64,7 @@
             <span class="cc-object-naam" :title="t('objects.rename_help')" @click.prevent="emit('focus', obj.id)" @dblclick.prevent.stop="startRename(obj)">{{ listName(obj) }}</span>
           </template>
           <template #description>
-            {{ t(`source.${obj.bron}`) }}<template v-if="obj.score != null"> · {{ Math.round(obj.score * 100) }}%</template>
+            {{ sourceLabel(obj, t) }}<template v-if="obj.score != null"> · {{ Math.round(obj.score * 100) }}%</template>
             <!-- Described: "Describe selected objects" skips it, so show it in the row. -->
             <template v-if="obj.beschrijving"> · <span class="cc-beschreven-label" :title="t('objects.described_help')">{{ t("objects.described") }}</span></template>
             <!-- Not described yet, neither by the AI nor with a caption of your own (wish Olaf). -->
@@ -125,7 +125,7 @@ import SavedLabel from "./SavedLabel.vue";
 import AlsoFoundAs from "./AlsoFoundAs.vue";
 import TickLinks from "./TickLinks.vue";
 import NoticeList from "./NoticeList.vue";
-import { numberedNames, objectName } from "../state.js";
+import { numberedNames, objectName, sourceLabel } from "../state.js";
 import { classColor, classKey } from "../class-colors.js";
 import { readStored, removeStored, writeStored } from "../storage.js";
 

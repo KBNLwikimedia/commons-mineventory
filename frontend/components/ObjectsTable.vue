@@ -8,7 +8,7 @@
     <template #naam="{ row: obj }"><strong>{{ name(obj) }}</strong></template>
     <template #zekerheid="{ row: obj }">{{ certainty(obj) }}</template>
     <template #bron="{ row: obj }">
-      {{ t(`source.${obj.bron}`) }}<small v-if="obj.aangevuld" class="cc-lijst-regel">{{ t("objects.ai_augmented") }}</small>
+      {{ sourceLabel(obj, t) }}<small v-if="obj.aangevuld" class="cc-lijst-regel">{{ t("objects.ai_augmented") }}</small>
     </template>
     <template #opgeslagen="{ row: obj }">
       <!-- Always an element: an empty slot would show the column's value (false). -->
@@ -33,7 +33,7 @@
 <script setup>
 import { computed, inject } from "vue";
 import { useT } from "../i18n.js";
-import { fileName } from "../state.js";
+import { fileName, sourceLabel } from "../state.js";
 import SavedLabel from "./SavedLabel.vue";
 import SortableTable from "./SortableTable.vue";
 
@@ -54,7 +54,7 @@ const certainty = (obj) => (obj.score == null ? "" : `${Math.round(obj.score * 1
 const columns = computed(() => [
   { key: "beeld", label: t("objects.col_image") },
   { key: "naam", label: t("objects.col_name"), value: props.name },
-  { key: "bron", label: t("objects.col_source"), value: (obj) => t(`source.${obj.bron}`) },
+  { key: "bron", label: t("objects.col_source"), value: (obj) => sourceLabel(obj, t) },
   { key: "zekerheid", label: t("objects.col_certainty"), numeric: true, value: (obj) => obj.score ?? "" },
   { key: "status", label: t("objects.col_status"), value: (obj) => t(`status.${obj.status}`) },
   { key: "opgeslagen", label: t("objects.col_saved"), value: (obj) => Boolean(obj.opgeslagen) },

@@ -97,7 +97,7 @@
         </side-panes>
         <dl class="cc-gegevens">
           <dt>{{ t("magnifier.source") }}</dt>
-          <dd>{{ t(`source.${object.bron}`) }}<template v-if="groupNames">: {{ groupNames }}</template> <ai-badge v-if="object.bron === 'sam'" kind="detectie" :model="object.herkomst?.model || config.sam_model" :score="object.score" /><template v-if="object.wikidata"> · <a :href="`https://www.wikidata.org/wiki/${object.wikidata}`" target="_blank" rel="noopener">{{ object.wikidata }}</a></template></dd>
+          <dd>{{ sourceLabel(object, t) }}<template v-if="groupNames">: {{ groupNames }}</template> <ai-badge v-if="object.bron === 'sam'" kind="detectie" :model="object.herkomst?.model || config.sam_model" :score="object.score" /><template v-if="object.wikidata"> · <a :href="`https://www.wikidata.org/wiki/${object.wikidata}`" target="_blank" rel="noopener">{{ object.wikidata }}</a></template></dd>
           <!-- Also while Undo waits after the last word went (Olaf: the row and its Undo disappeared). -->
           <template v-if="(object.ook || []).length || alsoPending">
             <dt>{{ t("objects.also_found_as_title") }}</dt>
@@ -715,7 +715,7 @@ import UndoMessage from "./UndoMessage.vue";
 import { descriptionVersion, promptBack, promptDeleteQuestion, promptLine, promptName, useUndoMessage, versionDeleteQuestion, versionWhen, versionBack } from "../undo.js";
 import PromptLabelField from "./PromptLabelField.vue";
 import { movableDialog } from "../movable.js";
-import { fileName, magnifierTabUrl, objectName, savedLabel } from "../state.js";
+import { fileName, magnifierTabUrl, objectName, savedLabel, sourceLabel } from "../state.js";
 import QidLink from "./QidLink.vue";
 import { bestHit, itemImage, itemInfo, pickLanguage, searchItems, wikidataSearcher } from "../wikidata.js";
 import DetailSlider from "./DetailSlider.vue";
@@ -965,7 +965,7 @@ const base = computed(() => objectPath(props.file.mid, props.n, props.object.id)
 const alsoPending = ref(false);
 watch(() => props.object.id, () => (alsoPending.value = false));
 const name = computed(() => objectName(props.object, language, t));
-const subtitle = computed(() => `${t(`source.${props.object.bron}`)} · ${t(`status.${props.object.status}`)}`);
+const subtitle = computed(() => `${sourceLabel(props.object, t)} · ${t(`status.${props.object.status}`)}`);
 const description = computed(() => props.object.beschrijving || null);
 // Whether the user changed this AI text (NL or EN) by hand.
 function aiEdited(field) {
