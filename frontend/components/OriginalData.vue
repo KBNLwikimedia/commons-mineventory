@@ -38,10 +38,10 @@
       <section v-show="step === 'bestaand'" class="cc-origineel-stap">
         <h3 class="cc-origineel-stapkop">{{ t("original.step_n", { n: stepNumber("bestaand"), total: steps.length }) }} · {{ t("original.step_existing") }}</h3>
         <p class="cc-uitleg">
-          {{ t("original.existing_intro") }}
-          <a :href="commonsUrl" target="_blank" rel="noopener">{{ t("panel.commons_edit_link") }}</a>
+          <em-text :text="t('original.existing_intro')" />
+          <a :href="commonsUrl" target="_blank" rel="noopener"><em-text :text="t('panel.commons_edit_link')" /></a>
         </p>
-        <p v-if="!commonsItems.length" class="cc-uitleg">{{ t("original.on_commons_none") }}</p>
+        <p v-if="!commonsItems.length" class="cc-uitleg"><em-text :text="t('original.on_commons_none')" /></p>
         <!-- As the "Structured data" tab on Commons (wish Olaf 13-11-2026): a framed block
              "Items portrayed in this file / depicts", one light bar per item, in the order of
              Commons. Found here: a tick box to add the place; the others stay as they are. -->
@@ -90,7 +90,7 @@
                         type="checkbox"
                         :checked="boxesFor(item).length === item.objects.length"
                         :indeterminate="boxesFor(item).length > 0 && boxesFor(item).length < item.objects.length"
-                        :aria-label="t('original.add_position_for', { item: item.label })"
+                        :aria-label="plainText(t('original.add_position_for', { item: item.label }))"
                         @change="setBoxes(item, $event.target.checked ? item.objects.map((o) => o.id) : [])"
                       />
                       {{ t("original.add_location") }}
@@ -101,7 +101,7 @@
                     <span :title="t('original.not_found_title')">{{ t("original.not_found_stays") }}</span>
                     <!-- An invitation to locate it after all (wish Olaf 15-11-2026): keeps the choices
                          as a draft, closes this window and opens "From Commons > Depicts". -->
-                    <button type="button" class="cc-link cc-sdc-vink-uitleg-link" :title="t('original.locate_now_title', { item: item.label })" :disabled="saving" @click="locateNow(item)">{{ t("original.locate_now") }}</button>
+                    <button type="button" class="cc-link cc-sdc-vink-uitleg-link" :title="plainText(t('original.locate_now_title', { item: item.label }))" :disabled="saving" @click="locateNow(item)">{{ t("original.locate_now") }}</button>
                   </template>
                 </span>
                 <!-- Which of the objects (wish Olaf 13-11-2026): an expander per item, in a column of its own. -->
@@ -112,7 +112,7 @@
                 </span>
               </div>
               <div v-if="item.canAddPosition && item.objects.length > 1 && openItems[item.q]" class="cc-sdc-objecten">
-                <p class="cc-uitleg">{{ t("original.boxes_help", { item: item.label }) }}</p>
+                <p class="cc-uitleg"><em-text :text="t('original.boxes_help', { item: item.label })" /></p>
                 <tick-links
                   class="cc-klein cc-sdc-selectie"
                   @all="setBoxes(item, item.objects.map((o) => o.id))"
@@ -146,13 +146,13 @@
       <!-- 2. New depicts: the proposals, search terms without objects, an item of your own. -->
       <section v-show="step === 'nieuw'" class="cc-origineel-stap">
         <h3 class="cc-origineel-stapkop">{{ t("original.step_n", { n: stepNumber("nieuw"), total: steps.length }) }} · {{ t("original.step_new") }}</h3>
-        <p class="cc-uitleg">{{ t("original.new_intro") }}</p>
+        <p class="cc-uitleg"><em-text :text="t('original.new_intro')" /></p>
         <!-- As step 1 and the Structured data tab on Commons (wish Olaf 13-11-2026): a framed block,
              the search to add an item on top, then one table with fixed columns. -->
         <div class="cc-sdc-blok">
           <div class="cc-sdc-blok-kop">
             <div>
-              <div class="cc-sdc-blok-titel">{{ t("original.proposals") }} <ai-badge kind="beeldtaf" /> <info-dialog :title="t('original.proposals')" :label="t('panel.info_label', { section: t('original.proposals') })" :paragraphs="proposalsInfo" /></div>
+              <div class="cc-sdc-blok-titel"><em-text :text="t('original.proposals')" /> <ai-badge kind="beeldtaf" /> <info-dialog :title="plainText(t('original.proposals'))" :label="t('panel.info_label', { section: plainText(t('original.proposals')) })" :paragraphs="proposalsInfo" /></div>
               <a class="cc-sdc-eigenschap" href="https://www.wikidata.org/wiki/Property:P180" target="_blank" rel="noopener">{{ t("original.sdc_depicts_property") }}</a>
             </div>
           </div>
@@ -313,7 +313,7 @@
         <p class="cc-uitleg">{{ t("original.check_intro") }}</p>
         <p v-if="!changeCount" class="cc-uitleg">{{ t("original.check_nothing") }}</p>
         <div v-if="positionChanges.length" class="cc-origineel-groep">
-          <h4 class="cc-commons-kop">{{ t("original.check_positions", { n: positionChanges.length }) }} <button type="button" class="cc-link cc-klein" @click="go('bestaand')">{{ t("original.check_edit") }}</button></h4>
+          <h4 class="cc-commons-kop"><em-text :text="t('original.check_positions', { n: positionChanges.length })" /> <button type="button" class="cc-link cc-klein" @click="go('bestaand')">{{ t("original.check_edit") }}</button></h4>
           <ul class="cc-origineel-commons">
             <li v-for="item in positionChanges" :key="item.q">
               {{ t("original.check_positions_row", { item: item.label, n: item.chosen }) }}
@@ -322,7 +322,7 @@
           </ul>
         </div>
         <div v-if="depictsChanges.length" class="cc-origineel-groep">
-          <h4 class="cc-commons-kop">{{ t("original.check_depicts", { n: depictsChanges.length }) }} <button type="button" class="cc-link cc-klein" @click="go('nieuw')">{{ t("original.check_edit") }}</button></h4>
+          <h4 class="cc-commons-kop"><em-text :text="t('original.check_depicts', { n: depictsChanges.length })" /> <button type="button" class="cc-link cc-klein" @click="go('nieuw')">{{ t("original.check_edit") }}</button></h4>
           <ul class="cc-origineel-commons">
             <li v-for="item in depictsChanges" :key="item.q">
               {{ item.withPlace ? t("original.check_depicts_place", { item: item.label, n: item.statements }) : t("original.check_depicts_plain", { item: item.label }) }}
@@ -340,7 +340,7 @@
             </li>
           </ul>
         </div>
-        <p class="cc-uitleg">{{ t(unchangedLanguages ? "original.check_unchanged" : "original.check_unchanged_depicts", { depicts: data.op_commons.beeldt_af.length, languages: unchangedLanguages }) }}</p>
+        <p class="cc-uitleg"><em-text :text="t(unchangedLanguages ? 'original.check_unchanged' : 'original.check_unchanged_depicts', { depicts: data.op_commons.beeldt_af.length, languages: unchangedLanguages })" /></p>
         <div v-if="summaryText" class="cc-origineel-groep">
           <h4 class="cc-commons-kop">{{ t("original.check_summary") }}</h4>
           <p class="cc-klein"><code>{{ summaryText }}</code></p>
@@ -355,7 +355,7 @@
     <template #footer>
       <div class="cc-origineel-voet">
         <p class="cc-klein cc-origineel-concept-regel">
-          {{ t("original.summary", { depicts: chosenRows.length + positionChanges.length, captions: captionChanges.length }) }}
+          <em-text :text="t('original.summary', { depicts: chosenRows.length + positionChanges.length, captions: captionChanges.length })" />
           <!-- What a draft is, where it is kept and how you get it back (wish Olaf 13-11-2026). -->
           · <info-dialog :title="t('original.draft_info_title')" :label="t('panel.info_label', { section: t('original.draft_info_title') })" :text="t('original.draft_info_title')" :paragraphs="draftInfo" />
           <template v-if="data?.concept">
@@ -383,6 +383,8 @@
 </template>
 
 <script setup>
+import EmText from "./EmText.vue";
+import { plainText } from "../emphasis.js";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";

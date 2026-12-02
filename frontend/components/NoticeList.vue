@@ -17,7 +17,7 @@
         <img :src="notice.object.image" alt="" />
         <strong>{{ notice.object.name }}</strong>
       </span>
-      {{ notice.text }}
+      <em-text :text="notice.text" />
       <!-- Optionally a list (e.g. which objects were merged into which). -->
       <ul v-if="notice.list?.length" class="cc-melding-lijst"><li v-for="line in notice.list" :key="line">{{ line }}</li></ul>
       <span v-if="notice.actions?.length || notice.link" class="cc-melding-acties">
@@ -31,6 +31,7 @@
 </template>
 
 <script setup>
+import EmText from "./EmText.vue";
 import { CdxMessage } from "@wikimedia/codex";
 import { useT } from "../i18n.js";
 

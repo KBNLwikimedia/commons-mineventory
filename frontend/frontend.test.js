@@ -1467,3 +1467,19 @@ describe("CharCount (backlog 18d)", () => {
     expect(full.find(".cc-teller-vol").exists()).toBe(true);
   });
 });
+
+describe("emphasis (Beeldt af in italic)", () => {
+  it("splits italic and bold, and strips the marks for a title", async () => {
+    const { richParts, plainText } = await import("./emphasis.js");
+    expect(richParts("Zoektermen voor *Beeldt af (P180)*")).toEqual([
+      { text: "Zoektermen voor ", em: false, bold: false },
+      { text: "Beeldt af (P180)", em: true, bold: false },
+    ]);
+    expect(richParts("***Beeldt af* met een regio**: items")).toEqual([
+      { text: "Beeldt af", em: true, bold: true },
+      { text: " met een regio", em: false, bold: true },
+      { text: ": items", em: false, bold: false },
+    ]);
+    expect(plainText("**Let op** bij *Beeldt af*")).toBe("Let op bij Beeldt af");
+  });
+});

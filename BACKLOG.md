@@ -78,6 +78,9 @@ Werk de items in volgorde af, tenzij Olaf anders zegt. Bron: `docs/functioneel-o
 18c. [ ] **Testlijst robuustheid, ronde 2** (uitslag Olaf 1-12-2026: 1, 2, 5, 6, 7, 9, 10, 11 werken; 8 (bezig-balk bij de knop) werkt niet, wacht op details; 3 overgeslagen, wordt invoerfilter 18d; 4 overgeslagen, voorbeeld Q564222 *Annakapelle Merken* (alleen Duits label); 12 overgeslagen) (Olaf): de bijgewerkte lijst (zelfde formulier, https://claude.ai/artifact/2nLhnDSTH9cV43yTLXMcLh): hertest 3 en 4, de overgeslagen 5 t/m 10, en nieuwe tests voor de functies sinds 0.41.0 (taalicoontje, Q-id-links, schuif zonder verspringen, voorstellen per uitsnede). Uitslag in de chat plakken.
 
 18d. [x] **Invoer filteren** (wens Olaf 1-12-2026, uit test 3 van 18c; gebouwd na akkoord): `cutter/invoer.py` haalt emoji, onzichtbare en stuurtekens weg en weigert te lange teksten (400 `input_too_long`); `frontend/limits.js` en `CharCount.vue` begrenzen de velden met een tellertje; de hint gaat als citaat in de prompt.
+18e. [ ] **Bezig-balk bij de knop** (test 8 van 18c werkt niet, Olaf 2-12-2026): wacht op welke knop (*Zoektermen opnieuw laten maken*, *Wat staat op deze pagina?*, een *Beeldt af*-item lokaliseren of *Zoektermen uit de beschrijving halen*) en wat er misging (balk voor het bevestigen, bovenaan in plaats van bij de knop, of geen balk). In dummy-modus is de balk te kort om te zien.
+18f. [ ] **Lengteschuif van de hele afbeelding rustig maken** (uit 0.46.0): `PageDescription.vue` op dezelfde manier als de uitsnede: lengtes gestapeld (hoogte van de langste), direct tonen, bewaren nadat de schuif stilstaat, vaste breedte van het schuifblok.
+
 ## Fase 4: verdieping
 
 19. [ ] Batch over meerdere bestanden (een hele categorie in één keer).

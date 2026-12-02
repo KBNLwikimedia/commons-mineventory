@@ -36,7 +36,7 @@
                  only), where the file is used, and the history of its page on Commons. -->
             <template v-if="cropTool"> · <a :href="cropTool" target="_blank" rel="noopener" :title="t('file.croptool_help')"><cdx-icon :icon="cdxIconCut" size="small" class="cc-croptool-logo" />{{ t("file.croptool") }}</a> <info-dialog :title="t('file.croptool')" :label="t('panel.info_label', { section: t('file.croptool') })" :paragraphs="[1, 2, 3].map((n) => t(`file.info_croptool_${n}`))" /></template>
             · <a :href="usageLink" target="_blank" rel="noopener" :title="t('file.usage_help')">{{ t("file.usage") }}</a>
-            · <a :href="historyLink" target="_blank" rel="noopener" :title="t('file.history_help')">{{ t("file.history") }}</a>
+            · <a :href="historyLink" target="_blank" rel="noopener" :title="plainText(t('file.history_help'))">{{ t("file.history") }}</a>
           </span>
         </h2>
         <!-- Licence, rights and facts on one line, to keep the top of the page low. -->
@@ -116,6 +116,7 @@
 </template>
 
 <script setup>
+import { plainText } from "../emphasis.js";
 import { computed, inject, ref, watch } from "vue";
 import InfoDialog from "./InfoDialog.vue";
 import WikidataLogo from "./WikidataLogo.vue";

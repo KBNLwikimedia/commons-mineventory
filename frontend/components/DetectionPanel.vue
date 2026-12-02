@@ -21,10 +21,10 @@
          captions, depicts, regions or notes (they always refer to page 1). Backlog 26. -->
     <cdx-accordion v-if="hasCommonsData" v-bind="sectionProps('commons')">
       <template #title>{{ t("panel.from_commons") }} <info-dialog v-bind="info('commons', 'panel.from_commons')" /> <section-lock v-bind="lockProps('commons')" /></template>
-      <p class="cc-uitleg">{{ t("panel.from_commons_intro") }} <a :href="sdcLink" target="_blank" rel="noopener">{{ t("panel.commons_edit_link") }}</a></p>
+      <p class="cc-uitleg"><em-text :text="t('panel.from_commons_intro')" /> <a :href="sdcLink" target="_blank" rel="noopener"><em-text :text="t('panel.commons_edit_link')" /></a></p>
       <!-- What the app read is kept a day: read again after adding something on Commons. -->
       <p class="cc-uitleg">
-        <button type="button" class="cc-link" :disabled="busy" :title="t('panel.commons_read_again_help')" @click="act('commons-lezen', 'read-again')">{{ t("panel.commons_read_again") }}</button>
+        <button type="button" class="cc-link" :disabled="busy" :title="plainText(t('panel.commons_read_again_help'))" @click="act('commons-lezen', 'read-again')">{{ t("panel.commons_read_again") }}</button>
       </p>
       <busy-note v-if="busy && !busyElsewhere && where === 'commons-lezen'" :message="t('busy.general')" />
       <!-- The outcome right under the link (wish Olaf), not at the top of the page. -->
@@ -41,7 +41,7 @@
       <!-- (2) Regions (depicts with a position) and file notes: free objects. -->
       <cdx-accordion v-if="regionCount" v-model="open.regios" class="cc-deel-uitklap">
         <template #title>{{ t("panel.commons_regions") }}</template>
-        <p class="cc-uitleg">{{ t("panel.from_commons_help") }}</p>
+        <p class="cc-uitleg"><em-text :text="t('panel.from_commons_help')" /></p>
         <cdx-button action="progressive" :disabled="busy" @click="act('commons', 'detect', { modus: 'commons' })">
           {{ t("panel.regions_button", { n: regionCount }) }}
         </cdx-button>
@@ -108,7 +108,7 @@
         <!-- The explanation as a short list (wish Olaf), under the items (wish Olaf 27-11-2026). -->
         <div class="cc-uitleg cc-termen-uitleg">
           <ul class="cc-uitleg-lijst">
-            <li><strong>{{ t("panel.commons_depicts_single") }}</strong> {{ t("panel.commons_depicts_click") }}</li>
+            <li><strong>{{ t("panel.commons_depicts_single") }}</strong> <em-text :text="t('panel.commons_depicts_click')" /></li>
             <li><strong>{{ t("panel.commons_depicts_bulk") }}</strong> {{ t("panel.commons_depicts_untick") }}</li>
             <li><strong>{{ t("panel.commons_depicts_results") }}</strong> {{ t("panel.terms_colours") }}</li>
             <!-- Something new for depicts: the three ways, as links to their sections (wish Olaf). -->
@@ -208,11 +208,11 @@
                buttons that do nothing (locate those under From Commons); then what the AI adds. -->
           <template v-if="commonsTerms.length">
             <p class="cc-termen-kop">{{ t("panel.terms_on_commons_title", { n: commonsTerms.length }) }}</p>
-            <p class="cc-uitleg cc-termen-uitleg">{{ t("panel.terms_on_commons_help") }}</p>
+            <p class="cc-uitleg cc-termen-uitleg"><em-text :text="t('panel.terms_on_commons_help')" /></p>
             <div class="cc-knoppen">
               <!-- The name of the item on Commons ("stairs"), not the AI's word ("staircase"): one thing per chip (wish Olaf). -->
               <span v-for="term in commonsTerms" :key="term.en" class="cc-term cc-term-vast" :class="{ 'cc-term-gevonden': commonsTermCount(term) > 0 }">
-                <cdx-button size="small" disabled :title="t('panel.term_on_commons_help_ai', { term: termLabel(term) })">
+                <cdx-button size="small" disabled :title="plainText(t('panel.term_on_commons_help_ai', { term: termLabel(term) }))">
                   {{ commonsLabel(term).text }}<language-mark :lang="commonsLabel(term).lang" />
                   <span v-if="commonsTermCount(term)" class="cc-term-aantal">{{ commonsTermCount(term) }}</span>
                 </cdx-button>
@@ -220,7 +220,7 @@
             </div>
             <p class="cc-termen-kop">{{ t("panel.terms_new_title", { n: newTerms.length }) }}</p>
           </template>
-          <p v-if="!newTerms.length" class="cc-uitleg">{{ t("panel.terms_new_none") }}</p>
+          <p v-if="!newTerms.length" class="cc-uitleg"><em-text :text="t('panel.terms_new_none')" /></p>
           <!-- What the terms are for: finding where on the image each thing is. -->
           <p v-if="newTerms.length" class="cc-uitleg cc-termen-uitleg">
             {{ t("panel.terms_help") }} {{ cost(1) }} {{ t("panel.terms_colours") }} {{ t("panel.terms_choose") }}
@@ -295,7 +295,7 @@
       <result-message v-if="lastResult && resultAt === 'search' && !busy" v-bind="resultProps(lastResult)" :busy="busy" :other-ways="isNone(lastResult)" :search-link="false" @try-point="tryPoint" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
       <p class="cc-uitleg">{{ t("panel.search_help") }} {{ cost(1) }}</p>
       <!-- Rename to link (wish Olaf): only when the file has depicts items without a region. -->
-      <p v-if="commonsDepicts.length" class="cc-uitleg">{{ t("panel.search_rename_tip") }}</p>
+      <p v-if="commonsDepicts.length" class="cc-uitleg"><em-text :text="t('panel.search_rename_tip')" /></p>
     </cdx-accordion>
 
     <!-- Point or draw: two ways to choose one object yourself; one of the two switches at a time. -->
@@ -341,13 +341,13 @@
          Olaf): depicts from Commons items, found objects and search terms, and the caption. -->
     <cdx-accordion v-bind="sectionProps('tocommons')" class="cc-naar-commons">
       <template #title>{{ t("panel.to_commons") }} <info-dialog v-bind="info('tocommons', 'panel.to_commons')" /> <section-lock v-bind="lockProps('tocommons')" /></template>
-      <p class="cc-uitleg cc-sectie-intro">{{ t("panel.to_commons_intro") }}</p>
+      <p class="cc-uitleg cc-sectie-intro"><em-text :text="t('panel.to_commons_intro')" /></p>
       <!-- Depicts and captions for the whole image (FO 9.7), in a window of its own. Blue but
            not filled: detecting stays the main action. Disabled for files with more pages, where
            the data belongs to the whole file. -->
       <div class="cc-origineel-knop">
         <!-- Only once there is something to add (wish Olaf): objects or AI suggestions. -->
-        <cdx-button action="progressive" :disabled="busy || file.paginas > 1 || !somethingToAdd" :title="file.paginas > 1 ? t('original.button_pages') : somethingToAdd ? t('original.button_help') : t('original.button_nothing')" @click="originalOpen = true">
+        <cdx-button action="progressive" :disabled="busy || file.paginas > 1 || !somethingToAdd" :title="plainText(file.paginas > 1 ? t('original.button_pages') : somethingToAdd ? t('original.button_help') : t('original.button_nothing'))" @click="originalOpen = true">
           {{ t("original.button") }}
         </cdx-button>
         <p v-if="file.paginas > 1" class="cc-uitleg">{{ t("original.button_pages") }}</p>
@@ -371,6 +371,8 @@
 </template>
 
 <script setup>
+import { plainText } from "../emphasis.js";
+import EmText from "./EmText.vue";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, reactive, ref, watch } from "vue";

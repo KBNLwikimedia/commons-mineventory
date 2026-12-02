@@ -5,6 +5,23 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-02
+
+### Opgelost
+
+- Uitsnede: aan de lengteschuif trekken liet de beschrijving knipperen en verspringen. Elke stap bewaarde de lengte op de server en de antwoorden kwamen door elkaar terug. Nu toont de schuif de lengte meteen, en bewaart de app de gekozen lengte pas als de schuif stilstaat; het vak is zo hoog als de langste lengte, en het blok met de schuif heeft een vaste breedte, zodat de schuif en de tekst niet meer verspringen (wens Olaf).
+- Uitsnede: links in het venster stond een witte waas met een pijl naar links. De inspringing van de subtabbladen maakte hun balk breder dan het venster, zodat Codex zijn schuifpijl toonde; de inspringing zit nu op het eerste tabblad.
+
+### Gewijzigd
+
+- ***Beeldt af* overal cursief met een hoofdletter** (wens Olaf): in alle uitleg, mouse-overs, meldingen, bevestigingen en (i)-vensters (49 teksten, NL en EN) staat *Beeldt af* (of *Beeldt af (P180)*) cursief, zonder aanhalingstekens. Een stuk tussen `*sterretjes*` in een vertaling staat cursief, tussen `**dubbele**` vet: één gedeelde helper (`frontend/emphasis.js`, `EmText.vue`) voor tekst, meldingen (`NoticeList`, `UndoMessage`), `ConfirmDialog` en `InfoDialog`; in een mouse-over of aria-label gaan de sterretjes eruit (`plainText`). Namen van kolommen, tabbladen en eigenschappen (bijv. het tabblad *Beeldt af (P180)*) bleven zoals ze waren.
+- De kop *Voorstellen voor Beeldt af (P180)* (uitsnede, tabblad *Beeldt af (P180)*, en *Naar Commons*) schrijft *Beeldt af (P180)* cursief met een hoofdletter, zonder aanhalingstekens (wens Olaf).
+- Uitsnede, tabblad *Beschrijving*: *Achtergrond* (eerdere beschrijvingen; model, kosten en kwaliteit) staat nu in een eigen kader, net als *Opnieuw laten beschrijven* (wens Olaf).
+- Uitsnede, AI-bijsturing: in elk blokje staat de uitleg direct onder de kop, klein en grijs zoals een beschrijving in Codex; de kop *Denkniveau* staat netjes in zijn blokje in plaats van op de rand (wens Olaf).
+- Uitsnede, *Opnieuw laten beschrijven*: onder de knop een opsomming van de AI-bijsturing waarmee de volgende vraag gaat (aanwijzing, zoektermen voor *Beeldt af (P180)*, denkniveau, ruimte rond de uitsnede, eventueel groep, prompt), in plaats van een korte regel naast de knop (wens Olaf).
+- Uitsnede, AI-bijsturing: de vier manieren om de AI bij te sturen (aanwijzing, zoektermen voor *Beeldt af*, denkniveau, ruimte rond de uitsnede) staan elk in een eigen blokje (wens Olaf).
+- Uitsnede, AI-bijsturing: de schuif heet nu "Zoektermen voor *Beeldt af (P180)*", met hoofdletter en P-nummer, en *Beeldt af (P180)* cursief (wens Olaf). Een naam tussen sterretjes in het label van een schuif staat cursief (`DetailSlider.vue`).
+
 ## [0.45.0] - 2026-12-02
 
 ### Toegevoegd

@@ -4,8 +4,9 @@
   details. A slider with four stops; the chosen stop is shown in words under it.
 -->
 <template>
-  <div class="cc-schuif" :class="{ 'cc-schuif-compact': compact }" :title="compact ? t(`${prefix}.help`) : undefined">
-    <label class="cc-schuif-kop" :for="id">{{ t(`${prefix}.label`) }}</label>
+  <div class="cc-schuif" :class="{ 'cc-schuif-compact': compact }" :title="compact ? plainText(t(`${prefix}.help`)) : undefined">
+    <!-- A name between *asterisks* in the label is italic, e.g. *Beeldt af (P180)* (wish Olaf 2-12-2026). -->
+    <label class="cc-schuif-kop" :for="id"><em-text :text="t(`${prefix}.label`)" /></label>
     <input
       :id="id"
       type="range"
@@ -21,11 +22,13 @@
     <slot name="after" />
     <span class="cc-schuif-waarde">{{ t(`${prefix}.${modelValue}`) }}</span>
     <!-- Compact (above the search terms): the explanation is the tooltip instead. -->
-    <p v-if="!compact" class="cc-uitleg">{{ t(`${prefix}.help`) }}</p>
+    <p v-if="!compact" class="cc-uitleg"><em-text :text="t(`${prefix}.help`)" /></p>
   </div>
 </template>
 
 <script setup>
+import { plainText } from "../emphasis.js";
+import EmText from "./EmText.vue";
 import { computed } from "vue";
 import { useT } from "../i18n.js";
 

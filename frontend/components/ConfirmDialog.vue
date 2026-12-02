@@ -51,21 +51,19 @@
     </template>
     <template v-else>
     <div v-for="(block, b) in section.blocks" :key="b" class="cc-bevestig-blok" :class="{ 'cc-bevestig-noot': section.key === 'note' }">
-      <strong v-if="block.heading" class="cc-bevestig-kop">{{ block.heading }}</strong>
+      <strong v-if="block.heading" class="cc-bevestig-kop"><em-text :text="block.heading" /></strong>
       <ul v-if="block.items">
         <li v-for="(item, k) in block.items" :key="k">
           <template v-for="(part, i) in parts(item)" :key="i">
             <a v-if="part.link" :href="part.link.href" :class="part.link.class" :target="part.link.sameTab ? undefined : '_blank'" :rel="part.link.sameTab ? undefined : 'noopener'">{{ part.link.label }}</a>
-            <strong v-else-if="part.bold">{{ part.text }}</strong>
-            <template v-else>{{ part.text }}</template>
+            <em-text v-else :text="part.text" />
           </template>
         </li>
       </ul>
       <p v-else-if="block.text">
         <template v-for="(part, i) in parts(block.text)" :key="i">
           <a v-if="part.link" :href="part.link.href" :class="part.link.class" :target="part.link.sameTab ? undefined : '_blank'" :rel="part.link.sameTab ? undefined : 'noopener'">{{ part.link.label }}</a>
-          <strong v-else-if="part.bold">{{ part.text }}</strong>
-          <template v-else>{{ part.text }}</template>
+          <em-text v-else :text="part.text" />
         </template>
       </p>
     </div>
@@ -90,6 +88,7 @@
 </template>
 
 <script setup>
+import EmText from "./EmText.vue";
 import { LIMITS } from "../limits.js";
 import { computed } from "vue";
 import { CdxCheckbox, CdxDialog, CdxField, CdxRadio, CdxTextInput } from "@wikimedia/codex";
@@ -125,10 +124,6 @@ const pickedCount = computed(() => (state.picked || []).filter(Boolean).length);
 const pickAll = () => (state.picked = state.objects.map(() => true));
 const pickNone = () => (state.picked = state.objects.map(() => false));
 const pickInvert = () => (state.picked = state.picked.map((on) => !on));
-// Links ({name} placeholders) and **bold** inside a line.
-function parts(text) {
-  return textParts(text, state.links).flatMap((part) =>
-    part.link ? [part] : part.text.split("**").map((piece, i) => ({ text: piece, bold: i % 2 === 1 })).filter((p) => p.text)
-  );
-}
+// Links ({name} placeholders) inside a line; **bold** and *italic* are left to EmText.vue.
+const parts = (text) => textParts(text, state.links);
 </script>

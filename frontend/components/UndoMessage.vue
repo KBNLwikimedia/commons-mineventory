@@ -13,7 +13,7 @@
     :dismiss-button-label="t('actions.close')"
     @user-dismissed="note.clear()"
   >
-    {{ note.message.text }}
+    <em-text :text="note.message.text" />
     <span v-if="note.message.undo || $slots.default" class="cc-melding-acties">
       <button v-if="note.message.undo" type="button" class="cc-link" :disabled="note.busy" @click="note.undo()">
         {{ note.message.label || `↶ ${t("magnifier.undo")}` }}
@@ -24,6 +24,7 @@
 </template>
 
 <script setup>
+import EmText from "./EmText.vue";
 import { CdxMessage } from "@wikimedia/codex";
 import { useT } from "../i18n.js";
 

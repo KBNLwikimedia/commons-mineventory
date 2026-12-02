@@ -24,18 +24,18 @@
     :default-action="{ label: t('actions.close') }"
     @default="open = false"
   >
-    <!-- **text** in a paragraph is shown bold (no HTML from the texts); lines starting
+    <!-- **text** in a paragraph is shown bold, *text* italic (EmText.vue, no HTML from the texts); lines starting
          with "- " become a bulleted list, lines with "  - " a list under the item before. -->
     <template v-for="(block, i) in blocks" :key="i">
       <p v-if="block.text">
-        <template v-for="(part, j) in block.text.split('**')" :key="j"><strong v-if="j % 2">{{ part }}</strong><template v-else>{{ part }}</template></template>
+        <em-text :text="block.text" />
       </p>
       <ul v-if="block.items.length" class="cc-info-lijst">
         <li v-for="(item, k) in block.items" :key="k">
-          <template v-for="(part, j) in item.text.split('**')" :key="j"><strong v-if="j % 2">{{ part }}</strong><template v-else>{{ part }}</template></template>
+          <em-text :text="item.text" />
           <ul v-if="item.sub.length">
             <li v-for="(sub, m) in item.sub" :key="m">
-              <template v-for="(part, j) in sub.split('**')" :key="j"><strong v-if="j % 2">{{ part }}</strong><template v-else>{{ part }}</template></template>
+              <em-text :text="sub" />
             </li>
           </ul>
         </li>
@@ -45,6 +45,7 @@
 </template>
 
 <script setup>
+import EmText from "./EmText.vue";
 import { computed, ref } from "vue";
 import { CdxButton, CdxDialog, CdxIcon } from "@wikimedia/codex";
 import { cdxIconInfo } from "@wikimedia/codex-icons";

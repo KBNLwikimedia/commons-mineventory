@@ -328,11 +328,15 @@ h2, h3, h4 { margin: 0.5rem 0; }
 /* The tab bar of the magnifier stays in view while the content scrolls (the dialog body scrolls). */
 .cc-vergroter .cdx-tabs__header { position: sticky; top: -8px; z-index: 2; background-color: var(--background-color-base, #fff); }
 /* The sub-tabs inside "Wat staat hierop?" (Beschrijving, Beeldt af): not sticky, a little smaller. */
-.cc-vergroter .cc-subtabs .cdx-tabs__header { position: static; }
+/* Not sticky like the main tabs, but relative: should Codex show its scroll arrows, they stay as high as the
+   tab row instead of the whole window (2-12-2026). */
+.cc-vergroter .cc-subtabs .cdx-tabs__header { position: relative; top: auto; }
 .cc-vergroter .cc-subtabs { margin-top: 0.25rem; }
 /* The sub-tabs of "Wat staat hierop?" read as part of it: smaller, lighter and indented, so the
    four main tabs stay the main level (wish Olaf 1-12-2026). Specific enough to beat Codex. */
-.cc-vergroter .cc-subtabs .cdx-tabs__header { padding-left: 1rem; }
+/* The indent on the first tab, not as padding on the header: that made the header wider than its box, so Codex
+   showed its scroll arrow with a white fade over the left of the window (Olaf 2-12-2026). */
+.cc-vergroter .cc-subtabs.cdx-tabs .cdx-tabs__list__item:first-child { margin-left: 1rem; }
 .cc-vergroter .cc-subtabs.cdx-tabs .cdx-tabs__list__item { font-size: 0.8125rem; font-weight: normal; }
 .cc-vergroter .cc-subtabs.cdx-tabs .cdx-tabs__list__item a,
 .cc-vergroter .cc-subtabs.cdx-tabs .cdx-tabs__list__item span { font-size: 0.8125rem; }
@@ -1293,16 +1297,47 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 .cc-kaart-titel { margin: 0; font-size: 0.9375rem; font-weight: bold; }
 .cc-beschrijving-kaart { border: 1px solid var(--border-color-base, #a2a9b1); border-radius: 2px; background: var(--background-color-base, #fff); }
 .cc-beschrijving-kaart .cc-kaart-kop { display: flex; align-items: center; gap: 0.75rem 1.5rem; flex-wrap: wrap; padding: 0.4rem 0.75rem; border-bottom: 1px solid var(--border-color-subtle, #c8ccd1); }
-.cc-beschrijving-kaart .cc-kaart-kop .cc-object-lengte { margin: 0 0 0 auto; flex: 0 1 auto; min-width: 0; }
+/* A fixed width: the name of the length under the slider (short or long) must not move the slider (Olaf 2-12-2026). */
+.cc-beschrijving-kaart .cc-kaart-kop .cc-object-lengte { margin: 0 0 0 auto; flex: 0 0 21rem; max-width: 100%; min-width: 0; }
 .cc-beschrijving-kaart .cc-gegevens { margin: 0; padding: 0.5rem 0.75rem; }
 .cc-beschrijving-kaart .cc-kaart-voet { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.4rem 0.75rem; border-top: 1px solid var(--border-color-subtle, #c8ccd1); background: var(--background-color-interactive-subtle, #f8f9fa); }
 .cc-beschrijving-kaart .cc-kaart-voet .cc-tekst-acties { margin: 0; }
 .cc-beschrijving-kaart .cc-kaart-voet .cdx-message { margin: 0; }
 .cc-vraag-kaart { margin-top: 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 2px; }
 .cc-vraag-kaart .cc-vraag-knop { margin: 0.5rem 0 0.25rem; }
-.cc-achtergrond { margin-top: 1rem; padding-top: 0.5rem; border-top: 1px solid var(--border-color-subtle, #c8ccd1); }
+/* Background in a box of its own, like "Opnieuw laten beschrijven": the same level (wish Olaf 2-12-2026). */
+.cc-achtergrond { margin-top: 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 2px; }
 /* The character counter next to a field near its maximum (CharCount.vue, backlog 18d). */
 .cc-teller { display: block; margin-top: 0.15rem; text-align: right; }
 .cc-teller.cc-teller-vol { color: var(--color-warning, #886425); }
 /* A cut-out: the ask button first, its AI steering under it (wish Olaf 1-12-2026). */
 .cc-vraag-kaart .cc-vraag-knop { margin: 0.5rem 0; }
+/* A cut-out, AI steering: four ways to steer the AI (hint, search terms, thinking level, space
+   around the cut-out), each in a block of its own (wish Olaf 2-12-2026). */
+.cc-ai-sturing .cc-concept-links { display: grid; gap: 0.5rem; }
+.cc-ai-sturing .cc-concept-links > * { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 2px; background: var(--background-color-interactive-subtle, #f8f9fa); }
+.cc-ai-sturing .cc-concept-links > .cc-marge,
+.cc-ai-sturing .cc-concept-links > .cc-denkniveau { margin: 0; }
+.cc-ai-sturing .cc-concept-links > .cdx-field .cdx-field__control { margin-top: 0.25rem; }
+.cc-stuur-samenvatting { margin: 0 0 0.5rem; }
+.cc-stuur-samenvatting ul { margin: 0.15rem 0 0; padding-left: 1.25rem; }
+/* A cut-out, AI steering: in each block the explanation right under its heading, small and in Codex's
+   subtle grey, as a Codex field description (wish Olaf 2-12-2026). The heading of "Denkniveau" is a
+   legend; floated, it sits inside its block instead of on the border. */
+.cc-ai-sturing .cc-concept-links > fieldset.cdx-field > legend { float: left; width: 100%; padding: 0; margin: 0 0 0.25rem; }
+.cc-ai-sturing .cc-concept-links > fieldset.cdx-field > legend + * { clear: both; }
+.cc-ai-sturing .cc-concept-links .cdx-label__description,
+.cc-ai-sturing .cc-concept-links .cc-schuif .cc-uitleg,
+.cc-ai-sturing .cc-concept-links .cc-marge .cc-klein { font-size: 0.8125rem; line-height: 1.4; color: var(--color-subtle, #54595d); }
+.cc-ai-sturing .cc-concept-links .cc-schuif .cc-schuif-kop { order: 0; flex-basis: 100%; }
+.cc-ai-sturing .cc-concept-links .cc-schuif .cc-uitleg { order: 1; margin-bottom: 0.25rem; }
+.cc-ai-sturing .cc-concept-links .cc-schuif input[type="range"] { order: 2; }
+.cc-ai-sturing .cc-concept-links .cc-schuif .cc-schuif-waarde { order: 3; }
+.cc-ai-sturing .cc-concept-links .cc-marge > span:first-child { order: 0; }
+.cc-ai-sturing .cc-concept-links .cc-marge .cc-klein { order: 1; margin-bottom: 0.25rem; }
+.cc-ai-sturing .cc-concept-links .cc-marge input[type="range"] { order: 2; }
+/* A cut-out: the four lengths stacked in one grid cell, only the chosen one visible; the box keeps the
+   height of the longest, so the slider never makes the window jump (wish Olaf 2-12-2026). */
+.cc-lengtes { display: grid; }
+.cc-lengtes > .cc-lengte { grid-area: 1 / 1; }
+.cc-lengtes > .cc-lengte-verborgen { visibility: hidden; }

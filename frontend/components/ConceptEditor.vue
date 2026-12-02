@@ -99,9 +99,9 @@
 
         <cdx-tab name="sdc" :label="t('concept.tab_sdc')">
           <!-- The app has a simple editor; fine-tuning the structured data happens on Commons itself. -->
-          <cdx-message type="notice" :inline="true" class="cc-sdc-melding">{{ t("concept.sdc_simple") }}</cdx-message>
+          <cdx-message type="notice" :inline="true" class="cc-sdc-melding"><em-text :text="t('concept.sdc_simple')" /></cdx-message>
           <div class="cc-voorbeeld-kop">
-            <span class="cc-klein">{{ sdcView === "weergave" ? t("concept.sdc_note_edit") : t("concept.source_note") }}</span>
+            <span class="cc-klein"><em-text :text="sdcView === 'weergave' ? t('concept.sdc_note_edit') : t('concept.source_note')" /></span>
             <cdx-toggle-button-group v-model="sdcView" :buttons="views" :aria-label="t('concept.view')" />
           </div>
           <!-- As the Structured data tab: the statements (the captions are on the first tab). -->
@@ -138,9 +138,9 @@
         <cdx-toggle-button-group v-if="concept.origineel?.sdc.claims.length" v-model="originalView" :buttons="views" :aria-label="t('concept.view')" />
       </div>
       <p v-if="!concept.origineel" class="cc-klein">{{ t("concept.original_regions_na") }}</p>
-      <p v-else-if="!concept.origineel.regios.length" class="cc-klein">{{ t("concept.original_regions_none") }}</p>
+      <p v-else-if="!concept.origineel.regios.length" class="cc-klein"><em-text :text="t('concept.original_regions_none')" /></p>
       <template v-else>
-        <p class="cc-klein">{{ t("concept.original_regions_help") }}</p>
+        <p class="cc-klein"><em-text :text="t('concept.original_regions_help')" /></p>
         <ul v-if="concept.origineel.regios.some((r) => r.aanwezig)" class="cc-klein">
           <li v-for="r in concept.origineel.regios.filter((x) => x.aanwezig)" :key="r.q">{{ t("concept.original_region_present", { item: concept.sdc_labels?.[r.q]?.[language] || r.q }) }}</li>
         </ul>
@@ -211,6 +211,7 @@
 </template>
 
 <script setup>
+import EmText from "./EmText.vue";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";

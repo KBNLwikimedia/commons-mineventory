@@ -255,7 +255,7 @@
                 <div class="cc-concept-links">
                 <!-- 1a. Before the first answer: what the AI will do, and the caption that goes along. -->
                 <section v-if="!description" class="cc-uitleg-vooraf">
-                  <p>{{ t("describe.intro") }}</p>
+                  <p><em-text :text="t('describe.intro')" /></p>
                   <p>{{ t("describe.intro_modifiers") }}</p>
                   <p v-if="object.bijschrift?.tekst" class="cc-klein">
                     {{ t("magnifier.caption") }}: <strong>{{ object.bijschrift.tekst }}</strong> — {{ t("describe.caption_goes_along") }}
@@ -301,7 +301,9 @@
                         <dd v-else :class="{ 'cc-gelezen-tekst': group.read }">
                           <!-- The description, all of it: no scroll bar, the box grows with the length (wish Olaf 1-12-2026). -->
                           <div v-if="group.key === 'beschrijving'" class="cc-lengte-tekst"><!-- A length that is not
-                               there: said inside the box, so nothing moves (wish Olaf 17-11-2026). --><span v-if="lengthMissing" class="cc-uitleg cc-lengte-ontbreekt">{{ lengthMissingText }}<br /></span>{{ description[group.fields[0]] }}<br /><i>{{ description[group.fields[1]] }}</i></div>
+                               there: said inside the box, so nothing moves (wish Olaf 17-11-2026). --><span v-if="lengthMissing" class="cc-uitleg cc-lengte-ontbreekt">{{ lengthMissingText }}<br /></span><!--
+                               All lengths at once in one grid cell, only the chosen one visible: the box is as high as the
+                               longest, so moving the slider changes the text at once, without jumping (wish Olaf 2-12-2026). --><span class="cc-lengtes"><span v-for="item in lengthTexts" :key="item.level" class="cc-lengte" :class="{ 'cc-lengte-verborgen': item.level !== shownLevel }" :aria-hidden="item.level !== shownLevel ? 'true' : undefined">{{ item.nl }}<br /><i>{{ item.en }}</i></span></span></div>
                           <template v-else-if="group.fields.length === 2">{{ description[group.fields[0]] }}<br /><i>{{ description[group.fields[1]] }}</i></template>
                           <template v-else>{{ description[group.fields[0]] }}</template>
                           <!-- The pencil after the text: edit this field in place. -->
@@ -355,7 +357,14 @@
                   <cdx-button action="progressive" :weight="description ? 'normal' : 'primary'" :disabled="busy" @click="describe(Boolean(description))">
                     {{ description ? t("describe.again") : t("describe.ask") }} <span class="cc-kosten">{{ costLabel }}</span>
                   </cdx-button>
-                  <span v-if="modifiersSummary" class="cc-klein">{{ t("describe.with_modifiers", { what: modifiersSummary }) }}</span>
+                </div>
+                <!-- What the next question goes with, one setting per line (wish Olaf 2-12-2026); change them
+                     under AI steering below. -->
+                <div class="cc-klein cc-stuur-samenvatting">
+                  {{ t("describe.steer_list_intro") }}
+                  <ul>
+                    <li v-for="item in steerList" :key="item.key"><em-text :text="item.label" />: {{ item.value }}</li>
+                  </ul>
                 </div>
                 <div v-if="busy" class="cc-bezig" role="status">
                   <cdx-progress-bar :inline="true" :aria-label="t('describe.busy', { seconds })" />
@@ -374,7 +383,8 @@
                       <!-- An optional hint, e.g. "only the boy"; not the caption, not for Commons. -->
                       <cdx-field class="cc-aanwijzing">
                         <template #label>{{ t("describe.hint") }}</template>
-                        <template #help-text>{{ t("describe.hint_help") }}</template>
+                        <!-- The explanation under the heading, as Codex does with a description (wish Olaf 2-12-2026). -->
+                        <template #description>{{ t("describe.hint_help") }}</template>
                         <cdx-text-input clearable v-model="hint" :placeholder="t('describe.hint_placeholder')" :maxlength="LIMITS.hint" @keydown.enter="describe(Boolean(description))" /><char-count :text="hint" :max="LIMITS.hint" />
                       </cdx-field>
                       <!-- How many search terms for 'depicts', and how hard the AI thinks: as for the whole
@@ -382,7 +392,7 @@
                       <detail-slider v-model="termLevel" :disabled="busy" :levels="TERM_LEVELS" prefix="objterms" />
                       <cdx-field class="cc-denkniveau" :is-fieldset="true">
                         <template #label>{{ t("pagedescribe.effort_label") }}</template>
-                        <template #help-text>{{ t("pagedescribe.effort_help") }}</template>
+                        <template #description>{{ t("pagedescribe.effort_help") }}</template>
                         <cdx-radio v-for="level in EFFORTS" :key="level" v-model="effort" name="cc-object-redeneren" :input-value="level" :disabled="busy">
                           {{ t(`pagedescribe.effort_${level}`) }}<span v-if="plan?.betaald" class="cc-kosten"> ({{ money(plan.kosten_per_redeneren?.[level] ?? 0, language) }})</span>
                         </cdx-radio>
@@ -521,12 +531,12 @@
                 <!-- Search Wikidata, with the AI's words as buttons. -->
                 <section class="cc-blok" :class="{ 'cc-menu-open': lookupItems.length && ownTerm.trim().length >= 2 }">
                   <h3 class="cc-blok-kop">
-                    {{ t("describe.suggestions") }}
-                    (<a href="https://www.wikidata.org/wiki/Property:P180" target="_blank" rel="noopener">P180</a>)
+                    <!-- "Beeldt af (P180)" in italic with a capital, as everywhere (wish Olaf 2-12-2026). -->
+                    <em-text :text="t('describe.suggestions')" /> <em>(<a href="https://www.wikidata.org/wiki/Property:P180" target="_blank" rel="noopener">P180</a>)</em>
                     <!-- One AI mark for all proposals, not one per row (wish Olaf 17-11-2026). -->
                     <ai-badge kind="beeldtaf" />
                   </h3>
-                  <p class="cc-uitleg">{{ t("describe.suggestions_help") }}</p>
+                  <p class="cc-uitleg"><em-text :text="t('describe.suggestions_help')" /></p>
                   <!-- Search Wikidata yourself (free, only reading). -->
                   <!-- Autosuggest while typing (Codex Lookup); choosing an item adds it to 'beeldt af'.
                        Enter or Zoeken shows all results as a list below. -->
@@ -538,7 +548,7 @@
                       :menu-config="{ visibleItemLimit: 8 }"
                       :start-icon="cdxIconSearch"
                       :placeholder="t('describe.search_placeholder')"
-                      :aria-label="t('describe.search_label')"
+                      :aria-label="plainText(t('describe.search_label'))"
                       @input="onLookupInput"
                       @update:selected="onLookupSelect"
                     >
@@ -559,12 +569,12 @@
                   <div v-if="description" class="cc-termen-bron cc-object-termen">
                     <detail-slider v-model="termLevel" :disabled="busy || termsBusy" :levels="TERM_LEVELS" prefix="objterms" compact />
                     <div class="cc-termen-knoppen">
-                      <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy || termsBusy" :title="t('describe.terms_from_text_help')" @click="termsFromDescription">
+                      <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy || termsBusy" :title="plainText(t('describe.terms_from_text_help'))" @click="termsFromDescription">
                         {{ t("describe.terms_from_text") }} <span class="cc-kosten">{{ termsCostLabel }}</span>
                       </cdx-button>
                     </div>
                     <busy-note v-if="termsBusy" :message="t('describe.terms_busy')" />
-                    <p class="cc-uitleg cc-termen-uitleg">{{ t("describe.terms_from_text_help") }}</p>
+                    <p class="cc-uitleg cc-termen-uitleg"><em-text :text="t('describe.terms_from_text_help')" /></p>
                   </div>
                   <!-- Ready-made proposals, as for the whole image (wish Olaf 17-11-2026): from the name of
                        the cut-out, an item it has, and the AI description (also what its longest length
@@ -612,6 +622,8 @@
 </template>
 
 <script setup>
+import { plainText } from "../emphasis.js";
+import EmText from "./EmText.vue";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { isPlaceholderTerm } from "../class-colors.js";
@@ -797,6 +809,15 @@ const effort = computed({
 const defaultEffort = () => (EFFORTS.includes(plan.value?.redeneren) ? plan.value.redeneren : "low");
 // What the next question will use besides the defaults, in a few words
 // (shown beside the button and on the folded AI modifiers).
+// The settings of the next question, one per line under the button (wish Olaf 2-12-2026).
+const steerList = computed(() => [
+  { key: "hint", label: t("describe.steer_hint"), value: hint.value.trim() ? `"${hint.value.trim()}"` : t("describe.steer_none") },
+  { key: "terms", label: t("objterms.label"), value: t(`objterms.${termLevel.value}`) },
+  { key: "effort", label: t("pagedescribe.effort_label"), value: t(`pagedescribe.effort_${effort.value}`) },
+  { key: "margin", label: t("describe.steer_margin"), value: `${Math.round(margin.value * 100)}%` },
+  ...(props.object.groep ? [{ key: "group", label: t("describe.steer_group"), value: t(groupOnly.value ? "describe.group_only" : "describe.history_group_off") }] : []),
+  { key: "prompt", label: t("describe.steer_prompt"), value: t(promptInfo.value?.eigen ? "describe.steer_prompt_own" : "describe.steer_prompt_app") },
+]);
 const modifiersSummary = computed(() => {
   const parts = [];
   if (props.object.groep && !groupOnly.value) parts.push(t("describe.history_group_off"));
@@ -1019,18 +1040,40 @@ async function describe(again) {
 
 // Another length that was made with the others: show it (free, no new version). Each length
 // keeps its own hand edits, as for the whole image.
-watch(() => props.object.beschrijving?.beschrijvingsniveau, (level) => level && (descLevel.value = level));
+// The text of each length, with its hand edits: the shown one from the description fields, the
+// others from "beschrijvingen" (the server keeps them there). The slider shows them at once; the
+// server hears of the chosen length a moment after the slider stops (wish Olaf 2-12-2026: no
+// flicker from one save per step, answering out of order).
+const lengthTexts = computed(() => {
+  const shown = description.value;
+  if (!shown) return [];
+  const lengths = shown.beschrijvingen || {};
+  const levels = Object.keys(lengths).length ? Object.keys(lengths) : [shown.beschrijvingsniveau || "normaal"];
+  return levels.map((level) =>
+    level === shown.beschrijvingsniveau || !lengths[level]
+      ? { level, nl: shown.beschrijving || "", en: shown.beschrijving_en || "" }
+      : { level, nl: lengths[level].nl || "", en: lengths[level].en || "" },
+  );
+});
+const shownLevel = computed(() => (lengthTexts.value.some((item) => item.level === descLevel.value) ? descLevel.value : description.value?.beschrijvingsniveau || "normaal"));
+let lengthTimer = null;
+watch(() => props.object.beschrijving?.beschrijvingsniveau, (level) => level && !lengthTimer && (descLevel.value = level));
 watch(descLevel, (level) => {
   writeStored(OBJ_DESC_KEY, level);
-  const shown = description.value;
-  if (shown && level !== shown.beschrijvingsniveau && shown.beschrijvingen?.[level]) showLength(level);
+  clearTimeout(lengthTimer);
+  lengthTimer = setTimeout(() => {
+    lengthTimer = null;
+    const shown = description.value;
+    if (shown && descLevel.value !== shown.beschrijvingsniveau && shown.beschrijvingen?.[descLevel.value]) showLength(descLevel.value);
+  }, 400);
 });
 async function showLength(level) {
   const id = props.object.id;
   error.value = "";
   try {
     const changed = await patch(`${base.value}/beschrijving`, { beschrijvingsniveau: level });
-    if (id !== props.object.id) return;
+    // Moved on meanwhile (another object, or the slider again): this answer is old news.
+    if (id !== props.object.id || level !== descLevel.value || lengthTimer) return;
     describeNote.clear();
     emit("changed", changed);
   } catch (e) {
