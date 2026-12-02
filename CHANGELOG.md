@@ -5,6 +5,13 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-02
+
+### Toegevoegd
+
+- Uitsnede, tabblad *Uitsnede*: op de hele afbeelding rechts staat een kruis (een horizontale en een verticale stippellijn) door de linkerbovenhoek van de uitsnede, met de coördinaten bij het kruispunt. Onder de kop rechts staat die hoek, onder de kop links de resolutie van de uitsnede; de regel *Positie* bij de gegevens vervalt daardoor (behalve in de prullenbak). *Positie* was de linkerbovenhoek, niet het midden (wens Olaf). `ZoomImage.vue` kreeg daarvoor `marker`.
+- Uitsnede, *Eerdere AI-aangevulde versies*: vanaf zes staat er *Alle n versies verwijderen*, met een vraag vooraf en *Ongedaan maken*. Ook één versie verwijderen is nu ongedaan te maken. De vraag en de melding noemen wanneer de versie gemaakt is (wens Olaf). API: `DELETE …/aanvulling/geschiedenis`, terugzetten met `POST …/aanvulling/geschiedenis {"terugzetten": true}`.
+
 ## [0.52.0] - 2026-12-02
 
 ### Toegevoegd

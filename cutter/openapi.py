@@ -53,6 +53,8 @@ ENDPOINTS = [
     ("post", OBJECT + "/aanvulling", "De uitsnede laten aanvullen door Muse Image (betaald; verzonnen, nooit een bron)", [MID, N, OID], '{"opnieuw": false, "prompt": "…"}', 201, True),
     ("delete", OBJECT + "/aanvulling", "De AI-aangevulde versie weghalen; ze gaat naar de eerdere versies (gratis)", [MID, N, OID], None, 200, False),
     ("put", OBJECT + "/aanvulling", "Een eerdere AI-aangevulde versie weer de huidige maken (gratis)", [MID, N, OID], '{"sleutel": "…"}', 200, False),
+    ("delete", OBJECT + "/aanvulling/geschiedenis", "Alle eerdere AI-aangevulde versies verwijderen (gratis)", [MID, N, OID], None, 200, False),
+    ("post", OBJECT + "/aanvulling/geschiedenis", "De laatst verwijderde AI-aangevulde versies terugzetten (gratis)", [MID, N, OID], '{"terugzetten": true}', 200, False),
     ("delete", OBJECT + "/aanvulling/geschiedenis/{sleutel}", "Een eerdere AI-aangevulde versie verwijderen (gratis)", [MID, N, OID, {"name": "sleutel", "in": "path", "required": True, "schema": {"type": "string"}}], None, 200, False),
     ("delete", OBJECT + "/vorm", "De vorm van SAM bij een rechthoek weghalen: terug naar de eigen rechthoek, bij een regio die van Commons (gratis; verandert niets op Commons)", [MID, N, OID], None, 200, False),
     ("get", OBJECT + "/aangevuld.png", "De AI-aangevulde versie als PNG", [MID, N, OID], None, 200, False),

@@ -53,6 +53,14 @@
         <!-- The cut-out left and, beside it, the whole image with this object's mask and outline, opened
              zoomed in on it; zoom out to see it in context (wish Olaf 2-12-2026). Under each other when narrow. -->
         <side-panes :side="Boolean(contextPage)" :main-title="t('magnifier.cutout_alone')" :side-title="t('magnifier.in_context')" :side-name="t('magnifier.in_context_short')" storage-key="cc-vergroter-context-dicht">
+          <!-- Under each heading what belongs to that image (wish Olaf 2-12-2026): left the cut-out's size,
+               right where its top left corner is on the whole image (the cross). -->
+          <template #main-head>
+            <p class="cc-klein cc-uitsnede-maat">{{ t("completion.resolution") }}: {{ Math.round(object.box.w) }} × {{ Math.round(object.box.h) }} px</p>
+          </template>
+          <template #side-head>
+            <p class="cc-klein cc-uitsnede-maat">{{ t("magnifier.corner", { x: Math.round(object.box.x), y: Math.round(object.box.y) }) }}</p>
+          </template>
         <!-- While the cut-out is made (from a large original this can take a while): a progress bar and a text. -->
         <div class="cc-vergroter-beeld" :class="{ 'cc-laden': imageState === 'loading' }" :aria-busy="imageState === 'loading' ? 'true' : 'false'">
           <div v-if="imageState === 'loading'" class="cc-beeld-laden" role="status">
@@ -82,6 +90,7 @@
               :alt="t('magnifier.in_context_alt', { name })"
               :objects="[object]"
               :focus="object.id"
+              :marker="{ x: Math.round(object.box.x), y: Math.round(object.box.y), label: `${Math.round(object.box.x)}, ${Math.round(object.box.y)}` }"
             />
           </div>
           </template>
@@ -94,8 +103,11 @@
             <dt>{{ t("objects.also_found_as_title") }}</dt>
             <dd><also-found-as :object="object" :mid="file.mid" :n="n" undo :label="false" @changed="emit('changed', $event)" @pending="alsoPending = $event" /></dd>
           </template>
-          <dt>{{ t("magnifier.box") }}</dt>
-          <dd>{{ object.box.x }}, {{ object.box.y }} · {{ object.box.w }} × {{ object.box.h }} px</dd>
+          <!-- Without the whole image beside it (a trashed object), position and size stay here. -->
+          <template v-if="!contextPage">
+            <dt>{{ t("magnifier.box") }}</dt>
+            <dd>{{ object.box.x }}, {{ object.box.y }} · {{ object.box.w }} × {{ object.box.h }} px</dd>
+          </template>
           <template v-if="savedInfo">
             <dt>{{ t("magnifier.saved") }}</dt>
             <dd><saved-label :object="object" /> <retention-info /><br /><span class="cc-klein">{{ savedInfo.title }}</span></dd>
@@ -260,7 +272,7 @@
                the cache) or remove it, as with the descriptions (wish Olaf). -->
           <template v-if="completionHistory.length">
             <h4 class="cc-commons-kop">{{ t("completion.history", { n: completionHistory.length }) }}</h4>
-            <version-carousel :items="completionHistory" item-key="sleutel" :label="t('completion.history_short')" :disabled="completing" @use="useCompletion" @delete="deleteCompletion">
+            <version-carousel :items="completionHistory" item-key="sleutel" :label="t('completion.history_short')" :disabled="completing" :delete-all-from="5" @use="useCompletion" @delete="deleteCompletion" @delete-all="deleteAllCompletions">
               <template #default="{ item: entry }">
                 <div class="cc-aanvulling-versie">
                   <img :src="`${base}/aangevuld.png?sleutel=${entry.sleutel}`" alt="" loading="lazy" @error="(e) => (e.target.style.visibility = 'hidden')" />
@@ -1755,10 +1767,25 @@ async function useCompletion(entry) {
 }
 async function deleteCompletion(entry) {
   const image = { image: `${base.value}/aangevuld.png?sleutel=${entry.sleutel}`, name: formatTime(entry.tijdstempel) };
-  if (!(await confirmDeleteVersion(t("completion.history_delete_confirm"), t, { objects: [image] }))) return;
+  if (!(await confirmDeleteVersion(t("completion.history_delete_which", { time: formatTime(entry.tijdstempel) }), t, { objects: [image] }))) return;
+  const path = `${base.value}/aanvulling/geschiedenis`;
   try {
-    showCompletion((await del(`${base.value}/aanvulling/geschiedenis/${encodeURIComponent(entry.sleutel)}`)).object);
-    completionNote.show("success", t("feedback.version_deleted"));
+    showCompletion((await del(`${path}/${encodeURIComponent(entry.sleutel)}`)).object);
+    // Which version went, and Undo brings it back (wish Olaf 2-12-2026).
+    completionNote.show("success", t("feedback.completion_deleted_which", { time: formatTime(entry.tijdstempel) }), async () => showCompletion((await post(path, { terugzetten: true })).object));
+  } catch (failure) {
+    completionError.value = errorText(t, failure);
+  }
+}
+// All earlier AI-completed versions at once (more than five; wish Olaf 2-12-2026), with Undo.
+async function deleteAllCompletions() {
+  const n = completionHistory.value.length;
+  const ok = await askConfirm(t("completion.history_delete_all_confirm", { n }), { title: t("version.delete_all", { n }), go: t("version.delete_all", { n }), destructive: true });
+  if (!ok) return;
+  const path = `${base.value}/aanvulling/geschiedenis`;
+  try {
+    showCompletion((await del(path)).object);
+    completionNote.show("success", t("feedback.completions_deleted", { n }), async () => showCompletion((await post(path, { terugzetten: true })).object));
   } catch (failure) {
     completionError.value = errorText(t, failure);
   }

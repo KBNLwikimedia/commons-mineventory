@@ -1154,3 +1154,24 @@ def test_deleted_image_description_version_comes_back(http):
     http.delete(f"{PAGE}/inventaris/geschiedenis/{quote(gone, safe='')}")
     back = http.post(PAGE + "/inventaris/geschiedenis", json={"terugzetten": True}).get_json()["geschiedenis"]
     assert [e["versie"] for e in back] == [e["versie"] for e in before]
+
+
+def test_delete_all_completed_versions_and_undo(http):
+    """All earlier AI-completed versions at once, and one; both come back with Undo (wish Olaf
+    2-12-2026). The current version stays."""
+    obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
+    url = f"{PAGE}/objecten/{obj['id']}/aanvulling"
+    for prompt in ("A.", "B.", "C."):
+        http.post(url, json={"prompt": prompt})
+    assert http.post(url + "/geschiedenis", json={}).status_code == 400
+    obj_now = http.delete(url + "/geschiedenis").get_json()
+    assert obj_now["gewist"] == 2 and obj_now["object"]["aangevuld_geschiedenis"] == []
+    assert obj_now["object"]["aangevuld"]["prompt"] == "C."
+    back = http.post(url + "/geschiedenis", json={"terugzetten": True}).get_json()["object"]
+    keys = [h["sleutel"] for h in back["aangevuld_geschiedenis"]]
+    assert len(keys) == 2
+    one = http.delete(f"{url}/geschiedenis/{keys[0]}").get_json()["object"]
+    assert [h["sleutel"] for h in one["aangevuld_geschiedenis"]] == keys[1:]
+    again = http.post(url + "/geschiedenis", json={"terugzetten": True}).get_json()["object"]
+    assert [h["sleutel"] for h in again["aangevuld_geschiedenis"]] == keys
+    assert http.post(url + "/geschiedenis", json={"terugzetten": True}).status_code == 404

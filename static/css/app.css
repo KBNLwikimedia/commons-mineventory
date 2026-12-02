@@ -874,6 +874,11 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-uitsnede-kopblok { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
 .cc-uitsnede-kopblok .cdx-message { margin: 0; }
 .cc-uitsnede-maat { margin: 0; }
+/* The cross through the cut-out's corner on the whole image: thin dashed lines with a white edge, and
+   the coordinates at the crossing; the same width at every zoom. */
+.cc-kruis { pointer-events: none; }
+.cc-kruis line { stroke: #202122; stroke-width: var(--stroke, 2px); stroke-dasharray: calc(var(--stroke, 2px) * 4) calc(var(--stroke, 2px) * 3); }
+.cc-kruis text { font-size: var(--label-size, 13px); font-weight: bold; fill: #202122; paint-order: stroke; stroke: #fff; stroke-width: calc(var(--stroke, 2px) * 1.5); }
 .cc-uitsnede-kopblok .cc-aanvulling-schakelaar { margin: 0.15rem 0 0; }
 .cc-uitsnede-kop .cc-context-dicht-knop { margin-left: auto; }
 .cc-uitsnede-kolom .cc-vergroter-beeld { margin-top: 0.25rem; }

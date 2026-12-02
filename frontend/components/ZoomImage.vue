@@ -56,6 +56,9 @@ const props = defineProps({
   // Optional: the id of an object in `objects` to open on, zoomed in and marked with its mask,
   // instead of the whole image (wish Olaf 2-12-2026); zooming out shows it in context.
   focus: { type: String, default: "" },
+  // Optional: a cross of a horizontal and a vertical line through a point of the image (its own
+  // pixels), with its coordinates at the crossing, e.g. the corner of a cut-out (wish Olaf 2-12-2026).
+  marker: { type: Object, default: null },
 });
 const emit = defineEmits(["load", "error"]);
 const t = useT();
@@ -73,6 +76,35 @@ function load() {
   placed = false;
   viewer.value.load({ width: Math.max(1, props.width), height: Math.max(1, props.height), src: props.src, srcWidth: props.srcWidth || props.width, srcLarge: props.srcLarge || null });
   viewer.value.setObjects(props.objects, []);
+}
+// The cross: two thin lines over the whole image and the label; they keep their width at every zoom
+// (the viewer's --stroke and --label-size).
+const SVG_NS = "http://www.w3.org/2000/svg";
+let cross = null;
+function setMarker() {
+  cross?.remove();
+  cross = null;
+  const m = props.marker;
+  if (!viewer.value || !m || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+  cross = document.createElementNS(SVG_NS, "g");
+  cross.setAttribute("class", "cc-kruis");
+  const line = (x1, y1, x2, y2) => {
+    const el = document.createElementNS(SVG_NS, "line");
+    Object.entries({ x1, y1, x2, y2 }).forEach(([k, v]) => el.setAttribute(k, v));
+    cross.append(el);
+  };
+  line(0, m.y, props.width, m.y);
+  line(m.x, 0, m.x, props.height);
+  if (m.label) {
+    const text = document.createElementNS(SVG_NS, "text");
+    text.setAttribute("x", m.x);
+    text.setAttribute("y", m.y);
+    text.setAttribute("dx", "0.4em");
+    text.setAttribute("dy", "-0.4em");
+    text.textContent = m.label;
+    cross.append(text);
+  }
+  viewer.value.svg.append(cross);
 }
 function place() {
   if (!(props.focus && viewer.value.focusObject(props.focus))) viewer.value.fit();
@@ -105,6 +137,7 @@ onMounted(() => {
   viewer.value.on("imageerror", () => emit("error"));
   load();
   setOverlay(props.overlay);
+  setMarker();
 });
 
 onBeforeUnmount(() => {
@@ -118,6 +151,7 @@ watch(() => props.objects, (list) => {
   viewer.value?.setObjects(list, []);
   if (props.focus) viewer.value?.focusObject(props.focus, false); // the mask stays on after a redraw
 });
+watch(() => [props.marker?.x, props.marker?.y, props.marker?.label, props.width, props.height], setMarker);
 // Another object: open on that one.
 watch(() => props.focus, () => viewer.value && placed && place());
 </script>

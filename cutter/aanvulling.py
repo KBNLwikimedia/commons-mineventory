@@ -278,7 +278,33 @@ class CompletionService:
         """Remove an earlier version from the history (the image stays in the cache)."""
         self._version(file, n, object_id, key)
         with self.objects.editing(file, n, object_id) as (_store, obj):
-            obj["aangevuld_geschiedenis"] = [h for h in obj.get("aangevuld_geschiedenis") or [] if h.get("sleutel") != key]
+            history = obj.get("aangevuld_geschiedenis") or []
+            obj["aangevuld_geschiedenis"] = [h for h in history if h.get("sleutel") != key]
+            obj["aangevuld_gewist"] = [h for h in history if h.get("sleutel") == key]  # for Undo (wish Olaf 2-12-2026)
+        return self.objects.public(file, n, obj)
+
+    def delete_all_versions(self, file, n, object_id):
+        """Remove all earlier versions at once (the images stay in the cache); the current one
+        stays. Undo with restore_versions. Free (wish Olaf 2-12-2026)."""
+        with self.objects.editing(file, n, object_id) as (_store, obj):
+            history = obj.get("aangevuld_geschiedenis") or []
+            obj["aangevuld_gewist"] = history
+            obj["aangevuld_geschiedenis"] = []
+        return self.objects.public(file, n, obj), len(history)
+
+    def restore_versions(self, file, n, object_id):
+        """Bring back the versions of the last delete (one or all), after any made since. Free."""
+        with self.objects.editing(file, n, object_id) as (_store, obj):
+            wiped = obj.pop("aangevuld_gewist", None)
+            if not wiped:
+                raise DetectionError("Er is niets om terug te zetten.", status=404, code="not_found")
+            current = (obj.get("aangevuld") or {}).get("sleutel")
+            history = list(obj.get("aangevuld_geschiedenis") or [])
+            for note in wiped:
+                if note.get("sleutel") != current and not any(h.get("sleutel") == note.get("sleutel") for h in history):
+                    history.append(note)
+            history.sort(key=lambda h: h.get("tijdstempel") or "", reverse=True)
+            obj["aangevuld_geschiedenis"] = history[:MAX_HISTORY]
         return self.objects.public(file, n, obj)
 
     def _completed_path(self, file, n, object_id, key=None):
