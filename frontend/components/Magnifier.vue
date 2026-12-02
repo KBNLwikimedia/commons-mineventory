@@ -350,21 +350,30 @@
 
 
                 <!-- Block 2 of 3: the next question to the AI, with its steering and the button. -->
-                <section class="cc-vraag-kaart">
+                <section ref="askCard" class="cc-vraag-kaart">
                 <h4 class="cc-kaart-titel">{{ t(description ? "describe.block_again" : "describe.block_first") }}</h4>
                 <!-- Ask the AI first, with its steering folded under the button (wish Olaf 1-12-2026); the first time it is the main action. -->
+                <!-- The button and, beside it, what the question goes with (two columns, wish Olaf 2-12-2026). -->
+                <div class="cc-vraag-rij">
                 <div class="cc-vraag-knop">
                   <cdx-button action="progressive" :weight="description ? 'normal' : 'primary'" :disabled="busy" @click="describe(Boolean(description))">
                     {{ description ? t("describe.again") : t("describe.ask") }} <span class="cc-kosten">{{ costLabel }}</span>
                   </cdx-button>
                 </div>
-                <!-- What the next question goes with, one setting per line (wish Olaf 2-12-2026); change them
-                     under AI steering below. -->
+                <!-- What the next question goes with, one setting per line (wish Olaf 2-12-2026); each name is
+                     a link that opens AI steering at that setting (goToSteer). -->
                 <div class="cc-klein cc-stuur-samenvatting">
                   {{ t("describe.steer_list_intro") }}
-                  <ul>
-                    <li v-for="item in steerList" :key="item.key"><em-text :text="item.label" />: {{ item.value }}</li>
-                  </ul>
+                  <!-- A table of two columns: the setting (a link) and its value (wish Olaf 2-12-2026). -->
+                  <table class="cc-stuur-tabel">
+                    <tbody>
+                      <tr v-for="item in steerList" :key="item.key">
+                        <th scope="row"><button type="button" class="cc-link" :title="t('describe.steer_go')" @click="goToSteer(item.key)"><em-text :text="item.label" /></button></th>
+                        <td>{{ item.value }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
                 </div>
                 <div v-if="busy" class="cc-bezig" role="status">
                   <cdx-progress-bar :inline="true" :aria-label="t('describe.busy', { seconds })" />
@@ -374,14 +383,13 @@
                      the bottom (folded) the prompt itself (wish Olaf 13-11-2026). -->
                 <cdx-accordion v-model="openModifiers" class="cc-beschrijving-blok cc-ai-bijsturing" @cc-closing="previewInModifiers = false">
                   <template #title>{{ t("describe.modifiers") }}</template>
-                  <template #description>{{ modifiersSummary || t("describe.modifiers_default") }}</template>
                   <p class="cc-klein">{{ t("describe.modifiers_help") }}</p>
                   <!-- The other words SAM found it with go along in the prompt (wish Olaf 13-11-2026). -->
                   <p v-if="alsoFoundText && !promptInfo?.eigen" class="cc-klein cc-ook-mee">{{ t("describe.also_found_goes", { words: alsoFoundText }) }}</p>
                   <div class="cc-concept-kop cc-ai-sturing">
                     <div class="cc-concept-links">
                       <!-- An optional hint, e.g. "only the boy"; not the caption, not for Commons. -->
-                      <cdx-field class="cc-aanwijzing">
+                      <cdx-field class="cc-aanwijzing" data-steer="hint">
                         <template #label>{{ t("describe.hint") }}</template>
                         <!-- The explanation under the heading, as Codex does with a description (wish Olaf 2-12-2026). -->
                         <template #description>{{ t("describe.hint_help") }}</template>
@@ -389,15 +397,15 @@
                       </cdx-field>
                       <!-- How many search terms for 'depicts', and how hard the AI thinks: as for the whole
                            image (wish Olaf 17-11-2026). -->
-                      <detail-slider v-model="termLevel" :disabled="busy" :levels="TERM_LEVELS" prefix="objterms" />
-                      <cdx-field class="cc-denkniveau" :is-fieldset="true">
+                      <detail-slider v-model="termLevel" :disabled="busy" :levels="TERM_LEVELS" prefix="objterms" data-steer="terms" />
+                      <cdx-field class="cc-denkniveau" :is-fieldset="true" data-steer="effort">
                         <template #label>{{ t("pagedescribe.effort_label") }}</template>
                         <template #description>{{ t("pagedescribe.effort_help") }}</template>
                         <cdx-radio v-for="level in EFFORTS" :key="level" v-model="effort" name="cc-object-redeneren" :input-value="level" :disabled="busy">
                           {{ t(`pagedescribe.effort_${level}`) }}<span v-if="plan?.betaald" class="cc-kosten"> ({{ money(plan.kosten_per_redeneren?.[level] ?? 0, language) }})</span>
                         </cdx-radio>
                       </cdx-field>
-                      <label class="cc-marge">
+                      <label class="cc-marge" data-steer="margin">
                         <span>{{ t("describe.margin", { pct: Math.round(margin * 100) }) }}</span>
                         <input v-model.number="margin" type="range" min="0" max="1" step="0.05" :aria-label="t('describe.margin_label')" />
                         <span class="cc-klein">{{ t("describe.margin_help") }}</span>
@@ -407,7 +415,7 @@
                   </div>
                   <!-- The prompt of the next question, inside AI steering and folded itself (wish Olaf 13-11-2026):
                        a pencil to write your own, Save, back to the app's prompt, your earlier prompts. -->
-                  <cdx-accordion v-model="openPrompt" class="cc-beschrijving-blok cc-prompt-uitklap cc-ai-bijsturing-deel">
+                  <cdx-accordion v-model="openPrompt" class="cc-beschrijving-blok cc-prompt-uitklap cc-ai-bijsturing-deel" data-steer="prompt">
                     <template #title>{{ t("pagedescribe.prompt_title") }}</template>
                     <template #description>{{ promptInfo?.eigen ? t("describe.prompt_own_on", { time: formatTime(promptInfo.eigen_prompt?.bewaard_op) }) : t("describe.prompt_app") }}</template>
                   <template v-if="!editingOwnPrompt">
@@ -433,7 +441,7 @@
                   </template>
                   <!-- A group: the part the app adds itself to its prompt (7.4), inside the one AI prompt row
                        (wish Olaf, 8-11-2026); greyed out while your own prompt replaces it. -->
-                  <div v-if="groupNames" class="cc-groep-deel" :class="{ 'cc-groep-deel-uit': promptInfo?.eigen }">
+                  <div v-if="groupNames" class="cc-groep-deel" data-steer="group" :class="{ 'cc-groep-deel-uit': promptInfo?.eigen }">
                     <p class="cc-klein"><strong>{{ t("describe.group_part") }}</strong></p>
                     <!-- On: the AI looks at the members only (with space around: the surroundings as context). -->
                     <cdx-toggle-switch v-model="groupOnly" class="cc-groep-schakelaar" :disabled="promptInfo?.eigen">{{ t("describe.group_only") }}</cdx-toggle-switch>
@@ -623,6 +631,7 @@
 
 <script setup>
 import { plainText } from "../emphasis.js";
+import { pointTo } from "../point-to.js";
 import EmText from "./EmText.vue";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
@@ -806,9 +815,6 @@ const effort = computed({
   get: () => chosenEffort.value || (EFFORTS.includes(plan.value?.redeneren) ? plan.value.redeneren : "low"),
   set: (value) => (chosenEffort.value = value),
 });
-const defaultEffort = () => (EFFORTS.includes(plan.value?.redeneren) ? plan.value.redeneren : "low");
-// What the next question will use besides the defaults, in a few words
-// (shown beside the button and on the folded AI modifiers).
 // The settings of the next question, one per line under the button (wish Olaf 2-12-2026).
 const steerList = computed(() => [
   { key: "hint", label: t("describe.steer_hint"), value: hint.value.trim() ? `"${hint.value.trim()}"` : t("describe.steer_none") },
@@ -818,16 +824,15 @@ const steerList = computed(() => [
   ...(props.object.groep ? [{ key: "group", label: t("describe.steer_group"), value: t(groupOnly.value ? "describe.group_only" : "describe.history_group_off") }] : []),
   { key: "prompt", label: t("describe.steer_prompt"), value: t(promptInfo.value?.eigen ? "describe.steer_prompt_own" : "describe.steer_prompt_app") },
 ]);
-const modifiersSummary = computed(() => {
-  const parts = [];
-  if (props.object.groep && !groupOnly.value) parts.push(t("describe.history_group_off"));
-  if (termLevel.value !== "normaal") parts.push(t("describe.history_detail", { level: t(`objterms.${termLevel.value}`) }));
-  if (effort.value !== defaultEffort()) parts.push(t(`pagedescribe.effort_${effort.value}`));
-  if (Math.round(margin.value * 100) !== Math.round(DEFAULT_MARGIN * 100)) parts.push(t("describe.history_margin", { pct: Math.round(margin.value * 100) }));
-  if (hint.value.trim()) parts.push(t("describe.history_hint", { hint: hint.value.trim() }));
-  if (promptInfo.value?.eigen) parts.push(t("pagedescribe.steer_own_prompt"));
-  return parts.join(" · ");
-});
+// A setting in the list under the button, clicked: open AI steering (and the prompt, for the prompt
+// or the group part), bring that block into view and mark it a moment (wish Olaf 2-12-2026).
+const askCard = ref(null);
+async function goToSteer(key) {
+  openModifiers.value = true;
+  if (key === "prompt" || key === "group") openPrompt.value = true;
+  await nextTick();
+  pointTo(askCard.value?.querySelector(`[data-steer="${key}"]`));
+}
 // The preview follows the slider a moment after it stops moving.
 const shownMargin = ref(margin.value);
 let marginTimer = null;

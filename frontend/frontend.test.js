@@ -1483,3 +1483,25 @@ describe("emphasis (Beeldt af in italic)", () => {
     expect(plainText("**Let op** bij *Beeldt af*")).toBe("Let op bij Beeldt af");
   });
 });
+
+import { pointTo } from "./point-to.js";
+describe("pointTo (a link points at a part with a blue frame)", () => {
+  it("frames one block at a time, focuses its field and lets the frame go", () => {
+    vi.useFakeTimers();
+    const one = document.createElement("div");
+    one.innerHTML = '<input id="eerste" />';
+    const two = document.createElement("div");
+    document.body.append(one, two);
+    pointTo(one);
+    expect(one.classList.contains("cc-gewezen")).toBe(true);
+    expect(document.activeElement?.id).toBe("eerste");
+    pointTo(two, { focus: false });
+    expect(one.classList.contains("cc-gewezen")).toBe(false);
+    expect(two.classList.contains("cc-gewezen")).toBe(true);
+    vi.advanceTimersByTime(2100);
+    expect(two.classList.contains("cc-gewezen")).toBe(false);
+    vi.useRealTimers();
+    one.remove();
+    two.remove();
+  });
+});

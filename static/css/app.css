@@ -1319,8 +1319,20 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 .cc-ai-sturing .cc-concept-links > .cc-marge,
 .cc-ai-sturing .cc-concept-links > .cc-denkniveau { margin: 0; }
 .cc-ai-sturing .cc-concept-links > .cdx-field .cdx-field__control { margin-top: 0.25rem; }
+/* A cut-out: the ask button and, beside it, the list of its settings; under each other when narrow
+   (wish Olaf 2-12-2026). */
+.cc-vraag-rij { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem 1.5rem; margin: 0.5rem 0; }
+.cc-vraag-kaart .cc-vraag-rij .cc-vraag-knop { margin: 0; flex: 0 0 auto; }
+.cc-vraag-rij .cc-stuur-samenvatting { flex: 1 1 18rem; min-width: 0; }
+/* A setting clicked in that list: its block in AI steering gets a blue frame a moment (point-to.js; any link that points at a part). */
+.cc-gewezen { outline: 2px solid var(--border-color-progressive, #36c); outline-offset: 2px; }
 .cc-stuur-samenvatting { margin: 0 0 0.5rem; }
-.cc-stuur-samenvatting ul { margin: 0.15rem 0 0; padding-left: 1.25rem; }
+/* The settings as a table: the setting (a link) left, its value right; thin lines between the rows. */
+.cc-stuur-tabel { margin-top: 0.35rem; border-collapse: collapse; }
+.cc-stuur-tabel th, .cc-stuur-tabel td { padding: 0.2rem 0.75rem 0.2rem 0; border-bottom: 1px solid var(--border-color-subtle, #c8ccd1); text-align: left; vertical-align: top; }
+.cc-stuur-tabel th { font-weight: normal; white-space: nowrap; }
+.cc-stuur-tabel td { color: var(--color-base, #202122); overflow-wrap: anywhere; }
+.cc-stuur-tabel tr:last-child > * { border-bottom: 0; }
 /* A cut-out, AI steering: in each block the explanation right under its heading, small and in Codex's
    subtle grey, as a Codex field description (wish Olaf 2-12-2026). The heading of "Denkniveau" is a
    legend; floated, it sits inside its block instead of on the border. */

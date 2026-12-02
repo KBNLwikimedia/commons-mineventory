@@ -372,6 +372,7 @@
 
 <script setup>
 import { plainText } from "../emphasis.js";
+import { pointTo } from "../point-to.js";
 import EmText from "./EmText.vue";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
@@ -576,7 +577,7 @@ watch(
     // while the image loads.
     if (SUGGESTIONS_FOR && props.file.mid === SUGGESTIONS_FOR) {
       Object.assign(open, { commons: false, suggestions: true, search: false, point: false });
-      nextTick(() => setTimeout(() => document.getElementById("cc-ai-suggesties")?.scrollIntoView({ block: "start", behavior: "smooth" }), 300));
+      nextTick(() => setTimeout(() => pointTo(document.getElementById("cc-ai-suggesties"), { where: "start", focus: false }), 300));
     }
   },
   { immediate: true }
@@ -781,7 +782,7 @@ async function locateFromCommons() {
 async function showPart(part) {
   open[part] = true;
   await nextTick();
-  document.querySelector(`[data-deel="${part}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  pointTo(document.querySelector(`[data-deel="${part}"]`), { where: "start", focus: false });
 }
 const suggestionTotals = computed(() => {
   const terms = newTerms.value;
@@ -887,10 +888,8 @@ async function trySearch(result) {
   setOpen("search", true);
   prompt.value = result.prompt.split(",").length === 1 ? result.prompt.trim() : "";
   await nextTick();
-  const input = document.querySelector(".cc-zoek input");
-  input?.scrollIntoView({ block: "center", behavior: "smooth" });
-  input?.focus();
-  input?.select();
+  pointTo(document.querySelector(".cc-zoek"), { where: "center" });
+  document.querySelector(".cc-zoek input")?.select();
 }
 // Or open Point or draw with that way switched on at once: click the object, or draw around it.
 // Only unfold Point or draw and scroll to it, no way switched on (link under 'Depicts, without a region').
@@ -898,27 +897,25 @@ async function trySearch(result) {
 async function showSuggestions() {
   setOpen("suggestions", true);
   await nextTick();
-  document.getElementById("cc-ai-suggesties")?.scrollIntoView({ block: "start", behavior: "smooth" });
+  pointTo(document.getElementById("cc-ai-suggesties"), { where: "start", focus: false });
 }
 // Open Search and put the cursor in its field, keeping what is typed there.
 async function showSearch() {
   setOpen("search", true);
   await nextTick();
-  const input = document.querySelector(".cc-zoek input");
-  input?.scrollIntoView({ block: "center", behavior: "smooth" });
-  input?.focus();
+  pointTo(document.querySelector(".cc-zoek"), { where: "center" });
 }
 async function showPointOrDraw() {
   setOpen("point", true);
   await nextTick();
-  document.querySelector(".cc-sectie-aanwijzen")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  pointTo(document.querySelector(".cc-sectie-aanwijzen"), { where: "center", focus: false });
 }
 async function tryPoint(mode = "point") {
   setOpen("point", true);
   open[mode === "draw" ? "tekenen" : "aanwijzen"] = true;
   emit(mode === "draw" ? "draw-mode" : "point-mode", true);
   await nextTick();
-  document.querySelector(".cc-sectie-aanwijzen")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  pointTo(document.querySelector(".cc-sectie-aanwijzen"), { where: "center", focus: false });
 }
 
 function search() {

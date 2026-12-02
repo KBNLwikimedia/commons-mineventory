@@ -385,6 +385,7 @@
 <script setup>
 import EmText from "./EmText.vue";
 import { plainText } from "../emphasis.js";
+import { pointTo } from "../point-to.js";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
@@ -790,8 +791,7 @@ async function addLanguage() {
   newLanguage.value = "";
   await nextTick();
   const card = document.querySelector(`.cc-origineel [data-taal="${code}"]`);
-  card?.scrollIntoView({ block: "center" });
-  card?.querySelector("textarea")?.focus();
+  pointTo(card, { where: "center" });
 }
 function removeLanguage(lang) {
   captionLangs.value = captionLangs.value.filter((l) => l !== lang);

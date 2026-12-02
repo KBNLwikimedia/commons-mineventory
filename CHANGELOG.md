@@ -5,6 +5,17 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-02
+
+### Toegevoegd
+
+- Een link die naar een deel van de pagina wijst, zet daar even een blauw kader omheen, brengt het in beeld en zet de cursor in het veld (`frontend/point-to.js`; wens Olaf). Eerst bij de uitsnede: elk punt in de lijst naast de knop *Beschrijf deze afbeelding (opnieuw)* is een link die AI-bijsturing openklapt bij dat onderdeel (bij Prompt en de groep ook het prompt-deel). Nu ook bij de bestaande sprongen: Zoeken (na *niets gevonden*), Aanwijzen of tekenen, de AI-suggesties, een deel van *Wat staat hierop?* en een nieuwe taal voor een caption.
+
+### Gewijzigd
+
+- Uitsnede: de knop en de bijsturing van de volgende vraag staan naast elkaar (onder elkaar als het venster smal is); de bijsturing is een tabel met twee kolommen, onderdeel en waarde (wens Olaf).
+- Uitsnede: de samenvatting onder de kop AI-bijsturing is weg; de lijst naast de knop toont dezelfde instellingen al, en volgt ze terwijl je ze verandert (wens Olaf).
+
 ## [0.46.0] - 2026-12-02
 
 ### Opgelost
