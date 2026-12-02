@@ -110,13 +110,13 @@ import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, inject, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxRadio, CdxTextArea, CdxTextInput } from "@wikimedia/codex";
-import { del, errorText, get, post, put } from "../api.js";
-import { askConfirm, confirmDeleteVersion } from "../confirm.js";
+import { del, errorText, get, put } from "../api.js";
+import { confirmDeleteAllVersions, confirmDeleteVersion } from "../confirm.js";
 import { formatStamp, money, useT } from "../i18n.js";
 import VersionCarousel from "./VersionCarousel.vue";
 import DetailSlider from "./DetailSlider.vue";
 import UndoMessage from "./UndoMessage.vue";
-import { promptBack, promptDeleteQuestion, promptLine, promptName, useUndoMessage } from "../undo.js";
+import { promptBack, promptDeleteQuestion, promptLine, promptName, removeVersions, useUndoMessage } from "../undo.js";
 import PromptLabelField from "./PromptLabelField.vue";
 
 const props = defineProps({
@@ -260,33 +260,24 @@ const undoChange = () => {
 // changes: a change you are typing in the field stays.
 async function deleteAllEarlier() {
   const n = info.value?.geschiedenis?.length || 0;
-  const ok = await askConfirm(t("describe.prompt_history_delete_all_confirm", { n }), { title: t("version.delete_all", { n }), go: t("version.delete_all", { n }), destructive: true });
-  if (!ok) return;
-  saving.value = true;
   error.value = "";
-  const path = `${promptUrl.value}/geschiedenis`;
-  try {
-    info.value = await del(path);
-    note.show("success", t("feedback.prompts_deleted", { n }), async () => (info.value = await post(path, { terugzetten: true })));
-  } catch (failure) {
-    error.value = errorText(t, failure);
-  } finally {
-    saving.value = false;
-  }
+  await removeVersions({
+    ask: () => confirmDeleteAllVersions(t("describe.prompt_history_delete_all_confirm", { n }), t, n),
+    path: `${promptUrl.value}/geschiedenis`,
+    show: (answer) => (info.value = answer), note, busy: (on) => (saving.value = on),
+    done: t("feedback.prompts_deleted", { n }), onError: (e) => (error.value = errorText(t, e)),
+  });
 }
 async function deleteEarlier(entry) {
-  if (!(await confirmDeleteVersion(promptDeleteQuestion(t, entry, formatTime), t, entry.tekst))) return;
-  // Which prompt went, and Undo brings it back (wish Olaf 2-12-2026); a change being typed stays.
-  saving.value = true;
+  // Only the list changes: a change being typed in the field stays.
   error.value = "";
-  try {
-    info.value = await del(`${promptUrl.value}/geschiedenis/${encodeURIComponent(entry.bewaard_op)}`);
-    note.show("success", t("feedback.prompt_deleted_which", { what: promptName(t, entry, formatTime) }), async () => (info.value = await post(`${promptUrl.value}/geschiedenis`, { terugzetten: true })));
-  } catch (failure) {
-    error.value = errorText(t, failure);
-  } finally {
-    saving.value = false;
-  }
+  await removeVersions({
+    ask: () => confirmDeleteVersion(promptDeleteQuestion(t, entry, formatTime), t, entry.tekst),
+    path: `${promptUrl.value}/geschiedenis`, version: entry.bewaard_op,
+    show: (answer) => (info.value = answer), note, busy: (on) => (saving.value = on),
+    done: t("feedback.prompt_deleted_which", { what: promptName(t, entry, formatTime) }),
+    onError: (e) => (error.value = errorText(t, e)),
+  });
 }
 // Describe anew, with the saved prompt (the button is off while a change is not saved).
 function go() {

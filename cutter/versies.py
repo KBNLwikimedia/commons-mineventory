@@ -1,0 +1,60 @@
+"""Earlier versions of something the user keeps: one place for every history in the app (wish Olaf
+2-12-2026). Descriptions of a cut-out and of the whole image, prompts of your own, AI-completed
+versions and captions all keep a list of earlier versions on their holder (an object or a page
+store), newest first. These helpers remove one or all of them and bring the last removal back
+(Undo), with the same rules and messages everywhere.
+
+A history is a list of dicts under `history_key`; what was removed last is kept once under
+"<history_key>_gewist" (and, for histories that also hide answers still in a cache, the ids hidden by
+it under "<history_key>_verborgen_gewist").
+"""
+
+from .detectie.basis import DetectionError
+
+
+def _wiped(history_key):
+    return f"{history_key}_gewist"
+
+
+def _unhidden(history_key):
+    return f"{history_key}_verborgen_gewist"
+
+
+def forget(holder, history_key, which=None, hidden_key=None, hide=(), missing="Deze eerdere versie bestaat niet (meer)."):
+    """Remove the versions for which `which(entry)` is true, or all of them when `which` is None.
+    They are kept once for Undo (restore). `hidden_key` and `hide`: ids to add to a list of hidden
+    versions as well (answers still in a cache), undone together. One version that is not there
+    (nor among `hide`): 404 with `missing`. Returns how many went."""
+    history = list(holder.get(history_key) or [])
+    gone = [h for h in history if which is None or which(h)]
+    if which is not None and not gone and not hide:
+        raise DetectionError(missing, status=404, code="not_found")
+    holder[history_key] = [h for h in history if h not in gone]
+    holder[_wiped(history_key)] = gone
+    if hidden_key:
+        hidden = holder.setdefault(hidden_key, [])
+        added = [v for v in hide if v not in hidden]
+        hidden.extend(added)
+        del hidden[:-500]  # the most recent 500 are plenty
+        holder[_unhidden(history_key)] = added
+    return max(len(gone), len(hide) if which is not None else 0)
+
+
+def restore(holder, history_key, same, is_current=lambda entry: False, order=None, limit=30, hidden_key=None):
+    """Undo the last `forget`: the removed versions come back, after any made since (each once, not
+    the current version); `order(entry)` sorts the list again, newest first. 404 when there is
+    nothing to bring back."""
+    wiped = holder.pop(_wiped(history_key), None)
+    unhide = holder.pop(_unhidden(history_key), None) if hidden_key else None
+    if not wiped and not unhide:
+        raise DetectionError("Er is niets om terug te zetten.", status=404, code="not_found")
+    history = list(holder.get(history_key) or [])
+    for entry in wiped or []:
+        if not is_current(entry) and not any(same(h, entry) for h in history):
+            history.append(entry)
+    if order:
+        history.sort(key=order, reverse=True)
+    holder[history_key] = history[:limit]
+    if unhide:
+        gone = set(unhide)
+        holder[hidden_key] = [v for v in holder.get(hidden_key) or [] if v not in gone]

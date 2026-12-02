@@ -770,6 +770,27 @@ def completion_use(mid, n, object_id):
     return jsonify({"object": _completions().use_version(_page_file(mid, n), n, object_id, key)})
 
 
+@api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/bijschrift/geschiedenis")
+def caption_delete_all_versions(mid, n, object_id):
+    """Remove all earlier captions of this object at once; the current one stays. Free."""
+    obj, gone = _service().forget_caption_versions(_page_file(mid, n), n, object_id)
+    return jsonify({"object": obj, "gewist": gone})
+
+
+@api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/bijschrift/geschiedenis/<versie>")
+def caption_delete_version(mid, n, object_id, versie):
+    """Remove one earlier caption (its "bewaard_op"). Free."""
+    obj, _gone = _service().forget_caption_versions(_page_file(mid, n), n, object_id, versie)
+    return jsonify({"object": obj})
+
+
+@api.post("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/bijschrift/geschiedenis")
+def caption_restore_versions(mid, n, object_id):
+    """{"terugzetten": true}: undo the last delete of earlier captions. Free."""
+    _want_restore()
+    return jsonify({"object": _service().restore_caption_versions(_page_file(mid, n), n, object_id)})
+
+
 @api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/aanvulling/geschiedenis")
 def completion_delete_all_versions(mid, n, object_id):
     """Remove all earlier AI-completed versions at once; the current one stays. Free."""

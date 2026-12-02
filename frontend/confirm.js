@@ -114,6 +114,11 @@ export function confirmDeleteVersion(text, t, shown = "") {
   return askRemoval(text, { title: t("describe.history_delete"), go: t("describe.history_delete"), destructive: true }, shown);
 }
 
+// The question before removing all n earlier versions of something (the same everywhere).
+export function confirmDeleteAllVersions(text, t, n) {
+  return askConfirm(text, { title: t("version.delete_all", { n }), go: t("version.delete_all", { n }), destructive: true });
+}
+
 // A question about removing something, with what goes shown after the first paragraph: a text
 // (`shown` a string: in a block of its own) or {objects: [{image, name}]}. The rest of the text
 // becomes the note below it.

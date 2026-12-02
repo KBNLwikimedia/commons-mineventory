@@ -46,10 +46,6 @@
     </template>
     <cdx-tabs v-model:active="tab" :framed="true">
       <cdx-tab name="uitsnede" :label="t('magnifier.cutout')">
-        <div v-if="object.masker && !inTrash" class="cc-weergave">
-          <cdx-toggle-button-group v-model="view" :buttons="views" :aria-label="t('magnifier.view')" />
-          <span class="cc-klein">{{ t(`concept.format_${view}`) }}</span>
-        </div>
         <!-- The cut-out left and, beside it, the whole image with this object's mask and outline, opened
              zoomed in on it; zoom out to see it in context (wish Olaf 2-12-2026). Under each other when narrow. -->
         <side-panes :side="Boolean(contextPage)" :main-title="t('magnifier.cutout_alone')" :side-title="t('magnifier.in_context')" :side-name="t('magnifier.in_context_short')" storage-key="cc-vergroter-context-dicht">
@@ -57,6 +53,11 @@
                right where its top left corner is on the whole image (the cross). -->
           <template #main-head>
             <p class="cc-klein cc-uitsnede-maat">{{ t("completion.resolution") }}: {{ Math.round(object.box.w) }} × {{ Math.round(object.box.h) }} px</p>
+            <!-- PNG (the shape, transparent outside) or JPG: under the heading of the image it changes (wish Olaf 2-12-2026). -->
+            <div v-if="object.masker && !inTrash" class="cc-weergave">
+              <cdx-toggle-button-group v-model="view" :buttons="views" :aria-label="t('magnifier.view')" />
+              <span class="cc-klein">{{ t(`concept.format_${view}`) }}</span>
+            </div>
           </template>
           <template #side-head>
             <p class="cc-klein cc-uitsnede-maat">{{ t("magnifier.corner", { x: Math.round(object.box.x), y: Math.round(object.box.y) }) }}</p>
@@ -160,34 +161,62 @@
                 <em-text v-else :text="part.text" />
               </template>
             </p>
+            <!-- Earlier captions, one at a time, as with the descriptions and prompts (wish Olaf 2-12-2026):
+                 use one again, remove one, or all of them when there are more than five; Undo after each. -->
+            <template v-if="captionHistory.length">
+              <h5 class="cc-versie-kop">{{ t("magnifier.caption_history", { n: captionHistory.length }) }}</h5>
+              <version-carousel :items="captionHistory" item-key="bewaard_op" :label="t('magnifier.caption_history_short')" :delete-all-from="5" @use="useCaption" @delete="deleteCaption" @delete-all="deleteAllCaptions">
+                <template #default="{ item: entry }">
+                  <div class="cc-bijschrift-versie">
+                    <strong>{{ entry.tekst }}</strong>
+                    <div class="cc-klein">{{ formatTime(entry.bewaard_op) }}</div>
+                  </div>
+                </template>
+              </version-carousel>
+            </template>
           </dd>
           </template>
         </dl>
         <p v-if="inTrash" class="cc-uitleg">{{ t("magnifier.in_trash") }}</p>
-        <div v-else class="cc-knoppen">
-          <span class="cc-knopgroep" role="group" :aria-label="t('magnifier.download')">
-            <span class="cc-klein">{{ t("magnifier.download") }}</span>
+        <!-- What you can do with this cut-out, as a block of its own like the other blocks of the window
+             (wish Olaf 2-12-2026): saving and viewing, each on a labelled row; asking the AI; and apart, at
+             the bottom right, the trash. -->
+        <section v-else class="cc-acties-kaart">
+          <h4 class="cc-kaart-titel">{{ t("magnifier.actions_title") }}</h4>
+          <div class="cc-uitsnede-actie" role="group" :aria-label="t('magnifier.download')">
+            <span class="cc-uitsnede-actie-label">{{ t("magnifier.download") }}</span>
+            <span class="cc-uitsnede-actie-knoppen">
             <cdx-button action="progressive" @click="download('jpg')"><cdx-icon :icon="cdxIconDownload" /> JPG</cdx-button>
             <cdx-button action="progressive" @click="download('png')"><cdx-icon :icon="cdxIconDownload" /> PNG</cdx-button>
-          </span>
-          <span class="cc-knopgroep" role="group" :aria-label="t('magnifier.view_full')">
-            <span class="cc-klein">{{ t("magnifier.view_full") }}</span>
+            </span>
+          </div>
+          <div class="cc-uitsnede-actie" role="group" :aria-label="t('magnifier.view_full')">
+            <span class="cc-uitsnede-actie-label">{{ t("magnifier.view_full") }}</span>
+            <span class="cc-uitsnede-actie-knoppen">
             <cdx-button action="progressive" weight="quiet" @click="viewFull('jpg')"><cdx-icon :icon="cdxIconLinkExternal" /> JPG</cdx-button>
             <cdx-button action="progressive" weight="quiet" @click="viewFull('png')"><cdx-icon :icon="cdxIconLinkExternal" /> PNG</cdx-button>
-          </span>
-          <!-- No shape yet (a rectangle): the AI image detection finds the outline, for a transparent PNG. -->
-          <cdx-button action="progressive" v-if="!object.masker" :disabled="refineBusy" :title="t('magnifier.refine_mask_help')" @click="emit('refine', object)">
-            {{ t("magnifier.refine_mask", { cost: config.betaald ? money(config.sam_usd, config.taal) : t("panel.free").replace(/[()]/g, "") }) }}
-          </cdx-button>
+            </span>
+          </div>
+          <div v-if="!object.masker || (!object.aangevuld && !completionHistory.length)" class="cc-uitsnede-actie">
+            <span class="cc-uitsnede-actie-label">{{ t("magnifier.actions_ai") }}</span>
+            <span class="cc-uitsnede-actie-knoppen">
+            <!-- No shape yet (a rectangle): the AI image detection finds the outline, for a transparent PNG. -->
+            <cdx-button action="progressive" v-if="!object.masker" :disabled="refineBusy" :title="t('magnifier.refine_mask_help')" @click="emit('refine', object)">
+              {{ t("magnifier.refine_mask", { cost: config.betaald ? money(config.sam_usd, config.taal) : t("panel.free").replace(/[()]/g, "") }) }}
+            </cdx-button>
+            <!-- Fill in what is missing (Muse Image): invented by AI, kept apart from the cut-out (7.7). -->
+            <!-- Only the first time; asking again is on the AI-completed tab (wish Olaf). -->
+            <cdx-button v-if="!object.aangevuld && !completionHistory.length" action="progressive" :disabled="completing" :title="t('completion.help')" @click="complete">
+              {{ t("completion.make") }} <span class="cc-kosten">{{ completionCost }}</span>
+            </cdx-button>
+            </span>
+          </div>
           <!-- The outcome of asking for the shape, here and not at the top of the page behind this window (wish Olaf). -->
           <notice-list v-if="notices.length" class="cc-vergroter-melding" :notices="notices" @dismiss="emit('dismiss-notice', $event)" />
-          <!-- Fill in what is missing (Muse Image): invented by AI, kept apart from the cut-out (7.7). -->
-          <!-- Only the first time; asking again is on the AI-completed tab (wish Olaf). -->
-          <cdx-button v-if="!object.aangevuld && !completionHistory.length" action="progressive" :disabled="completing" :title="t('completion.help')" @click="complete">
-            {{ t("completion.make") }} <span class="cc-kosten">{{ completionCost }}</span>
-          </cdx-button>
-          <cdx-button action="destructive" @click="emit('trashed', object.id)"><cdx-icon :icon="cdxIconTrash" /> {{ t("objects.trash") }}</cdx-button>
-        </div>
+          <div class="cc-acties-voet">
+            <cdx-button action="destructive" @click="emit('trashed', object.id)"><cdx-icon :icon="cdxIconTrash" /> {{ t("objects.trash") }}</cdx-button>
+          </div>
+        </section>
         <busy-note v-if="completing" :message="t('completion.busy')" />
         <cdx-message v-if="completionError" type="error" :inline="true">{{ completionError }}</cdx-message>
       </cdx-tab>
@@ -258,8 +287,14 @@
               <p class="cc-uitleg"><em-text :text="t('completion.prompt_edit_help')" /></p>
               <cdx-text-area v-model="completionDraft" :maxlength="LIMITS.long" :rows="6" class="cc-eigen-prompt-veld" :aria-label="t('pagedescribe.prompt_title')" />
               <div class="cc-knoppen cc-pagina-prompt-acties">
+                <!-- Back to the prompt of the current image; the app's own prompt is a second way back only when
+                     the current image was made with a prompt of your own (otherwise both are the same; Olaf
+                     2-12-2026). Nothing is saved here: the prompt goes along with the button. -->
                 <button v-if="completionDraftChanged" type="button" class="cc-link" @click="completionDraft = currentCompletionPrompt">{{ t("pagedescribe.prompt_undo") }}</button>
-                <button type="button" class="cc-link" @click="resetPrompt">{{ t("completion.prompt_default") }}</button>
+                <template v-if="object.aangevuld.prompt_eigen">
+                  <span v-if="completionDraftChanged" aria-hidden="true">·</span>
+                  <button type="button" class="cc-link" @click="resetPrompt">{{ t("completion.prompt_default") }}</button>
+                </template>
               </div>
             </cdx-accordion>
           </section>
@@ -698,7 +733,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, 
 import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxIcon, CdxInfoChip, CdxLookup, CdxMessage, CdxProgressBar, CdxRadio, CdxTab, CdxTabs, CdxTextArea, CdxTextInput, CdxToggleButtonGroup, CdxToggleSwitch } from "@wikimedia/codex";
 import { cdxIconClose, cdxIconDownload, cdxIconLinkExternal, cdxIconNext, cdxIconPrevious, cdxIconSearch, cdxIconTrash } from "@wikimedia/codex-icons";
 import { API, del, errorText, get, objectPath, patch, post, put } from "../api.js";
-import { askConfirm, askRemoval, confirmDeleteVersion, textParts } from "../confirm.js";
+import { askConfirm, askRemoval, confirmDeleteAllVersions, confirmDeleteVersion, textParts } from "../confirm.js";
 import { formatStamp, money, priceLabel, useT } from "../i18n.js";
 import { cleanText } from "../text.js";
 import VersionCarousel from "./VersionCarousel.vue";
@@ -712,7 +747,7 @@ import SavedLabel from "./SavedLabel.vue";
 import AlsoFoundAs from "./AlsoFoundAs.vue";
 import NoticeList from "./NoticeList.vue";
 import UndoMessage from "./UndoMessage.vue";
-import { descriptionVersion, promptBack, promptDeleteQuestion, promptLine, promptName, useUndoMessage, versionDeleteQuestion, versionWhen, versionBack } from "../undo.js";
+import { descriptionVersion, promptBack, promptDeleteQuestion, promptLine, promptName, removeVersions, useUndoMessage, versionDeleteQuestion, versionWhen, versionBack } from "../undo.js";
 import PromptLabelField from "./PromptLabelField.vue";
 import { movableDialog } from "../movable.js";
 import { fileName, magnifierTabUrl, objectName, savedLabel, sourceLabel } from "../state.js";
@@ -1313,37 +1348,28 @@ function historyMeta(entry) {
 
 // Delete one earlier version (after a confirmation); the list follows the server.
 async function deleteVersion(entry) {
-  const ok = await confirmDeleteVersion(versionDeleteQuestion(t, entry, formatTime), t, descriptionQuote(entry));
-  if (!ok) return;
   error.value = "";
-  try {
-    history.value = (await del(`${base.value}/beschrijving/geschiedenis/${encodeURIComponent(entry.versie)}`)).geschiedenis;
-    // Which version went, and Undo brings it back (wish Olaf 2-12-2026).
-    const subject = language === "en" ? entry.onderwerp_en || entry.onderwerp : entry.onderwerp || entry.onderwerp_en;
-    historyNote.show("success", t("feedback.version_deleted_which", { subject: subject || "", when: versionWhen(t, entry, formatTime) }), async () => {
-      history.value = (await post(`${base.value}/beschrijving/geschiedenis`, { terugzetten: true })).geschiedenis;
-    });
-  } catch (e) {
-    error.value = errorText(t, e);
-  }
+  const subject = language === "en" ? entry.onderwerp_en || entry.onderwerp : entry.onderwerp || entry.onderwerp_en;
+  await removeVersions({
+    ask: () => confirmDeleteVersion(versionDeleteQuestion(t, entry, formatTime), t, descriptionQuote(entry)),
+    path: `${base.value}/beschrijving/geschiedenis`, version: entry.versie,
+    show: (answer) => (history.value = answer.geschiedenis), note: historyNote,
+    done: t("feedback.version_deleted_which", { subject: subject || "", when: versionWhen(t, entry, formatTime) }),
+    onError: (e) => (error.value = errorText(t, e)),
+  });
 }
 
 // Delete all earlier versions at once (more than five; wish Olaf 2-12-2026), after a question;
 // the message keeps Undo, which brings them all back.
 async function deleteAllVersions() {
   const n = history.value.length;
-  const ok = await askConfirm(t("describe.history_delete_all_confirm", { n }), { title: t("version.delete_all", { n }), go: t("version.delete_all", { n }), destructive: true });
-  if (!ok) return;
   error.value = "";
-  const path = `${base.value}/beschrijving/geschiedenis`;
-  try {
-    history.value = (await del(path)).geschiedenis;
-    historyNote.show("success", t("feedback.versions_deleted", { n }), async () => {
-      history.value = (await post(path, { terugzetten: true })).geschiedenis;
-    });
-  } catch (e) {
-    error.value = errorText(t, e);
-  }
+  await removeVersions({
+    ask: () => confirmDeleteAllVersions(t("describe.history_delete_all_confirm", { n }), t, n),
+    path: `${base.value}/beschrijving/geschiedenis`,
+    show: (answer) => (history.value = answer.geschiedenis), note: historyNote,
+    done: t("feedback.versions_deleted", { n }), onError: (e) => (error.value = errorText(t, e)),
+  });
 }
 
 // Make an earlier description current again; the current one goes into the history.
@@ -1490,6 +1516,41 @@ async function saveCaption(announce = false) {
   } catch (e) {
     error.value = errorText(t, e);
   }
+}
+
+// Earlier captions (versies.py on the server; removeVersions here, as for every history).
+const captionHistory = computed(() => props.object.bijschrift_geschiedenis || []);
+const showCaptionObject = (changed) => changed?.id === props.object.id && emit("changed", changed);
+async function useCaption(entry) {
+  const path = base.value;
+  const before = props.object.bijschrift?.tekst || "";
+  try {
+    showCaptionObject(await patch(path, { bijschrift: { tekst: entry.tekst } }));
+    caption.value = entry.tekst;
+    captionNote.show("success", t("feedback.caption_used", { text: entry.tekst }), async () => {
+      showCaptionObject(await patch(path, { bijschrift: before ? { tekst: before } : null }));
+      caption.value = before;
+    });
+  } catch (e) {
+    error.value = errorText(t, e);
+  }
+}
+async function deleteCaption(entry) {
+  await removeVersions({
+    ask: () => confirmDeleteVersion(t("magnifier.caption_history_delete", { time: formatTime(entry.bewaard_op) }), t, entry.tekst),
+    path: `${base.value}/bijschrift/geschiedenis`, version: entry.bewaard_op,
+    show: (answer) => showCaptionObject(answer.object), note: captionNote,
+    done: t("feedback.caption_deleted_which", { text: entry.tekst }), onError: (e) => (error.value = errorText(t, e)),
+  });
+}
+async function deleteAllCaptions() {
+  const n = captionHistory.value.length;
+  await removeVersions({
+    ask: () => confirmDeleteAllVersions(t("magnifier.caption_history_delete_all", { n }), t, n),
+    path: `${base.value}/bijschrift/geschiedenis`,
+    show: (answer) => showCaptionObject(answer.object), note: captionNote,
+    done: t("feedback.captions_deleted", { n }), onError: (e) => (error.value = errorText(t, e)),
+  });
 }
 
 const ownTerm = ref("");
@@ -1767,28 +1828,23 @@ async function useCompletion(entry) {
 }
 async function deleteCompletion(entry) {
   const image = { image: `${base.value}/aangevuld.png?sleutel=${entry.sleutel}`, name: formatTime(entry.tijdstempel) };
-  if (!(await confirmDeleteVersion(t("completion.history_delete_which", { time: formatTime(entry.tijdstempel) }), t, { objects: [image] }))) return;
-  const path = `${base.value}/aanvulling/geschiedenis`;
-  try {
-    showCompletion((await del(`${path}/${encodeURIComponent(entry.sleutel)}`)).object);
-    // Which version went, and Undo brings it back (wish Olaf 2-12-2026).
-    completionNote.show("success", t("feedback.completion_deleted_which", { time: formatTime(entry.tijdstempel) }), async () => showCompletion((await post(path, { terugzetten: true })).object));
-  } catch (failure) {
-    completionError.value = errorText(t, failure);
-  }
+  await removeVersions({
+    ask: () => confirmDeleteVersion(t("completion.history_delete_which", { time: formatTime(entry.tijdstempel) }), t, { objects: [image] }),
+    path: `${base.value}/aanvulling/geschiedenis`, version: entry.sleutel,
+    show: (answer) => showCompletion(answer.object), note: completionNote,
+    done: t("feedback.completion_deleted_which", { time: formatTime(entry.tijdstempel) }),
+    onError: (e) => (completionError.value = errorText(t, e)),
+  });
 }
 // All earlier AI-completed versions at once (more than five; wish Olaf 2-12-2026), with Undo.
 async function deleteAllCompletions() {
   const n = completionHistory.value.length;
-  const ok = await askConfirm(t("completion.history_delete_all_confirm", { n }), { title: t("version.delete_all", { n }), go: t("version.delete_all", { n }), destructive: true });
-  if (!ok) return;
-  const path = `${base.value}/aanvulling/geschiedenis`;
-  try {
-    showCompletion((await del(path)).object);
-    completionNote.show("success", t("feedback.completions_deleted", { n }), async () => showCompletion((await post(path, { terugzetten: true })).object));
-  } catch (failure) {
-    completionError.value = errorText(t, failure);
-  }
+  await removeVersions({
+    ask: () => confirmDeleteAllVersions(t("completion.history_delete_all_confirm", { n }), t, n),
+    path: `${base.value}/aanvulling/geschiedenis`,
+    show: (answer) => showCompletion(answer.object), note: completionNote,
+    done: t("feedback.completions_deleted", { n }), onError: (e) => (completionError.value = errorText(t, e)),
+  });
 }
 // The prompt of "What is this?" (wish Olaf): the app's or your own, with its history. Fetched
 // with the settings (length, space, group) but without the hint, which comes on top.
@@ -1877,30 +1933,25 @@ const useOwnPrompt = (entry) => changeOwnPrompt((path) => put(path, { prompt: en
 // All earlier prompts at once (more than five; wish Olaf 2-12-2026), with Undo that brings them back.
 async function deleteAllOwnPrompts() {
   const n = promptInfo.value?.geschiedenis?.length || 0;
-  const ok = await askConfirm(t("describe.prompt_history_delete_all_confirm", { n }), { title: t("version.delete_all", { n }), go: t("version.delete_all", { n }), destructive: true });
-  if (!ok) return;
-  ownPromptError.value = "";
   const id = props.object.id;
-  const path = `${base.value}/beschrijving/prompt/geschiedenis${promptQuery()}`;
-  try {
-    showPromptInfo(await del(path), id);
-    promptNote.show("success", t("feedback.prompts_deleted", { n }), async () => showPromptInfo(await post(path, { terugzetten: true }), id));
-  } catch (failure) {
-    ownPromptError.value = errorText(t, failure);
-  }
+  ownPromptError.value = "";
+  await removeVersions({
+    ask: () => confirmDeleteAllVersions(t("describe.prompt_history_delete_all_confirm", { n }), t, n),
+    path: `${base.value}/beschrijving/prompt/geschiedenis`, query: promptQuery(),
+    show: (answer) => showPromptInfo(answer, id), note: promptNote,
+    done: t("feedback.prompts_deleted", { n }), onError: (e) => (ownPromptError.value = errorText(t, e)),
+  });
 }
 async function deleteOwnPrompt(entry) {
-  if (!(await confirmDeleteVersion(promptDeleteQuestion(t, entry, formatTime), t, entry.tekst))) return;
-  // Which prompt went, and Undo brings it back (wish Olaf 2-12-2026).
   const id = props.object.id;
-  const path = `${base.value}/beschrijving/prompt/geschiedenis`;
   ownPromptError.value = "";
-  try {
-    showPromptInfo(await del(`${path}/${encodeURIComponent(entry.bewaard_op)}${promptQuery()}`), id);
-    promptNote.show("success", t("feedback.prompt_deleted_which", { what: promptName(t, entry, formatTime) }), async () => showPromptInfo(await post(`${path}${promptQuery()}`, { terugzetten: true }), id));
-  } catch (failure) {
-    ownPromptError.value = errorText(t, failure);
-  }
+  await removeVersions({
+    ask: () => confirmDeleteVersion(promptDeleteQuestion(t, entry, formatTime), t, entry.tekst),
+    path: `${base.value}/beschrijving/prompt/geschiedenis`, version: entry.bewaard_op, query: promptQuery(),
+    show: (answer) => showPromptInfo(answer, id), note: promptNote,
+    done: t("feedback.prompt_deleted_which", { what: promptName(t, entry, formatTime) }),
+    onError: (e) => (ownPromptError.value = errorText(t, e)),
+  });
 }
 
 const formatTime = (stamp) => formatStamp(stamp, language);

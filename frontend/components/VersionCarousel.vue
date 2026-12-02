@@ -42,7 +42,7 @@
     </div>
     <!-- The whole list, apart from the version shown: under a line, below the dots (wish Olaf
          2-12-2026); only with many versions. The page asks first. -->
-    <div v-if="deleteAllFrom && items.length > deleteAllFrom" class="cc-versies-voet">
+    <div v-if="deleteAllFrom && items.length >= deleteAllFrom" class="cc-versies-voet">
       <cdx-button action="destructive" weight="quiet" size="small" :disabled="disabled" @click="emit('delete-all')">
         <cdx-icon :icon="cdxIconTrash" size="small" /> {{ t("version.delete_all", { n: items.length }) }}
       </cdx-button>
@@ -63,7 +63,7 @@ const props = defineProps({
   label: { type: String, default: "" },
   // Use and the bin disabled (e.g. while busy).
   disabled: { type: Boolean, default: false },
-  // Above this many versions a button "Delete all n" (emits "delete-all"); 0: never.
+  // From this many versions on, a button "Delete all n" (emits "delete-all"); 0: never (wish Olaf 2-12-2026: from five).
   deleteAllFrom: { type: Number, default: 0 },
 });
 const emit = defineEmits(["use", "delete", "delete-all"]);

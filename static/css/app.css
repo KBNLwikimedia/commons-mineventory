@@ -353,6 +353,9 @@ h2, h3, h4 { margin: 0.5rem 0; }
 .cc-bijschrift-rij { display: flex; align-items: flex-start; gap: 0.4rem; }
 .cc-bijschrift-rij .cc-invoer-met-knop { flex: 1 1 auto; min-width: 0; }
 .cc-bijschrift .cc-bijschrift-uitleg { display: block; margin: 0.25rem 0 0; }
+/* Earlier captions under the field: a small heading and the carousel of versions. */
+.cc-bijschrift .cc-versie-kop { margin: 0.75rem 0 0.25rem; font-size: 0.875rem; }
+.cc-bijschrift-versie { padding: 0.25rem 0; }
 .cc-bijschrift .cdx-text-input { flex: 1; }
 /* A button inside a text field (e.g. the bin in Bijschrift). */
 .cc-invoer-met-knop { position: relative; flex: 1; display: flex; }
@@ -861,7 +864,10 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-vergroter-beeld .cc-zoombeeld img { max-width: none; max-height: none; }
 /* The cut-out tab: the cut-out and the whole image side by side (wish Olaf 2-12-2026); under each
    other in a narrow window. The whole image has no checkerboard: it is not transparent. */
-.cc-uitsnede-twee.cc-met-context { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; }
+.cc-uitsnede-twee.cc-met-context { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.25rem; }
+/* A clear line between the two halves (wish Olaf 2-12-2026), in Codex's base border colour; between
+   the images and their headings, as wide as the column gap. */
+.cc-uitsnede-twee.cc-met-context > .cc-uitsnede-kolom + .cc-uitsnede-kolom { border-left: 1px solid var(--border-color-base, #a2a9b1); padding-left: 1.25rem; margin-left: -0.625rem; }
 .cc-uitsnede-kolom { min-width: 0; }
 /* Folded away: the cut-out takes the room, the strip on the right opens it again. */
 .cc-uitsnede-twee.cc-context-dicht { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: stretch; }
@@ -874,6 +880,7 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-uitsnede-kopblok { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
 .cc-uitsnede-kopblok .cdx-message { margin: 0; }
 .cc-uitsnede-maat { margin: 0; }
+.cc-uitsnede-kopblok .cc-weergave { margin-top: 0.15rem; }
 /* The cross through the cut-out's corner on the whole image: thin dashed lines with a white edge, and
    the coordinates at the crossing; the same width at every zoom. */
 .cc-kruis { pointer-events: none; }
@@ -886,6 +893,7 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-context-beeld .object .object-masker { opacity: 0.25; }
 @media (max-width: 50rem) {
   .cc-uitsnede-twee.cc-met-context, .cc-uitsnede-twee.cc-context-dicht { grid-template-columns: minmax(0, 1fr); }
+  .cc-uitsnede-twee.cc-met-context > .cc-uitsnede-kolom + .cc-uitsnede-kolom { border-left: 0; padding-left: 0; margin-left: 0; border-top: 1px solid var(--border-color-base, #a2a9b1); margin-top: 0.75rem; }
   .cc-uitsnede-twee .cc-kolom-strook { width: 100%; min-height: 0; flex-direction: row; justify-content: center; margin-top: 0; }
   .cc-uitsnede-twee .cc-kolom-strook-tekst { writing-mode: horizontal-tb; transform: none; }
 }
@@ -1344,6 +1352,14 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 .cc-vraag-kaart { margin-top: 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 2px; }
 .cc-vraag-kaart .cc-vraag-knop { margin: 0.5rem 0 0.25rem; }
 /* Background in a box of its own, like "Opnieuw laten beschrijven": the same level (wish Olaf 2-12-2026). */
+/* The cut-out tab: what you can do with it, in a box like the other blocks of the window (wish Olaf
+   2-12-2026); a labelled row per kind of action, the trash apart at the bottom right. */
+.cc-acties-kaart { margin-top: 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 2px; }
+.cc-uitsnede-actie { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); align-items: center; gap: 0.4rem; margin: 0.4rem 0; }
+.cc-uitsnede-actie-label { font-size: 0.875rem; color: var(--color-subtle, #54595d); }
+.cc-uitsnede-actie-knoppen { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+@media (max-width: 40rem) { .cc-uitsnede-actie { grid-template-columns: minmax(0, 1fr); } }
+.cc-acties-voet { display: flex; justify-content: flex-end; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border-color-subtle, #c8ccd1); }
 .cc-achtergrond { margin-top: 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 2px; }
 /* The character counter next to a field near its maximum (CharCount.vue, backlog 18d). */
 .cc-teller { display: block; margin-top: 0.15rem; text-align: right; }

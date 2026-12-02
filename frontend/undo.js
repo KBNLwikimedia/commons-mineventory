@@ -3,7 +3,7 @@
 // useUndoMessage() keeps that message for a component (UndoMessage.vue shows it); the helpers below
 // make the usual "put the previous version back" undo functions, so no component writes its own.
 import { reactive } from "vue";
-import { del, errorText, put } from "./api.js";
+import { del, errorText, post, put } from "./api.js";
 
 let lastId = 0;
 
@@ -96,3 +96,23 @@ export function versionWhen(t, entry, formatTime) {
 /* What a message after deleting one earlier prompt names: its description and when it was saved. */
 export const promptName = (t, entry, formatTime) =>
   entry?.label ? t("feedback.prompt_name_label", { label: entry.label, time: formatTime(entry.bewaard_op) }) : t("feedback.prompt_name", { time: formatTime(entry?.bewaard_op) });
+
+/* Removing earlier versions, one way for every history (wish Olaf 2-12-2026; on the server
+   cutter/versies.py): `ask()` first; then DELETE `path`/<version> (one) or `path` (all, without
+   `version`), `show` the answer, and a message in `note` that stays, with Undo: POST `path`
+   {terugzetten: true} brings back what went. `query` comes after both paths; `busy(on)` and
+   `onError(failure)` are optional. */
+export async function removeVersions({ ask, path, version, query = "", show, note, done, onError, busy }) {
+  if (!(await ask())) return false;
+  busy?.(true);
+  try {
+    show(await del(version == null ? `${path}${query}` : `${path}/${encodeURIComponent(version)}${query}`));
+    note.show("success", done, async () => show(await post(`${path}${query}`, { terugzetten: true })));
+    return true;
+  } catch (failure) {
+    onError?.(failure);
+    return false;
+  } finally {
+    busy?.(false);
+  }
+}

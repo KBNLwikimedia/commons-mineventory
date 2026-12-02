@@ -26,7 +26,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .. import export, prompts, regios
+from .. import export, prompts, regios, versies
 from ..commons import open_image, public as public_file, snap_width
 from ..opslag import read_json, read_store, write_atomic
 from .basis import DetectionError
@@ -53,9 +53,10 @@ HINT_MARGIN = 0.1  # room around a drawn rectangle sent with a hint, per side
 STATUSES = ("kandidaat", "geselecteerd", "uitgesloten")
 MODES = ("prompt", "alles", "commons")
 MAX_TERMS_PER_REQUEST = 20  # search terms in one request (each uncached term is one paid SAM call)
+MAX_CAPTION_HISTORY = 20  # earlier captions kept per object (wish Olaf 2-12-2026)
 SAVED_META = ("tijdstempel", "breedte", "hoogte")  # in "opgeslagen", next to the file paths
 # Fields made by the user or paid for, kept when a search returns an object again.
-KEPT_ON_UPDATE = ("bijschrift", "ook", "ook_weg", "beschrijving", "commons", "masker", "masker_herkomst", "status", "wikidata", "label_item", "prompt_eigen", "prompt_geschiedenis")
+KEPT_ON_UPDATE = ("bijschrift", "bijschrift_geschiedenis", "ook", "ook_weg", "beschrijving", "commons", "masker", "masker_herkomst", "status", "wikidata", "label_item", "prompt_eigen", "prompt_geschiedenis")
 
 
 def _intersection(a, b):
@@ -147,6 +148,11 @@ def _locked(method):
             return method(self, *args, **kwargs)
 
     return wrapper
+
+
+def _stamp_ms():
+    """A time to the millisecond: the id of a caption version (two saves in one second differ)."""
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
 def _now():
@@ -947,15 +953,45 @@ class DetectionService:
 
     @_locked
     def set_caption(self, file, n, object_id, value):
-        """Change an object's caption: {"tekst": ...} sets it, None removes it."""
+        """Change an object's caption: {"tekst": ...} sets it, None removes it. The caption before
+        goes on top of its history ("bijschrift_geschiedenis", each text once, at most
+        MAX_CAPTION_HISTORY), so it can be used again (wish Olaf 2-12-2026)."""
+        if value is None:
+            text = ""
+        elif isinstance(value, dict) and isinstance(value.get("tekst"), str):
+            text = " ".join(value["tekst"].split())
+        else:
+            raise DetectionError('Geef bijschrift als {"tekst": "..."} of null.', status=400)
         with self.editing(file, n, object_id) as (_store, obj):
-            if value is None:
-                obj["bijschrift"] = None
-            elif isinstance(value, dict) and isinstance(value.get("tekst"), str):
-                text = " ".join(value["tekst"].split())
-                obj["bijschrift"] = {"tekst": text, "bron": "handmatig"} if text else None
-            else:
-                raise DetectionError('Geef bijschrift als {"tekst": "..."} of null.', status=400)
+            previous = obj.get("bijschrift") or None
+            if previous and previous.get("tekst") == text:
+                return self.public(file, n, obj)
+            history = [h for h in obj.get("bijschrift_geschiedenis") or [] if h.get("tekst") != text]
+            if previous and previous.get("tekst"):
+                kept = {**previous, "bewaard_op": previous.get("bewaard_op") or _stamp_ms()}
+                history = [kept] + [h for h in history if h.get("tekst") != previous["tekst"]]
+            obj["bijschrift_geschiedenis"] = history[:MAX_CAPTION_HISTORY]
+            obj["bijschrift"] = {"tekst": text, "bron": "handmatig", "bewaard_op": _stamp_ms()} if text else None
+        return self.public(file, n, obj)
+
+    @_locked
+    def forget_caption_versions(self, file, n, object_id, version=None):
+        """Remove one earlier caption (its "bewaard_op") or, without `version`, all of them; kept
+        once for Undo (versies.py). Returns the object and how many went."""
+        with self.editing(file, n, object_id) as (_store, obj):
+            which = None if version is None else (lambda h: h.get("bewaard_op") == version)
+            gone = versies.forget(obj, "bijschrift_geschiedenis", which, missing="Dit eerdere bijschrift bestaat niet (meer).")
+        return self.public(file, n, obj), gone
+
+    @_locked
+    def restore_caption_versions(self, file, n, object_id):
+        """Undo the last delete of earlier captions (one or all), after any made since."""
+        with self.editing(file, n, object_id) as (_store, obj):
+            current = (obj.get("bijschrift") or {}).get("tekst")
+            versies.restore(
+                obj, "bijschrift_geschiedenis", same=lambda a, b: a.get("tekst") == b.get("tekst"), is_current=lambda e: e.get("tekst") == current,
+                order=lambda h: h.get("bewaard_op") or "", limit=MAX_CAPTION_HISTORY,
+            )
         return self.public(file, n, obj)
 
     @_locked

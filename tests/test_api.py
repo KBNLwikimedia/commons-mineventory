@@ -1175,3 +1175,22 @@ def test_delete_all_completed_versions_and_undo(http):
     again = http.post(url + "/geschiedenis", json={"terugzetten": True}).get_json()["object"]
     assert [h["sleutel"] for h in again["aangevuld_geschiedenis"]] == keys
     assert http.post(url + "/geschiedenis", json={"terugzetten": True}).status_code == 404
+
+
+def test_caption_history(http):
+    """Every new caption puts the one before in its history; one or all can go, and back with Undo
+    (wish Olaf 2-12-2026)."""
+    obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
+    url = f"{PAGE}/objecten/{obj['id']}"
+    for text in ("een", "twee", "drie", "twee"):
+        result = http.patch(url, json={"bijschrift": {"tekst": text}}).get_json()
+    assert result["bijschrift"]["tekst"] == "twee"
+    assert [h["tekst"] for h in result["bijschrift_geschiedenis"]] == ["drie", "een"]
+    one = result["bijschrift_geschiedenis"][0]["bewaard_op"]
+    after = http.delete(f"{url}/bijschrift/geschiedenis/{quote(one, safe='')}").get_json()["object"]
+    assert [h["tekst"] for h in after["bijschrift_geschiedenis"]] == ["een"]
+    back = http.post(url + "/bijschrift/geschiedenis", json={"terugzetten": True}).get_json()["object"]
+    assert [h["tekst"] for h in back["bijschrift_geschiedenis"]] == ["drie", "een"]
+    wiped = http.delete(url + "/bijschrift/geschiedenis").get_json()
+    assert wiped["gewist"] == 2 and wiped["object"]["bijschrift_geschiedenis"] == []
+    assert http.post(url + "/bijschrift/geschiedenis", json={"terugzetten": True}).status_code == 200

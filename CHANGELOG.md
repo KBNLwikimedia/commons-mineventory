@@ -5,6 +5,24 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-02
+
+### Toegevoegd
+
+- Uitsnede, *Bijschrift*: een eigen geschiedenis, zoals bij de beschrijvingen en prompts (wens Olaf). Elk nieuw bijschrift zet het vorige bij *Eerdere bijschriften*, met bolletjes om te bladeren, *Deze gebruiken*, *Deze verwijderen* en vanaf vijf *Alle n versies verwijderen*; na elke stap *Ongedaan maken*. API: `bijschrift_geschiedenis` op het object; `DELETE …/bijschrift/geschiedenis(/{versie})`, terugzetten met `POST …/bijschrift/geschiedenis {"terugzetten": true}`.
+
+### Intern
+
+- Eén plek voor alle eerdere versies (wens Olaf): `cutter/versies.py` (`forget`, `restore`) voor beschrijvingen van een uitsnede en van de hele afbeelding, prompts, AI-aangevulde versies en bijschriften; in de app `removeVersions` in `undo.js` (vragen, verwijderen, melding met *Ongedaan maken*) en `confirmDeleteAllVersions` in `confirm.js`, met de gedeelde `VersionCarousel.vue`. De losse varianten per soort zijn weg.
+
+### Gewijzigd
+
+- *Alle n versies verwijderen* verschijnt al vanaf vijf eerdere versies (was: vanaf zes), bij alle eerdere versies (wens Olaf).
+- Uitsnede, tabblad *Uitsnede*: de keuze PNG of JPG staat onder de kop *De uitsnede*, bij het beeld dat ze verandert (wens Olaf).
+- Uitsnede, tabbladen *Uitsnede* en *AI-aangevuld*: een duidelijke verticale lijn tussen de twee helften (onder elkaar: een lijn ertussen) (wens Olaf).
+- Uitsnede, tabblad *Uitsnede*: de knoppen onderaan staan in een eigen kader *Met deze uitsnede*, zoals de andere blokken van het venster. Per rij een label (*Downloaden*, *Bekijken (nieuw tabblad)*, *Met AI*) met de knoppen in één kolom ernaast; *Naar de prullenbak* staat apart rechtsonder, onder een lijn (wens Olaf).
+- *AI-aangevuld*, *Prompt aanpassen*: *Terug naar de prompt van de app* staat er alleen nog als het huidige beeld met een eigen prompt gemaakt is; anders deed het hetzelfde als *Wijziging ongedaan maken* (wens Olaf).
+
 ## [0.53.1] - 2026-12-02
 
 ### Gewijzigd

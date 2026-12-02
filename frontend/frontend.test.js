@@ -1559,3 +1559,27 @@ describe("sourceLabel (the user's own work, or the AI's)", () => {
     expect(sourceLabel({ bron: "sam", zoekterm: "bird" }, t)).toBe("source.sam");
   });
 });
+
+import { removeVersions } from "./undo.js";
+describe("removeVersions (one way to remove earlier versions, with Undo)", () => {
+  it("asks, deletes one or all, shows the answer and offers Undo that posts terugzetten", async () => {
+    const calls = [];
+    vi.stubGlobal("fetch", vi.fn(async (url, options = {}) => {
+      calls.push([options.method || "GET", url, options.body || ""]);
+      return { ok: true, status: 200, json: async () => ({ n: calls.length }) };
+    }));
+    const shown = [];
+    let undo = null;
+    const note = { show: (type, text, fn) => (undo = fn) };
+    const ok = await removeVersions({ ask: async () => true, path: "/p", version: "a b", show: (x) => shown.push(x), note, done: "weg" });
+    expect(ok).toBe(true);
+    expect(calls[0].slice(0, 2)).toEqual(["DELETE", "/p/a%20b"]);
+    await undo();
+    expect(calls[1][0]).toBe("POST");
+    expect(calls[1][1]).toBe("/p");
+    expect(calls[1][2]).toContain("terugzetten");
+    expect(shown).toHaveLength(2);
+    expect(await removeVersions({ ask: async () => false, path: "/p", show: () => {}, note, done: "" })).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});
