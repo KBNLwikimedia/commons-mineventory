@@ -71,11 +71,13 @@
       <cdx-accordion v-model="promptOpen" class="cc-pagina-prompt cc-ai-bijsturing-deel">
         <template #title>{{ t("pagedescribe.prompt_title") }}</template>
         <template #description>
-          <span :class="{ 'cc-eigen-prompt': info?.eigen }">{{ info?.eigen ? t("describe.prompt_own_on", { time: formatTime(info.eigen_prompt?.bewaard_op) }) : t("describe.prompt_app") }}</span>
+          <span :class="{ 'cc-eigen-prompt': info?.eigen }">{{ promptLine(t, info, formatTime) }}</span>
         </template>
         <p class="cc-uitleg">{{ t(key("prompt_help")) }}</p>
         <p v-if="error" class="cc-klein cc-te-lang">{{ error }}</p>
         <cdx-text-area v-model="draft" :rows="12" :maxlength="LIMITS.long" class="cc-eigen-prompt-veld" :disabled="!info || saving" :aria-label="t('pagedescribe.prompt_title')" />
+        <!-- Your short description of it, kept with it and shown in the earlier prompts (wish Olaf 2-12-2026). -->
+        <prompt-label-field v-model="label" :disabled="!labelEditable || saving" />
         <!-- Only a saved prompt (yours, or the app's) goes to the AI (wish Olaf 13-11-2026): a changed
              one is saved first with this button, or the change is undone; until then
              "Beschrijvingen maken" is off. -->
@@ -91,6 +93,7 @@
           <p class="cc-versie-label">{{ t("describe.prompt_history", { n: info.geschiedenis.length }) }}</p>
           <version-carousel :items="info.geschiedenis" item-key="bewaard_op" :label="t('describe.prompt_history_short')" :disabled="saving" @use="useEarlier" @delete="deleteEarlier">
             <template #default="{ item }">
+              <strong v-if="item.label" class="cc-prompt-label-tekst">{{ item.label }}</strong>
               <pre class="cc-prompt-tekst cc-prompt-kort">{{ item.tekst }}</pre>
               <span class="cc-klein cc-geschiedenis-meta">{{ formatTime(item.bewaard_op) }}</span>
             </template>
@@ -113,7 +116,8 @@ import { formatStamp, money, useT } from "../i18n.js";
 import VersionCarousel from "./VersionCarousel.vue";
 import DetailSlider from "./DetailSlider.vue";
 import UndoMessage from "./UndoMessage.vue";
-import { promptBack, useUndoMessage } from "../undo.js";
+import { promptBack, promptDeleteQuestion, promptLine, useUndoMessage } from "../undo.js";
+import PromptLabelField from "./PromptLabelField.vue";
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -156,7 +160,13 @@ const level = ref(props.detail || "normaal");
 const levelText = computed(() => (level.value ? t(`detail.${level.value}`) : ""));
 // Every keystroke counts as a change, also a space at the end (wish Olaf 13-11-2026); saving tidies
 // spaces at the ends, and the tidy text then shows.
-const changed = computed(() => Boolean(info.value) && draft.value !== (info.value.prompt || ""));
+const textChanged = computed(() => Boolean(info.value) && draft.value !== (info.value.prompt || ""));
+// Your description of your own prompt (wish Olaf 2-12-2026): once the text differs from the app's,
+// or for a prompt of your own already saved.
+const label = ref("");
+const labelBase = computed(() => (info.value?.eigen && info.value.eigen_prompt?.label) || "");
+const labelEditable = computed(() => Boolean(info.value) && (info.value.eigen || textChanged.value));
+const changed = computed(() => textChanged.value || (labelEditable.value && label.value.trim() !== labelBase.value));
 // AI steering: a hint and the reasoning effort, both for this one question.
 const EFFORTS = ["low", "medium", "high"];
 const steerOpen = ref(false);
@@ -180,7 +190,7 @@ watch(level, async () => {
   if (!props.open || props.part !== "zoektermen" || !props.steer || !info.value) return;
   try {
     const answer = await get(promptQueryUrl());
-    if (changed.value) info.value = { ...info.value, standaard_prompt: answer.standaard_prompt };
+    if (textChanged.value) info.value = { ...info.value, standaard_prompt: answer.standaard_prompt };
     else show(answer);
   } catch (failure) {
     error.value = errorText(t, failure);
@@ -189,6 +199,7 @@ watch(level, async () => {
 function show(answer) {
   info.value = answer;
   draft.value = answer.prompt || "";
+  label.value = (answer.eigen && answer.eigen_prompt?.label) || "";
 }
 // Each time the window opens: the prompt as it would go now, folded away.
 watch(
@@ -197,6 +208,7 @@ watch(
     if (!open) return;
     info.value = null;
     draft.value = "";
+    label.value = "";
     error.value = "";
     promptOpen.value = false;
     note.clear();
@@ -233,16 +245,19 @@ async function change(request, done, undoable = true) {
 }
 // The app's prompt typed back in is no prompt of your own: then back to the app's.
 const typedApp = () => draft.value.trim() === (info.value?.standaard_prompt || "").trim();
-const saveDraft = () => (typedApp() ? del(promptUrl.value) : put(promptUrl.value, { prompt: draft.value }));
+const saveDraft = () => (typedApp() ? del(promptUrl.value) : put(promptUrl.value, { prompt: draft.value, label: label.value }));
 const save = () => change(saveDraft, t(typedApp() ? "feedback.prompt_app" : "feedback.prompt_saved"));
 const backToApp = () => change(() => del(promptUrl.value), t("feedback.prompt_app"));
 // An earlier prompt was saved before: "Use this one" makes it the prompt at once, so
 // "Beschrijvingen maken" can go straight away (wish Olaf 13-11-2026); only a change of your own
 // still needs "Prompt bewaren".
-const useEarlier = (entry) => change(() => put(promptUrl.value, { prompt: entry.tekst }), t("feedback.prompt_used"));
-const undoChange = () => (draft.value = info.value?.prompt || "");
+const useEarlier = (entry) => change(() => put(promptUrl.value, { prompt: entry.tekst, label: entry.label || "" }), t("feedback.prompt_used"));
+const undoChange = () => {
+  draft.value = info.value?.prompt || "";
+  label.value = labelBase.value;
+};
 async function deleteEarlier(entry) {
-  if (!(await confirmDeleteVersion(t("describe.prompt_history_delete_confirm"), t, entry.tekst))) return;
+  if (!(await confirmDeleteVersion(promptDeleteQuestion(t, entry, formatTime), t, entry.tekst))) return;
   await change(() => del(`${promptUrl.value}/geschiedenis/${encodeURIComponent(entry.bewaard_op)}`), t("feedback.version_deleted"), false);
 }
 // Describe anew, with the saved prompt (the button is off while a change is not saved).

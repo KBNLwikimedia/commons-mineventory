@@ -491,9 +491,11 @@ def page_part_prompt(mid, n, deel):
 
 @api.put("/bestand/<mid>/pagina/<int:n>/inventaris/<deel>/prompt")
 def save_page_part_prompt(mid, n, deel):
-    """Your own prompt for asking this part anew: {"prompt": "…"}; the one before goes to the
-    history. The next POST …/inventaris/{deel} uses it. Free."""
-    return jsonify(_descriptions().save_page_prompt(_page_file(mid, n), n, _body().get("prompt"), deel))
+    """Your own prompt for asking this part anew: {"prompt": "…", "label": "…"} (label: your
+    short description, optional); the one before goes to the history. The next POST
+    …/inventaris/{deel} uses it. Free."""
+    body = _body()
+    return jsonify(_descriptions().save_page_prompt(_page_file(mid, n), n, body.get("prompt"), deel, body.get("label")))
 
 
 @api.delete("/bestand/<mid>/pagina/<int:n>/inventaris/<deel>/prompt")
@@ -880,9 +882,11 @@ def description_prompt(mid, n, object_id):
 
 @api.put("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/beschrijving/prompt")
 def save_description_prompt(mid, n, object_id):
-    """Your own prompt for this object: {"prompt": "…"}; the one before goes to the history.
-    The next question uses it (your hint still comes on top). Free."""
-    _descriptions().save_prompt(_page_file(mid, n), n, object_id, _body().get("prompt"))
+    """Your own prompt for this object: {"prompt": "…", "label": "…"} (label: your short
+    description, optional); the one before goes to the history. The next question uses it
+    (your hint still comes on top). Free."""
+    body = _body()
+    _descriptions().save_prompt(_page_file(mid, n), n, object_id, body.get("prompt"), body.get("label"))
     return jsonify(_prompt_answer(mid, n, object_id))
 
 

@@ -1327,6 +1327,15 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 /* A setting clicked in that list: its block in AI steering gets a blue frame a moment (point-to.js; any link that points at a part). */
 .cc-gewezen { outline: 2px solid var(--border-color-progressive, #36c); outline-offset: 2px; }
 .cc-stuur-samenvatting { margin: 0 0 0.5rem; }
+/* Space between the last steering block and *Prompt aanpassen* under it, as between the blocks
+   themselves (wish Olaf 2-12-2026). */
+.cc-vraag-kaart .cc-ai-bijsturing .cc-ai-sturing { margin: 0 0 1rem; }
+/* Your short description of an own prompt: under the text field, and on top of an earlier prompt. */
+.cc-prompt-label { margin: 0.5rem 0 0; max-width: 32rem; }
+/* The current description: its title with, under it, which version it is and when it was made. */
+.cc-kaart-titelblok { min-width: 0; }
+.cc-kaart-titelblok .cc-huidige-versie { margin: 0.1rem 0 0; }
+.cc-prompt-label-tekst { display: block; margin-bottom: 0.25rem; }
 /* The settings as a table: the setting (a link) left, its value right; thin lines between the rows. */
 .cc-stuur-tabel { margin-top: 0.35rem; border-collapse: collapse; }
 .cc-stuur-tabel th, .cc-stuur-tabel td { padding: 0.2rem 0.75rem 0.2rem 0; border-bottom: 1px solid var(--border-color-subtle, #c8ccd1); text-align: left; vertical-align: top; }

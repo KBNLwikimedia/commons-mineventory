@@ -5,6 +5,26 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-02
+
+### Toegevoegd
+
+- Een eigen prompt kan een **korte omschrijving** krijgen: een titel, een paar steekwoorden of een versie (wens Olaf). Het veld staat onder de prompt, bij een uitsnede en bij de hele afbeelding, en kan zodra je de prompt hebt aangepast. De omschrijving staat in de kop van *Prompt aanpassen*, in de tabel naast de knop en boven elke eerdere prompt. *Deze gebruiken* en *Ongedaan maken* nemen haar mee. Alleen de omschrijving veranderen kan ook. Het venster om een eerdere prompt te verwijderen noemt haar omschrijving (vet) en wanneer ze bewaard is. Elke omschrijving is uniek: geef je een omschrijving die een andere prompt al heeft, dan zet de app er bij het bewaren een nummer achter, zoals (2) of (3). API: optioneel `"label"` bij `PUT …/prompt`; een gedeeld veld `PromptLabelField.vue`.
+
+### Gewijzigd
+
+- Uitsnede, AI-bijsturing: meer ruimte tussen het laatste blok en *Prompt aanpassen* (wens Olaf).
+- Uitsnede, *Model, kosten en kwaliteit* (wens Olaf):
+  - *de standaardvariant* linkt naar de prijzen en voorwaarden van Meta, net als *Contributor*;
+  - er staat wanneer het AI-antwoord gemaakt is waar de beschrijving van uitgaat, en wat het kostte; is de beschrijving daarna met de hand aangepast, dan staat dat er apart bij, met het tijdstip;
+  - *Verbruik* linkt naar de pagina Verbruik, gefilterd op dit bestand;
+  - "953 tokens in, 2538 uit" is uitgeschreven: tokens naar het model (de vraag en het beeld) en terug (het antwoord, met het denkwerk); *tokens* linkt naar de prijzen van Meta, die per token rekent.
+- Uitsnede: onder de kop *Beschrijving* staat welke versie de huidige is en wanneer ze gemaakt is (het AI-antwoord, en of en wanneer ze met de hand is aangepast). De huidige versie staat niet bij de eerdere beschrijvingen (wens Olaf). Na *Terug naar de AI-tekst* heet ze weer het AI-antwoord, niet meer met de hand aangepast; zo ook in de kostenregel en bij de eerdere beschrijvingen.
+- Uitsnede, *Eerdere beschrijvingen*: elke versie noemt wat haar AI-antwoord kostte; een met de hand aangepaste versie noemt ook het AI-antwoord waar ze van uitging, met tijd en kosten. Eerst bleven de kosten onder het blok gelijk terwijl je door de versies bladerde: dat blok hoort bij de huidige beschrijving.
+
+- Uitsnede, *Prompt aanpassen* werkt nu als bij de hele afbeelding (wens Olaf): openklappen toont de prompt die meegaat meteen in een tekstvak om aan te passen. Er is *Prompt bewaren*; bij een wijziging ook *Wijziging ongedaan maken*, en bij een eigen prompt *Terug naar de prompt van de app*. Zolang een wijziging niet bewaard is, staat de knop *Beschrijf deze afbeelding* uit, met een gele uitleg; de tabel naast die knop zegt dan "aangepast, nog niet bewaard". Eerst moest je een los potloodje vinden naast *Tonen*. Andere zoektermen vullen het tekstvak met de nieuwe prompt van de app, behalve als je er zelf in aan het typen bent.
+- Uitsnede, AI-bijsturing: de uitleg zegt niet meer "geldt voor de volgende vraag", maar wanneer het telt: als je weer op *Beschrijf deze afbeelding (opnieuw)* klikt; de beschrijving die er nu staat, verandert niet (wens Olaf). De uitleg noemt ook de juiste onderdelen (zoektermen en denkniveau in plaats van de lengte).
+
 ## [0.47.0] - 2026-12-02
 
 ### Toegevoegd

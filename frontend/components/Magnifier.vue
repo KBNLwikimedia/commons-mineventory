@@ -269,7 +269,12 @@
                   <!-- All four lengths come at once, as for the whole image: the slider shows another one,
                        live and free, with the Commons-caption switch (wish Olaf 17-11-2026). -->
                   <div class="cc-kaart-kop">
-                    <h4 class="cc-kaart-titel">{{ t("describe.subtab_description") }}</h4>
+                    <!-- Which version this is, with its time (wish Olaf 2-12-2026): it is not in the earlier
+                         descriptions until another one replaces it. -->
+                    <div class="cc-kaart-titelblok">
+                      <h4 class="cc-kaart-titel">{{ t("describe.subtab_description") }}</h4>
+                      <p v-if="currentStamp" class="cc-klein cc-uitleg cc-huidige-versie">{{ currentStamp }}</p>
+                    </div>
                     <div class="cc-termen-bron cc-object-lengte">
                       <description-length v-model="descLevel" :disabled="busy || Boolean(editingGroup) || oneLength" prefix="objdetail" />
                     </div>
@@ -356,7 +361,7 @@
                 <!-- The button and, beside it, what the question goes with (two columns, wish Olaf 2-12-2026). -->
                 <div class="cc-vraag-rij">
                 <div class="cc-vraag-knop">
-                  <cdx-button action="progressive" :weight="description ? 'normal' : 'primary'" :disabled="busy" @click="describe(Boolean(description))">
+                  <cdx-button action="progressive" :weight="description ? 'normal' : 'primary'" :disabled="busy || promptChanged" @click="describe(Boolean(description))">
                     {{ description ? t("describe.again") : t("describe.ask") }} <span class="cc-kosten">{{ costLabel }}</span>
                   </cdx-button>
                 </div>
@@ -383,7 +388,7 @@
                      the bottom (folded) the prompt itself (wish Olaf 13-11-2026). -->
                 <cdx-accordion v-model="openModifiers" class="cc-beschrijving-blok cc-ai-bijsturing" @cc-closing="previewInModifiers = false">
                   <template #title>{{ t("describe.modifiers") }}</template>
-                  <p class="cc-klein">{{ t("describe.modifiers_help") }}</p>
+                  <p class="cc-klein"><em-text :text="t('describe.modifiers_help')" /></p>
                   <!-- The other words SAM found it with go along in the prompt (wish Olaf 13-11-2026). -->
                   <p v-if="alsoFoundText && !promptInfo?.eigen" class="cc-klein cc-ook-mee">{{ t("describe.also_found_goes", { words: alsoFoundText }) }}</p>
                   <div class="cc-concept-kop cc-ai-sturing">
@@ -408,7 +413,7 @@
                       <label class="cc-marge" data-steer="margin">
                         <span>{{ t("describe.margin", { pct: Math.round(margin * 100) }) }}</span>
                         <input v-model.number="margin" type="range" min="0" max="1" step="0.05" :aria-label="t('describe.margin_label')" />
-                        <span class="cc-klein">{{ t("describe.margin_help") }}</span>
+                        <span class="cc-klein"><em-text :text="t('describe.margin_help')" /></span>
                       </label>
                     </div>
                     <cutout-preview v-if="previewInModifiers" class="cc-ai-voorbeeld" :src="modelInputUrl" :caption="t('describe.model_sees')" :large="largeInputUrl" :lightbox-title="name" :texts="readTexts" @save-text="saveTexts({ [$event.key]: $event.value })" />
@@ -417,28 +422,19 @@
                        a pencil to write your own, Save, back to the app's prompt, your earlier prompts. -->
                   <cdx-accordion v-model="openPrompt" class="cc-beschrijving-blok cc-prompt-uitklap cc-ai-bijsturing-deel" data-steer="prompt">
                     <template #title>{{ t("pagedescribe.prompt_title") }}</template>
-                    <template #description>{{ promptInfo?.eigen ? t("describe.prompt_own_on", { time: formatTime(promptInfo.eigen_prompt?.bewaard_op) }) : t("describe.prompt_app") }}</template>
-                  <template v-if="!editingOwnPrompt">
-                    <span :class="{ 'cc-eigen-prompt': promptInfo?.eigen }">
-                      {{ promptInfo?.eigen ? t("describe.prompt_own_on", { time: formatTime(promptInfo.eigen_prompt?.bewaard_op) }) : t("describe.prompt_app") }}
-                    </span>
-                    <cdx-button action="progressive" weight="quiet" size="small" :disabled="!promptInfo" :aria-label="t('describe.prompt_edit')" :title="t('describe.prompt_edit')" @click="startOwnPrompt">
-                      <cdx-icon :icon="cdxIconEdit" size="small" />
-                    </cdx-button>
-                    <button type="button" class="cc-link" :disabled="!promptInfo" @click="showPrompt = !showPrompt">{{ showPrompt ? t("describe.prompt_hide") : t("describe.prompt_show") }}</button>
-                    <template v-if="promptInfo?.eigen"> · <button type="button" class="cc-link" @click="resetOwnPrompt">{{ t("describe.prompt_back") }}</button></template>
-                    <pre v-if="showPrompt && promptInfo" class="cc-prompt-tekst">{{ promptInfo.prompt }}</pre>
-                    <p class="cc-uitleg">{{ t("describe.prompt_help") }}</p>
-                  </template>
-                  <template v-else>
-                    <cdx-text-area v-model="ownDraft" :maxlength="LIMITS.long" :rows="12" class="cc-eigen-prompt-veld" :aria-label="t('describe.prompt_edit')" />
-                    <p class="cc-klein">{{ t("describe.prompt_edit_help") }}</p>
-                    <div class="cc-knoppen">
-                      <cdx-button action="progressive" :disabled="!ownDraft.trim() || ownDraft === currentPromptText" @click="saveOwnPrompt">{{ t("describe.prompt_save") }}</cdx-button>
-                      <cdx-button weight="quiet" @click="editingOwnPrompt = false">{{ t("actions.cancel") }}</cdx-button>
-                      <button type="button" class="cc-link" @click="ownDraft = promptInfo?.standaard_prompt || ownDraft">{{ t("describe.prompt_from_app") }}</button>
-                    </div>
-                  </template>
+                    <template #description>{{ promptLine(t, promptInfo, formatTime) }}</template>
+                  <!-- As for the whole image (wish Olaf 2-12-2026): the prompt that goes, straight in a field to
+                       edit; Save when changed, Undo the change, or back to the app's prompt. -->
+                  <p class="cc-uitleg"><em-text :text="t('describe.prompt_help')" /></p>
+                  <cdx-text-area v-model="ownDraft" :maxlength="LIMITS.long" :rows="12" class="cc-eigen-prompt-veld" :disabled="!promptInfo" :aria-label="t('pagedescribe.prompt_title')" />
+                  <!-- Your short description of it, kept with it and shown in the earlier prompts (wish Olaf 2-12-2026). -->
+                  <prompt-label-field v-model="ownLabel" :disabled="!labelEditable" />
+                  <div class="cc-knoppen cc-pagina-prompt-acties">
+                    <cdx-button action="progressive" :disabled="!promptChanged || !ownDraft.trim()" @click="saveOwnPrompt">{{ t("describe.prompt_save") }}</cdx-button>
+                    <button v-if="promptChanged" type="button" class="cc-link" @click="undoPromptChange">{{ t("pagedescribe.prompt_undo") }}</button>
+                    <button v-else-if="promptInfo?.eigen" type="button" class="cc-link" @click="resetOwnPrompt">{{ t("describe.prompt_back") }}</button>
+                  </div>
+                  <p v-if="promptChanged" class="cc-klein cc-pagina-prompt-let-op">{{ t("describe.prompt_unsaved") }}</p>
                   <!-- A group: the part the app adds itself to its prompt (7.4), inside the one AI prompt row
                        (wish Olaf, 8-11-2026); greyed out while your own prompt replaces it. -->
                   <div v-if="groupNames" class="cc-groep-deel" data-steer="group" :class="{ 'cc-groep-deel-uit': promptInfo?.eigen }">
@@ -470,6 +466,7 @@
                     <version-carousel :items="promptInfo.geschiedenis" item-key="bewaard_op" :label="t('describe.prompt_history_short')" @use="useOwnPrompt" @delete="deleteOwnPrompt">
                       <template #default="{ item: entry }">
                         <div>
+                          <strong v-if="entry.label" class="cc-prompt-label-tekst">{{ entry.label }}</strong>
                           <pre class="cc-prompt-tekst cc-prompt-kort">{{ entry.tekst }}</pre>
                           <div class="cc-klein">{{ formatTime(entry.bewaard_op) }}</div>
                         </div>
@@ -526,9 +523,14 @@
                     </template>
                     <template v-if="description?.alleen_naar"><br />{{ t("describe.group_used", { members: description.alleen_naar }) }}</template>
                     <template v-if="description?.aanwijzing"><br />{{ t("describe.hint_used", { hint: description.aanwijzing }) }}</template>
-                    <template v-if="description && description.kosten_usd != null">
-                      <br />{{ t("describe.paid", { amount: money(description.kosten_usd, language) }) }}
-                      <template v-if="description.tokens?.invoer != null"> · {{ t("describe.tokens", { input: description.tokens.invoer, output: description.tokens.uitvoer }) }}</template>
+                    <!-- When it was made and what it cost, with links to the usage log and to what a token
+                         is (wish Olaf 2-12-2026). -->
+                    <template v-for="(line, k) in costLines" :key="k">
+                      <br />
+                      <template v-for="(part, i) in textParts(line, costLinks)" :key="i">
+                        <a v-if="part.link" :href="part.link.href" :target="part.link.sameTab ? undefined : '_blank'" :rel="part.link.sameTab ? undefined : 'noopener'">{{ part.link.label }}</a>
+                        <template v-else>{{ part.text }}</template>
+                      </template>
                     </template>
                   </p>
                   <p class="cc-klein cc-waarschuwing">{{ t("describe.caution") }}</p>
@@ -654,7 +656,8 @@ import SavedLabel from "./SavedLabel.vue";
 import AlsoFoundAs from "./AlsoFoundAs.vue";
 import NoticeList from "./NoticeList.vue";
 import UndoMessage from "./UndoMessage.vue";
-import { descriptionVersion, promptBack, useUndoMessage, versionBack } from "../undo.js";
+import { descriptionVersion, promptBack, promptDeleteQuestion, promptLine, useUndoMessage, versionBack } from "../undo.js";
+import PromptLabelField from "./PromptLabelField.vue";
 import { movableDialog } from "../movable.js";
 import { fileName, objectName, savedLabel } from "../state.js";
 import QidLink from "./QidLink.vue";
@@ -822,7 +825,7 @@ const steerList = computed(() => [
   { key: "effort", label: t("pagedescribe.effort_label"), value: t(`pagedescribe.effort_${effort.value}`) },
   { key: "margin", label: t("describe.steer_margin"), value: `${Math.round(margin.value * 100)}%` },
   ...(props.object.groep ? [{ key: "group", label: t("describe.steer_group"), value: t(groupOnly.value ? "describe.group_only" : "describe.history_group_off") }] : []),
-  { key: "prompt", label: t("describe.steer_prompt"), value: t(promptInfo.value?.eigen ? "describe.steer_prompt_own" : "describe.steer_prompt_app") },
+  { key: "prompt", label: t("describe.steer_prompt"), value: promptChanged.value ? t("describe.steer_prompt_unsaved") : promptInfo.value?.eigen ? (promptInfo.value.eigen_prompt?.label ? t("describe.steer_prompt_own_label", { label: promptInfo.value.eigen_prompt.label }) : t("describe.steer_prompt_own")) : t("describe.steer_prompt_app") },
 ]);
 // A setting in the list under the button, clicked: open AI steering (and the prompt, for the prompt
 // or the group part), bring that block into view and mark it a moment (wish Olaf 2-12-2026).
@@ -908,9 +911,31 @@ const modelReason = computed(() => {
   return t(`describe.reason_${code}`, { labels });
 });
 // "Contributor" links to Meta's explanation of that mode (cheaper; Meta may train on the input).
+const META_PRICING = "https://dev.meta.ai/docs/pricing-rate-limits";
 const reasonLinks = {
-  contributor: { href: "https://dev.meta.ai/docs/pricing-rate-limits#contributor-mode", label: t("describe.contributor_link") },
+  contributor: { href: `${META_PRICING}#contributor-mode`, label: t("describe.contributor_link") },
+  // "the standard version" links to Meta's prices and terms as well (wish Olaf 2-12-2026).
+  standard: { href: META_PRICING, label: t("describe.standard_link") },
 };
+// When the description was made and what it cost; "Verbruik" links to the usage log (/verbruik),
+// "tokens" to Meta's prices, which are per token (wish Olaf 2-12-2026).
+const costLines = computed(() => {
+  const d = description.value;
+  if (!d) return [];
+  const lines = [];
+  if (d.tijdstempel) lines.push(t(d.kosten_usd != null ? "describe.made_paid" : "describe.made", { time: formatTime(d.tijdstempel), amount: money(d.kosten_usd ?? 0, language) }));
+  else if (d.kosten_usd != null) lines.push(t("describe.paid", { amount: money(d.kosten_usd, language) }));
+  if (d.tokens?.invoer != null) lines.push(t("describe.tokens", { input: d.tokens.invoer, output: d.tokens.uitvoer }));
+  // The time and cost are those of the AI answer; an edit by hand afterwards is named apart (wish Olaf 2-12-2026).
+  if (handEdited(d)) lines.push(t("describe.made_edited", { time: formatTime(d.bewerkt_op) }));
+  return lines;
+});
+// The usage page opens filtered on this file (wish Olaf 2-12-2026).
+const usageUrl = computed(() => `/verbruik?bestand=${encodeURIComponent(props.file.mid)}`);
+const costLinks = computed(() => ({
+  usage: { href: usageUrl.value, label: t("describe.usage_link") },
+  tokens: { href: META_PRICING, label: t("describe.tokens_link") },
+}));
 // The cost on the buttons: an estimate in live mode, free with the dummy.
 // The price of the next question at the chosen reasoning effort.
 const describeAmount = computed(() => plan.value?.kosten_per_redeneren?.[effort.value] ?? plan.value?.kosten_schatting_usd ?? 0);
@@ -1161,12 +1186,30 @@ function fullText(entry) {
   ].filter(Boolean).join("\n\n");
 }
 
+// Edited by hand: a time of the edit, and not (all) back to the AI text ("bewerkt" false then;
+// a version from before that mark counts by its time alone).
+const handEdited = (d) => Boolean(d?.bewerkt_op) && d.bewerkt !== false;
+// The current description: when its AI answer was made, and when it was edited by hand.
+const currentStamp = computed(() => {
+  const d = description.value;
+  if (!d?.tijdstempel && !d?.bewerkt_op) return "";
+  // Back to the AI text keeps the time of that change as the version id, but is no edit any more.
+  const time = (value) => formatTime(value);
+  if (handEdited(d)) return t(d.tijdstempel ? "describe.current_edited_from" : "describe.current_edited", { edited: time(d.bewerkt_op), made: d.tijdstempel ? time(d.tijdstempel) : "" });
+  return t("describe.current_made", { made: time(d.tijdstempel) });
+});
 // When and how a version was made: by hand (the time of the edit) or by the AI (time, model, question).
+// Each version also says what its AI answer cost (wish Olaf 2-12-2026); a version edited by hand
+// names the AI answer it started from, with its time and cost.
 function historyMeta(entry) {
   const time = (value) => formatStamp(value, language, "short");
-  if (entry.bewerkt_op) return [t("describe.history_by_hand", { when: time(entry.bewerkt_op) }), entry.model].filter(Boolean).join(" · ");
+  const cost = entry.kosten_usd != null ? money(entry.kosten_usd, language) : "";
+  if (handEdited(entry)) {
+    const from = entry.tijdstempel ? t(cost ? "describe.history_from_ai_paid" : "describe.history_from_ai", { when: time(entry.tijdstempel), amount: cost }) : "";
+    return [t("describe.history_by_hand", { when: time(entry.bewerkt_op) }), from, entry.model].filter(Boolean).join(" · ");
+  }
   const when = time(entry.tijdstempel);
-  const parts = [when, entry.model];
+  const parts = [when, entry.model, cost && t("describe.history_cost", { amount: cost })];
   if (entry.aanwijzing) parts.push(t("describe.history_hint", { hint: entry.aanwijzing }));
   parts.push(t("describe.history_margin", { pct: Math.round((entry.marge ?? DEFAULT_MARGIN) * 100) }));
   if (entry.bewerkt) parts.push(t("describe.edited"));
@@ -1631,12 +1674,31 @@ async function deleteCompletion(entry) {
 // The prompt of "What is this?" (wish Olaf): the app's or your own, with its history. Fetched
 // with the settings (length, space, group) but without the hint, which comes on top.
 const promptInfo = ref(null);
-const showPrompt = ref(false);
-const editingOwnPrompt = ref(false);
+// The field holds the prompt that goes (your own, else the app's); changed and not saved, the ask
+// button waits (as for the whole image).
 const ownDraft = ref("");
 const ownPromptError = ref("");
 const promptQuery = () => `?${new URLSearchParams({ beschrijvingsniveau: descLevel.value, detailniveau: termLevel.value, marge: String(margin.value), alleen_groep: String(groupOnly.value) })}`;
 const currentPromptText = computed(() => (promptInfo.value?.eigen ? promptInfo.value.eigen_prompt?.tekst : "") || "");
+const promptBase = computed(() => currentPromptText.value || promptInfo.value?.standaard_prompt || "");
+// Your description of your own prompt (wish Olaf 2-12-2026): it can be given once the text differs
+// from the app's, or to a prompt of your own already saved.
+const ownLabel = ref("");
+const labelBase = computed(() => (promptInfo.value?.eigen && promptInfo.value.eigen_prompt?.label) || "");
+const textChanged = computed(() => Boolean(promptInfo.value) && ownDraft.value !== promptBase.value);
+const labelEditable = computed(() => Boolean(promptInfo.value) && (promptInfo.value.eigen || textChanged.value));
+const promptChanged = computed(() => textChanged.value || (labelEditable.value && ownLabel.value.trim() !== labelBase.value));
+// A new prompt from the server (other settings, saved, Undo) fills the fields, unless you are typing a change.
+let draftFollows = true;
+watch([promptBase, labelBase], ([text, label], [textBefore, labelBefore]) => {
+  if (draftFollows || ownDraft.value === textBefore) ownDraft.value = text;
+  if (draftFollows || ownLabel.value === labelBefore) ownLabel.value = label;
+  draftFollows = false;
+});
+const undoPromptChange = () => {
+  ownDraft.value = promptBase.value;
+  ownLabel.value = labelBase.value;
+};
 let promptTimer = null;
 async function loadPromptInfo() {
   const id = props.object.id;
@@ -1654,8 +1716,9 @@ watch(
   () => props.object.id,
   () => {
     promptInfo.value = null;
-    editingOwnPrompt.value = false;
-    showPrompt.value = false;
+    ownDraft.value = "";
+    ownLabel.value = "";
+    draftFollows = true;
     loadPromptInfo();
   },
   { immediate: true }
@@ -1664,10 +1727,6 @@ watch([descLevel, termLevel, margin, groupOnly], () => {
   clearTimeout(promptTimer);
   promptTimer = setTimeout(loadPromptInfo, 300);
 });
-function startOwnPrompt() {
-  ownDraft.value = currentPromptText.value || promptInfo.value?.standaard_prompt || "";
-  editingOwnPrompt.value = true;
-}
 // `done`: the message afterwards; with `undoable` it gets Undo, back to the prompt before.
 async function changeOwnPrompt(request, done, undoable = true) {
   ownPromptError.value = "";
@@ -1675,8 +1734,8 @@ async function changeOwnPrompt(request, done, undoable = true) {
   const back = promptBack(path, promptInfo.value);
   const id = props.object.id;
   try {
+    draftFollows = true; // the field shows what is saved now
     showPromptInfo(await request(path), id);
-    editingOwnPrompt.value = false;
     promptNote.show("success", done, undoable ? async () => showPromptInfo(await back(), id) : null);
   } catch (failure) {
     ownPromptError.value = errorText(t, failure);
@@ -1690,11 +1749,14 @@ function showPromptInfo(info, id) {
   const { prompt_eigen: _old, ...rest } = props.object;
   emit("changed", info.eigen ? { ...rest, prompt_eigen: info.eigen_prompt } : rest);
 }
-const saveOwnPrompt = () => changeOwnPrompt((path) => put(path, { prompt: ownDraft.value }), t("feedback.prompt_saved"));
+const saveOwnPrompt = () =>
+  ownDraft.value.trim() === (promptInfo.value?.standaard_prompt || "").trim()
+    ? resetOwnPrompt()
+    : changeOwnPrompt((path) => put(path, { prompt: ownDraft.value, label: ownLabel.value }), t("feedback.prompt_saved"));
 const resetOwnPrompt = () => changeOwnPrompt((path) => del(path), t("feedback.prompt_app"));
-const useOwnPrompt = (entry) => changeOwnPrompt((path) => put(path, { prompt: entry.tekst }), t("feedback.prompt_used"));
+const useOwnPrompt = (entry) => changeOwnPrompt((path) => put(path, { prompt: entry.tekst, label: entry.label || "" }), t("feedback.prompt_used"));
 async function deleteOwnPrompt(entry) {
-  if (!(await confirmDeleteVersion(t("describe.prompt_history_delete_confirm"), t, entry.tekst))) return;
+  if (!(await confirmDeleteVersion(promptDeleteQuestion(t, entry, formatTime), t, entry.tekst))) return;
   await changeOwnPrompt(() => del(`${base.value}/beschrijving/prompt/geschiedenis/${encodeURIComponent(entry.bewaard_op)}${promptQuery()}`), t("feedback.version_deleted"), false);
 }
 

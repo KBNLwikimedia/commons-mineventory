@@ -669,6 +669,7 @@ def choose_model(file, config):
 
 MAX_OWN_PROMPT = 12000  # characters of a prompt of your own ("What is this?", wish Olaf)
 MAX_PROMPT_HISTORY = 20  # earlier prompts of your own kept per object
+MAX_PROMPT_LABEL = 100  # characters of the short description of a prompt of your own
 
 
 def clean_own_prompt(text):
@@ -678,17 +679,45 @@ def clean_own_prompt(text):
     return "\n".join(lines).strip()[:MAX_OWN_PROMPT]
 
 
-def apply_own_prompt(holder, text, key="prompt_eigen", history_key="prompt_geschiedenis"):
+def clean_prompt_label(label):
+    """The short description you give a prompt of your own (a title, a few tags, a version):
+    one line, at most MAX_PROMPT_LABEL characters; "" when there is none (wish Olaf 2-12-2026)."""
+    return " ".join(str(label or "").split())[:MAX_PROMPT_LABEL]
+
+
+def unique_prompt_label(label, taken):
+    """`label`, or with a number behind it, "(2)", "(3)" …, when another prompt of yours already has
+    it (case and spaces do not count; wish Olaf 2-12-2026), so every description is unique."""
+    if not label:
+        return ""
+    taken = {t.casefold() for t in taken if t}
+    if label.casefold() not in taken:
+        return label
+    base = re.sub(r"\s*\(\d+\)$", "", label) or label
+    number = 2
+    while True:
+        suffix = f" ({number})"
+        candidate = base[: MAX_PROMPT_LABEL - len(suffix)].rstrip() + suffix
+        if candidate.casefold() not in taken:
+            return candidate
+        number += 1
+
+
+def apply_own_prompt(holder, text, key="prompt_eigen", history_key="prompt_geschiedenis", label=None):
     """Make `text` the prompt of your own on `holder` (an object, or a page store); None or
     "": back to the app's prompt. The one before goes on top of the history, each text once,
-    at most MAX_PROMPT_HISTORY."""
+    at most MAX_PROMPT_HISTORY. `label`: your short description of it, kept with it (and in
+    the history)."""
     text = clean_own_prompt(text)
+    label = clean_prompt_label(label)
     previous = holder.get(key)
     history = [h for h in holder.get(history_key) or [] if h.get("tekst") != text]
     if previous and previous.get("tekst") != text:
         history = [previous] + [h for h in history if h.get("tekst") != previous.get("tekst")]
+    # Unique among your other prompts (the one with this same text is replaced, so it does not count).
+    label = unique_prompt_label(label, [h.get("label") for h in history])
     if text:
-        holder[key] = {"tekst": text, "bewaard_op": datetime.now(timezone.utc).isoformat(timespec="milliseconds")}
+        holder[key] = {"tekst": text, "bewaard_op": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), **({"label": label} if label else {})}
     else:
         holder.pop(key, None)
     holder[history_key] = history[:MAX_PROMPT_HISTORY]
@@ -1237,18 +1266,19 @@ class DescriptionService:
             "aanwijzing": clean_hint(hint) or None,
         }
 
-    def _set_own_prompt(self, file, n, object_id, text):
+    def _set_own_prompt(self, file, n, object_id, text, label=None):
         """Make `text` the prompt of your own (None or "": back to the app's prompt); the
         one before goes on top of the history, each text once, at most MAX_PROMPT_HISTORY."""
         with self.objects.editing(file, n, object_id) as (_store, obj):
-            apply_own_prompt(obj, text)
+            apply_own_prompt(obj, text, label=label)
 
-    def save_prompt(self, file, n, object_id, text):
-        """Your own prompt for this object (free; nothing goes to the model)."""
+    def save_prompt(self, file, n, object_id, text, label=None):
+        """Your own prompt for this object, with an optional short description (free; nothing
+        goes to the model)."""
         self.objects._find(file, n, object_id)
         if not isinstance(text, str) or not text.strip():
             raise DetectionError("Geef een 'prompt' (tekst); terug naar de prompt van de app gaat met DELETE.", status=400, code="invalid_body")
-        self._set_own_prompt(file, n, object_id, text)
+        self._set_own_prompt(file, n, object_id, text, label)
 
     def reset_prompt(self, file, n, object_id):
         """Back to the app's prompt; yours goes to the history (free)."""
@@ -1781,18 +1811,18 @@ class DescriptionService:
             **({"detailniveau": detail} if part == "zoektermen" else {}),
         }
 
-    def _set_page_prompt(self, file, n, part, text):
+    def _set_page_prompt(self, file, n, part, text, label=None):
         key, history_key = self._prompt_keys(part)
         with self.objects.editing_store(file, n) as store:
-            apply_own_prompt(store, text, key, history_key)
+            apply_own_prompt(store, text, key, history_key, label)
         return self.page_prompt_preview(file, n, part)
 
-    def save_page_prompt(self, file, n, text, part="beschrijving"):
-        """Your own prompt for asking this part anew (free)."""
+    def save_page_prompt(self, file, n, text, part="beschrijving", label=None):
+        """Your own prompt for asking this part anew, with an optional short description (free)."""
         self._prompt_keys(part)
         if not isinstance(text, str) or not text.strip():
             raise DetectionError("Geef een 'prompt' (tekst); terug naar de prompt van de app gaat met DELETE.", status=400, code="invalid_body")
-        return self._set_page_prompt(file, n, part, text)
+        return self._set_page_prompt(file, n, part, text, label)
 
     def reset_page_prompt(self, file, n, part="beschrijving"):
         """Back to the app's prompt; yours goes to the history (free)."""

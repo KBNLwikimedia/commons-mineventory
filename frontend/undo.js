@@ -54,8 +54,25 @@ export function versionBack(path, key, value) {
   return () => (value ? put(path, { [key]: value }) : del(path));
 }
 
-/* Undo of a change of your own prompt: the text that was yours before, or back to the app's
-   prompt when there was none (`info`: the prompt answer before the change). */
+/* Undo of a change of your own prompt: the text that was yours before, with its description
+   (label), or back to the app's prompt when there was none (`info`: the prompt answer before
+   the change). */
 export function promptBack(path, info) {
-  return versionBack(path, "prompt", info?.eigen ? info.eigen_prompt?.tekst || "" : "");
+  const own = info?.eigen ? info.eigen_prompt : null;
+  return () => (own?.tekst ? put(path, { prompt: own.tekst, label: own.label || "" }) : del(path));
+}
+
+/* Which prompt goes, in one line: "Je eigen prompt: “alleen schild” (bewaard …)" with your
+   description, else without; or the app's (wish Olaf 2-12-2026). */
+export function promptLine(t, info, formatTime) {
+  if (!info?.eigen) return t("describe.prompt_app");
+  const time = formatTime(info.eigen_prompt?.bewaard_op);
+  return info.eigen_prompt?.label ? t("describe.prompt_own_label_on", { label: info.eigen_prompt.label, time }) : t("describe.prompt_own_on", { time });
+}
+
+/* The question before removing an earlier prompt: with its description (in bold) and when it was
+   saved, so it is clear which one goes (wish Olaf 2-12-2026). */
+export function promptDeleteQuestion(t, entry, formatTime) {
+  const time = formatTime(entry?.bewaard_op);
+  return entry?.label ? t("describe.prompt_history_delete_label", { label: entry.label, time }) : t("describe.prompt_history_delete_time", { time });
 }

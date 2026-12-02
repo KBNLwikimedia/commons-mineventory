@@ -1075,3 +1075,15 @@ def test_point_and_rectangle_take_a_hint(http):
     point = http.post(PAGE + "/detecties", json={"punt": {"x": 1, "y": 1}, "hint": "car"}).get_json()
     assert point["hint"] == "car"
     assert http.post(PAGE + "/detecties", json={"punt": {"x": 1, "y": 1}, "hint": 5}).status_code == 400
+
+
+def test_own_prompt_label_over_the_api(http):
+    """PUT …/beschrijving/prompt takes an optional label (wish Olaf 2-12-2026); it comes back
+    with the prompt and, after going back to the app's prompt, in the history."""
+    obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
+    url = f"{PAGE}/objecten/{obj['id']}/beschrijving/prompt"
+    answer = http.put(url, json={"prompt": "Describe the shield only.", "label": "alleen schild"}).get_json()
+    assert answer["eigen_prompt"]["label"] == "alleen schild"
+    back = http.delete(url).get_json()
+    assert back["geschiedenis"][0]["label"] == "alleen schild"
+    assert http.put(url, json={"prompt": "x", "label": "y" * 201}).status_code == 400

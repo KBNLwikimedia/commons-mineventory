@@ -1505,3 +1505,14 @@ describe("pointTo (a link points at a part with a blue frame)", () => {
     two.remove();
   });
 });
+
+import { promptLine } from "./undo.js";
+describe("promptLine (which prompt goes, with your description)", () => {
+  const t = (key, params) => `${key}${params ? JSON.stringify(params) : ""}`;
+  const time = (stamp) => `@${stamp}`;
+  it("names the app's prompt, your own, and your own with its label", () => {
+    expect(promptLine(t, { eigen: false }, time)).toBe("describe.prompt_app");
+    expect(promptLine(t, { eigen: true, eigen_prompt: { bewaard_op: "x" } }, time)).toBe('describe.prompt_own_on{"time":"@x"}');
+    expect(promptLine(t, { eigen: true, eigen_prompt: { bewaard_op: "x", label: "v2" } }, time)).toBe('describe.prompt_own_label_on{"label":"v2","time":"@x"}');
+  });
+});
