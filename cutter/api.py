@@ -849,6 +849,20 @@ def description_history(mid, n, object_id):
     return jsonify({"geschiedenis": _descriptions().history(_page_file(mid, n), n, object_id)})
 
 
+@api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/beschrijving/geschiedenis")
+def delete_all_description_versions(mid, n, object_id):
+    """Delete every earlier version at once; the current description stays. Free."""
+    return jsonify(_descriptions().forget_all_versions(_page_file(mid, n), n, object_id))
+
+
+@api.post("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/beschrijving/geschiedenis")
+def restore_description_versions(mid, n, object_id):
+    """{"terugzetten": true}: undo the last "delete all versions". Free."""
+    if _body().get("terugzetten") is not True:
+        raise DetectionError("Geef {\"terugzetten\": true} om de gewiste versies terug te zetten.", status=400, code="invalid_body")
+    return jsonify(_descriptions().restore_wiped_versions(_page_file(mid, n), n, object_id))
+
+
 @api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/beschrijving/geschiedenis/<versie>")
 def delete_description_version(mid, n, object_id, versie):
     """Delete one earlier version (its "versie" from the history). Free."""

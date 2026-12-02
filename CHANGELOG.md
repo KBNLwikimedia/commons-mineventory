@@ -5,6 +5,23 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-02
+
+### Toegevoegd
+
+- **Elk tabblad van het uitsnedevenster heeft een eigen adres** (wens Olaf): zolang het venster open is, staat in het adres welk object en welk tabblad, bijvoorbeeld `?mid=M39968026&object=obj-…&vergroten=wat-staat-hierop&subtab=beeldt-af`. Woorden: `uitsnede`, `aangevuld`, `wat-staat-hierop`, `commons-concept`; bij *Wat staat hierop?* ook `subtab=beschrijving` of `beeldt-af`. Zo'n adres opent het venster meteen op dat tabblad; bij sluiten gaat dat stuk weer uit het adres. Oude links met `vergroten=1` of `vergroten=aangevuld` werken nog. De uitleg onder *Bijschrift* linkt naar het tabblad *Wat staat hierop?*.
+- Uitsnede, *Eerdere beschrijvingen*: zijn er meer dan vijf, dan staat naast het prullenbakje een knop *Alle n verwijderen*. Eerst komt er een vraag; daarna blijft de melding met *Ongedaan maken* staan, waarmee ze allemaal terugkomen. De huidige beschrijving blijft (wens Olaf). API: `DELETE …/beschrijving/geschiedenis`, terugzetten met `POST …/beschrijving/geschiedenis {"terugzetten": true}`. De knop zit in de gedeelde `VersionCarousel.vue` (`delete-all-from`).
+
+### Gewijzigd
+
+- Uitsnede, *Achtergrond*: eerst *Huidige beschrijving: model, kosten en kwaliteit*, daaronder pas *Eerdere beschrijvingen* (wens Olaf).
+- Uitsnede, *Bijschrift*: het veld, het prullenbakje en *Opslaan* staan op één rij. Onder het veld staat in gewone taal waar het voor is (wat er op de uitsnede staat in je eigen woorden; de AI krijgt het als hulp mee bij *Wat staat hierop?*; op Commons alleen zolang er geen AI-beschrijving is), met een voorbeeld in het lege veld (wens Olaf).
+- Uitsnede, beschrijving: "uit het AI-antwoord van …" heet nu "met de hand aangepaste versie van het AI-antwoord van …", en bij de eerdere beschrijvingen en de kosten "gebaseerd op het AI-antwoord" (wens Olaf).
+
+### Opgelost
+
+- Uitsnede, beschrijving: de lengteschuif sprong onder de kop als de regel over de huidige versie lang was. Nu blijft hij ernaast staan en loopt die regel door op de volgende regel; alleen op een smal scherm gaat de schuif eronder (wens Olaf).
+
 ## [0.48.0] - 2026-12-02
 
 ### Toegevoegd

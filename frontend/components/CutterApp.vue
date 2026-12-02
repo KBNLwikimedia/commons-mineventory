@@ -297,6 +297,8 @@
       :position="{ index: magnifiedIndex + 1, total: listOrder.length }"
       :list-name="listNames[magnifiedId] || ''"
       :start-tab="magnifierTab"
+      :start-subtab="magnifierSubtab"
+      @tabs="magnifierTabs = $event"
       @step="stepMagnifier"
       @changed="replaceObject"
       @trashed="trashObject($event)"
@@ -364,7 +366,7 @@ import ColumnHeader from "./ColumnHeader.vue";
 import ColumnSplitter from "./ColumnSplitter.vue";
 import ColumnStrip from "./ColumnStrip.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
-import { addToHistory, appUrl, clearHistory, commonsFileUrl, forgetFileInBrowser, kindsOf, numberedNames, objectName, pageNumber, readHistory, readStart, removeFromHistory, restoreHistory, setAside } from "../state.js";
+import { addToHistory, appUrl, clearHistory, commonsFileUrl, forgetFileInBrowser, kindsOf, magnifierAddress, magnifierSubtabFrom, magnifierTabFrom, numberedNames, objectName, pageNumber, readHistory, readStart, removeFromHistory, restoreHistory, setAside } from "../state.js";
 import { pageDescriptionVersion, versionBack } from "../undo.js";
 import { readStored, writeStored } from "../storage.js";
 import ViewedPanel from "./ViewedPanel.vue";
@@ -753,7 +755,7 @@ async function goToPage(asked) {
     newIds.value = [];
     inventory.value = null;
     // Only the parameters of the file and page change; the choices on the page (q, zekerheid, maskers, kaders, uselang) stay.
-    writeAddress({ mid: file.value.mid, pagina: n > 1 ? String(n) : "", object: "", vergroten: "", url: "", titel: "" });
+    writeAddress({ mid: file.value.mid, pagina: n > 1 ? String(n) : "", object: "", vergroten: "", subtab: "", url: "", titel: "" });
     visited.value = addToHistory({ mid: file.value.mid, naam: file.value.naam, pagina: n, paginas: file.value.paginas });
     const asked = `${file.value.mid}/${n}`;
     get(`${pagePath(file.value.mid, n)}/inventaris`)
@@ -765,10 +767,12 @@ async function goToPage(asked) {
       .catch(() => {});
     if (start.object) {
       const id = start.object;
-      const magnify = start.vergroten; // from the eye on the Objects page
+      const magnify = start.vergroten; // from the eye on the Objects page, or a tab in the address
+      const subtab = start.subtab;
       const key = pageKey();
       start.object = "";
       start.vergroten = "";
+      start.subtab = "";
       setTimeout(() => {
         if (!stillOn(key)) return;
         // An old link: the object was trashed, merged or the image started over since.
@@ -777,7 +781,7 @@ async function goToPage(asked) {
           return;
         }
         focusObject(id);
-        if (magnify) openMagnifier(id, magnify === "aangevuld" ? "aangevuld" : "");
+        if (magnify) openMagnifier(id, magnifierTabFrom(magnify), magnifierSubtabFrom(subtab));
       }, 300);
     }
   } catch (error) {
@@ -1832,13 +1836,23 @@ async function forgetAll() {
   notify("warning", t("feedback.viewed_cleared", { n: before.length }), { where: "bekeken", actions: [undo] });
 }
 
-// `tab`: the tab to open on ("aangevuld" from the eye on the Objects page); else the cut-out.
+// `tab`: the tab to open on ("aangevuld" from the eye on the Objects page, or any tab from the
+// address); else the cut-out. `subtab`: for "Wat staat hierop?".
 const magnifierTab = ref("");
-function openMagnifier(id, tab = "") {
+const magnifierSubtab = ref("");
+function openMagnifier(id, tab = "", subtab = "") {
   magnifiedId.value = id;
   magnifierTab.value = tab;
+  magnifierSubtab.value = subtab;
   magnifierOpen.value = true;
 }
+// The open window and its tab in the address, so every tab has its own URL to share or keep
+// (wish Olaf 2-12-2026); closed, they leave the address again.
+const magnifierTabs = ref({ tab: "", subtab: "" });
+watch([magnifierOpen, magnifiedId, magnifierTabs], ([open, id, tabs]) => {
+  if (!file.value) return;
+  writeAddress(magnifierAddress(open, id, tabs.tab, tabs.subtab));
+});
 
 // Previous and next in the magnifier: the order of the list "Gevonden objecten (uitsneden)".
 const listNames = computed(() => numberedNames(objects.value, props.config.taal, t));

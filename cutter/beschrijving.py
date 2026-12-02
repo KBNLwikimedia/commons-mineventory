@@ -1548,6 +1548,35 @@ class DescriptionService:
             del hidden[:-200]  # the most recent 200 are plenty
         return self.history(file, n, object_id)
 
+    def forget_all_versions(self, file, n, object_id):
+        """Delete every earlier version at once (wish Olaf 2-12-2026): the kept ones go, the AI
+        answers still in the cache are hidden. What went is kept once, so the last wipe can be
+        undone (restore_wiped_versions). The current description stays. Free."""
+        entries = self.history(file, n, object_id)
+        with self.objects.editing(file, n, object_id) as (_store, obj):
+            versions = [e["versie"] for e in entries]
+            hidden = obj.setdefault("beschrijving_verborgen", [])
+            added = [v for v in versions if v not in hidden]
+            obj["beschrijving_gewist"] = {"geschiedenis": obj.get("beschrijving_geschiedenis", []), "verborgen": added}
+            obj["beschrijving_geschiedenis"] = []
+            hidden.extend(added)
+            del hidden[:-500]
+        return {"geschiedenis": self.history(file, n, object_id), "gewist": len(entries)}
+
+    def restore_wiped_versions(self, file, n, object_id):
+        """Undo the last "delete all versions": the kept ones come back, the hidden AI answers
+        show again. Free."""
+        with self.objects.editing(file, n, object_id) as (_store, obj):
+            wiped = obj.pop("beschrijving_gewist", None)
+            if not wiped:
+                raise DetectionError("Er is niets om terug te zetten.", status=404, code="not_found")
+            kept = obj.get("beschrijving_geschiedenis", [])
+            back = [h for h in wiped.get("geschiedenis", []) if not any(self._same(h, k) for k in kept)]
+            obj["beschrijving_geschiedenis"] = (kept + back)[:MAX_HISTORY]
+            gone = set(wiped.get("verborgen", []))
+            obj["beschrijving_verborgen"] = [v for v in obj.get("beschrijving_verborgen", []) if v not in gone]
+        return {"geschiedenis": self.history(file, n, object_id)}
+
     def restore(self, file, n, object_id, timestamp=None, edited=None, version=None):
         """Make an earlier version the current one again: by its `version` (see
         version()), or by its tijdstempel (`edited` picks the hand-edited or the

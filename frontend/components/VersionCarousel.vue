@@ -20,6 +20,10 @@
         <cdx-button action="destructive" weight="quiet" size="small" :disabled="disabled" :aria-label="t('describe.history_delete')" :title="t('describe.history_delete')" @click="emit('delete', current)">
           <cdx-icon :icon="cdxIconTrash" size="small" />
         </cdx-button>
+        <!-- With many versions, all of them away at once (wish Olaf 2-12-2026); the page asks first. -->
+        <cdx-button v-if="deleteAllFrom && items.length > deleteAllFrom" action="destructive" weight="quiet" size="small" :disabled="disabled" @click="emit('delete-all')">
+          {{ t("version.delete_all", { n: items.length }) }}
+        </cdx-button>
       </span>
     </div>
     <div class="cc-versies-inhoud">
@@ -55,8 +59,10 @@ const props = defineProps({
   label: { type: String, default: "" },
   // Use and the bin disabled (e.g. while busy).
   disabled: { type: Boolean, default: false },
+  // Above this many versions a button "Delete all n" (emits "delete-all"); 0: never.
+  deleteAllFrom: { type: Number, default: 0 },
 });
-const emit = defineEmits(["use", "delete"]);
+const emit = defineEmits(["use", "delete", "delete-all"]);
 const t = useT();
 const index = ref(0);
 const current = computed(() => props.items[index.value]);

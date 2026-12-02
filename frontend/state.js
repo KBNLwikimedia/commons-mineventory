@@ -3,7 +3,30 @@
 export function readStart(search) {
   const params = new URLSearchParams(search);
   const read = (key) => params.get(key) || "";
-  return { url: read("url"), titel: read("titel"), mid: read("mid"), pagina: read("pagina"), object: read("object"), vergroten: read("vergroten") };
+  return { url: read("url"), titel: read("titel"), mid: read("mid"), pagina: read("pagina"), object: read("object"), vergroten: read("vergroten"), subtab: read("subtab") };
+}
+
+/* The cut-out window in the address (wish Olaf 2-12-2026: every tab its own URL):
+   ?object=…&vergroten=uitsnede|aangevuld|wat-staat-hierop|commons-concept, and for
+   "Wat staat hierop?" &subtab=beschrijving|beeldt-af. The words in the address are Dutch and
+   readable; the window has its own names for the tabs. "vergroten=1" (older links) is the cut-out. */
+const TAB_WORDS = { uitsnede: "uitsnede", aangevuld: "aangevuld", beschrijving: "wat-staat-hierop", commons: "commons-concept" };
+const SUBTAB_WORDS = { tekst: "beschrijving", beeldtaf: "beeldt-af" };
+const fromWord = (words, word) => Object.keys(words).find((name) => words[name] === word) || "";
+export const magnifierTabFrom = (word) => fromWord(TAB_WORDS, word);
+export const magnifierSubtabFrom = (word) => fromWord(SUBTAB_WORDS, word);
+export function magnifierAddress(open, objectId, tab, subtab) {
+  if (!open || !objectId) return { object: "", vergroten: "", subtab: "" };
+  return { object: objectId, vergroten: TAB_WORDS[tab] || "uitsnede", subtab: tab === "beschrijving" ? SUBTAB_WORDS[subtab] || "beschrijving" : "" };
+}
+/* The address of a tab of the open window, for a link to it (from the current address). */
+export function magnifierTabUrl(objectId, tab, subtab = "tekst", location = window.location) {
+  const query = new URLSearchParams(location.search);
+  for (const [name, value] of Object.entries(magnifierAddress(true, objectId, tab, subtab))) {
+    if (value) query.set(name, value);
+    else query.delete(name);
+  }
+  return `${location.pathname}?${query.toString()}`;
 }
 
 /* A page number from an address or the history: a whole number from 1 to `total` (when known);

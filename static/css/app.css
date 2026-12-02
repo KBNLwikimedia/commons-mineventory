@@ -348,7 +348,11 @@ h2, h3, h4 { margin: 0.5rem 0; }
 .cc-bezig p { margin: 0.35rem 0 0; }
 .cc-info-knop.cdx-button { min-width: 0; min-height: 0; padding: 0 2px; vertical-align: middle; }
 .cc-gegevens .cc-info-tekst { grid-column: 1 / -1; }
-.cc-bijschrift { display: flex; gap: 0.4rem; }
+/* The caption: field, bin and Save on one row; the message and the explanation as blocks under it. */
+.cc-bijschrift { display: block; min-width: 0; }
+.cc-bijschrift-rij { display: flex; align-items: flex-start; gap: 0.4rem; }
+.cc-bijschrift-rij .cc-invoer-met-knop { flex: 1 1 auto; min-width: 0; }
+.cc-bijschrift .cc-bijschrift-uitleg { display: block; margin: 0.25rem 0 0; }
 .cc-bijschrift .cdx-text-input { flex: 1; }
 /* A button inside a text field (e.g. the bin in Bijschrift). */
 .cc-invoer-met-knop { position: relative; flex: 1; display: flex; }
@@ -1333,7 +1337,11 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 /* Your short description of an own prompt: under the text field, and on top of an earlier prompt. */
 .cc-prompt-label { margin: 0.5rem 0 0; max-width: 32rem; }
 /* The current description: its title with, under it, which version it is and when it was made. */
-.cc-kaart-titelblok { min-width: 0; }
+/* The slider always stays beside the title: the line about the current version wraps instead
+   (wish Olaf 2-12-2026); only on a narrow screen it goes under it. */
+.cc-beschrijving-kaart .cc-kaart-kop { flex-wrap: nowrap; }
+.cc-kaart-titelblok { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 40rem) { .cc-beschrijving-kaart .cc-kaart-kop { flex-wrap: wrap; } }
 .cc-kaart-titelblok .cc-huidige-versie { margin: 0.1rem 0 0; }
 .cc-prompt-label-tekst { display: block; margin-bottom: 0.25rem; }
 /* The settings as a table: the setting (a link) left, its value right; thin lines between the rows. */

@@ -1087,3 +1087,20 @@ def test_own_prompt_label_over_the_api(http):
     back = http.delete(url).get_json()
     assert back["geschiedenis"][0]["label"] == "alleen schild"
     assert http.put(url, json={"prompt": "x", "label": "y" * 201}).status_code == 400
+
+
+def test_delete_all_description_versions_and_undo(http):
+    """All earlier versions at once (wish Olaf 2-12-2026), and back with Undo; the current one stays."""
+    obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
+    url = f"{PAGE}/objecten/{obj['id']}/beschrijving"
+    for hint in ("", "alleen het schild", "alleen de leeuw"):
+        assert http.post(url, json={"opnieuw": True, "aanwijzing": hint}).status_code == 200
+    before = http.get(url + "/geschiedenis").get_json()["geschiedenis"]
+    assert len(before) >= 2
+    wiped = http.delete(url + "/geschiedenis").get_json()
+    assert wiped["geschiedenis"] == [] and wiped["gewist"] == len(before)
+    assert http.get(url + "/geschiedenis").get_json()["geschiedenis"] == []
+    assert http.post(url + "/geschiedenis", json={}).status_code == 400
+    back = http.post(url + "/geschiedenis", json={"terugzetten": True}).get_json()["geschiedenis"]
+    assert [e["versie"] for e in back] == [e["versie"] for e in before]
+    assert http.post(url + "/geschiedenis", json={"terugzetten": True}).status_code == 404

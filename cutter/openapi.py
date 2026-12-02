@@ -59,6 +59,8 @@ ENDPOINTS = [
     ("post", PAGE + "/groepen", "Objecten groeperen tot één object (gratis)", [MID, N], '{"objecten": [ids], "naam": "…"} | {"zoekterm": "…", "naam": "…"}', 201, False),
     ("delete", PAGE + "/groepen/{object_id}", "Een groep opheffen: de leden komen terug (gratis)", [MID, N, OID], None, 200, False),
     ("get", OBJECT + "/beschrijving/geschiedenis", "Eerdere beschrijvingen van het object, nieuwste eerst", [MID, N, OID], None, 200, False),
+    ("delete", OBJECT + "/beschrijving/geschiedenis", "Alle eerdere versies van de beschrijving verwijderen; de huidige blijft (gratis)", [MID, N, OID], None, 200, False),
+    ("post", OBJECT + "/beschrijving/geschiedenis", "De laatst gewiste eerdere versies terugzetten (gratis)", [MID, N, OID], '{"terugzetten": true}', 200, False),
     ("delete", OBJECT + "/beschrijving/geschiedenis/{versie}", "Eén eerdere versie verwijderen (gratis)", [MID, N, OID, VERSIE], None, 200, False),
     ("put", OBJECT + "/beschrijving", "Een eerdere versie (AI of met de hand) weer de huidige beschrijving maken (gratis)", [MID, N, OID], '{"versie": "…"}', 200, False),
     ("get", OBJECT + "/beschrijving/prompt", "De prompt die Wat staat hierop? voor dit object zou sturen, met deze instellingen (gratis)", [MID, N, OID, _q("beschrijvingsniveau", "kort, normaal, caption of uitgebreid"), _q("marge", "Ruimte rond het kader, 0-1"), _q("aanwijzing", "Aanwijzing voor de AI"), _q("alleen_groep", "true of false")], None, 200, False),

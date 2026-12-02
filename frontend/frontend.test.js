@@ -1516,3 +1516,24 @@ describe("promptLine (which prompt goes, with your description)", () => {
     expect(promptLine(t, { eigen: true, eigen_prompt: { bewaard_op: "x", label: "v2" } }, time)).toBe('describe.prompt_own_label_on{"label":"v2","time":"@x"}');
   });
 });
+
+import { magnifierAddress, magnifierSubtabFrom, magnifierTabFrom, magnifierTabUrl, readStart as readStartAgain } from "./state.js";
+describe("the cut-out window in the address (every tab its own URL)", () => {
+  it("writes readable words for the open tab, and nothing when closed", () => {
+    expect(magnifierAddress(true, "obj-1", "beschrijving", "beeldtaf")).toEqual({ object: "obj-1", vergroten: "wat-staat-hierop", subtab: "beeldt-af" });
+    expect(magnifierAddress(true, "obj-1", "uitsnede", "beeldtaf")).toEqual({ object: "obj-1", vergroten: "uitsnede", subtab: "" });
+    expect(magnifierAddress(true, "obj-1", "commons", "tekst")).toEqual({ object: "obj-1", vergroten: "commons-concept", subtab: "" });
+    expect(magnifierAddress(false, "obj-1", "commons", "tekst")).toEqual({ object: "", vergroten: "", subtab: "" });
+  });
+  it("reads them back, with older links (vergroten=1) as the cut-out", () => {
+    expect(magnifierTabFrom("wat-staat-hierop")).toBe("beschrijving");
+    expect(magnifierTabFrom("aangevuld")).toBe("aangevuld");
+    expect(magnifierTabFrom("1")).toBe("");
+    expect(magnifierSubtabFrom("beeldt-af")).toBe("beeldtaf");
+    expect(readStartAgain("?mid=M1&object=o&vergroten=wat-staat-hierop&subtab=beeldt-af").subtab).toBe("beeldt-af");
+  });
+  it("makes a link to a tab from the current address", () => {
+    const location = { pathname: "/", search: "?mid=M1&pagina=2&vergroten=uitsnede&object=o" };
+    expect(magnifierTabUrl("o", "beschrijving", "tekst", location)).toBe("/?mid=M1&pagina=2&vergroten=wat-staat-hierop&object=o&subtab=beschrijving");
+  });
+});

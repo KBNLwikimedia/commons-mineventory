@@ -87,13 +87,15 @@
           <template v-if="!inTrash">
           <dt>{{ t("magnifier.caption") }}</dt>
           <dd class="cc-bijschrift">
+            <!-- The field, its bin and Save on one row; the message and the explanation under it. -->
+            <div class="cc-bijschrift-rij">
             <span class="cc-invoer-met-knop" :class="{ 'met-tekstknop': removedCaption && !caption }">
               <cdx-text-input
                 v-model="caption"
                 :maxlength="LIMITS.caption"
                 :aria-label="t('magnifier.caption')"
                 :placeholder="removedCaption ? t('magnifier.caption_removed', { text: removedCaption }) : t('magnifier.caption_placeholder')"
-                :title="t('magnifier.caption_placeholder')"
+                :title="plainText(t('magnifier.caption_help', { describe_tab: t('describe.title') }))"
               /><char-count :text="caption" :max="LIMITS.caption" />
               <cdx-button
                 v-if="removedCaption && !caption"
@@ -119,7 +121,15 @@
               </cdx-button>
             </span>
             <cdx-button action="progressive" size="small" :disabled="caption === (object.bijschrift?.tekst || '')" @click="saveCaption(true)">{{ t("actions.save_short") }}</cdx-button>
+            </div>
             <undo-message :note="captionNote" />
+            <!-- What the caption is for, in plain words for someone new to the app (wish Olaf 2-12-2026). -->
+            <p class="cc-uitleg cc-bijschrift-uitleg">
+              <template v-for="(part, i) in textParts(t('magnifier.caption_help'), { describe_tab: { href: describeTabUrl, label: t('describe.title') } })" :key="i">
+                <a v-if="part.link" :href="part.link.href" @click.prevent="showDescribeTab"><em>{{ part.link.label }}</em></a>
+                <em-text v-else :text="part.text" />
+              </template>
+            </p>
           </dd>
           </template>
         </dl>
@@ -478,15 +488,40 @@
 
                 </section>
 
-                <!-- Block 3 of 3: background, folded: earlier descriptions, model and cost. -->
+                <!-- Block 3 of 3: background, folded: the current description's model and cost, then the earlier descriptions. -->
                 <section v-if="history.length || plan || description" class="cc-achtergrond">
                 <h4 class="cc-kaart-titel">{{ t("describe.block_background") }}</h4>
-                <!-- 3b. Earlier descriptions of this object, to choose from again (free). -->
+                <!-- 3b. The current description first (wish Olaf 2-12-2026): which model, why, what its AI answer
+                     cost, and how far to trust it; the earlier ones come after it. -->
+                <cdx-accordion v-if="plan || description" class="cc-beschrijving-blok">
+                  <template #title>{{ t(description ? "describe.model_block_current" : "describe.model_block") }}</template>
+                  <template #description>{{ (description || plan).model }}</template>
+                  <p class="cc-klein">
+                    <template v-for="(part, i) in textParts(modelReason, reasonLinks)" :key="i">
+                      <a v-if="part.link" :href="part.link.href" target="_blank" rel="noopener">{{ part.link.label }}</a>
+                      <template v-else>{{ part.text }}</template>
+                    </template>
+                    <template v-if="description?.alleen_naar"><br />{{ t("describe.group_used", { members: description.alleen_naar }) }}</template>
+                    <template v-if="description?.aanwijzing"><br />{{ t("describe.hint_used", { hint: description.aanwijzing }) }}</template>
+                    <!-- When it was made and what it cost, with links to the usage log and to what a token
+                         is (wish Olaf 2-12-2026). -->
+                    <template v-for="(line, k) in costLines" :key="k">
+                      <br />
+                      <template v-for="(part, i) in textParts(line, costLinks)" :key="i">
+                        <a v-if="part.link" :href="part.link.href" :target="part.link.sameTab ? undefined : '_blank'" :rel="part.link.sameTab ? undefined : 'noopener'">{{ part.link.label }}</a>
+                        <template v-else>{{ part.text }}</template>
+                      </template>
+                    </template>
+                  </p>
+                  <p class="cc-klein cc-waarschuwing">{{ t("describe.caution") }}</p>
+                </cdx-accordion>
+
+                <!-- 3c. Earlier descriptions of this object, to choose from again (free). -->
                 <cdx-accordion v-if="history.length" v-model="openHistory" class="cc-beschrijving-blok">
                   <template #title>{{ t("describe.history", { n: history.length }) }}</template>
                   <template #description>{{ t("describe.history_short") }}</template>
                   <!-- One version at a time: Previous / Next, "2 of 5" and dots (VersionCarousel.vue). -->
-                  <version-carousel :items="history" item-key="versie" :label="t('describe.history_short')" :disabled="busy" @use="restoreDescription" @delete="deleteVersion">
+                  <version-carousel :items="history" item-key="versie" :label="t('describe.history_short')" :disabled="busy" :delete-all-from="5" @use="restoreDescription" @delete="deleteVersion" @delete-all="deleteAllVersions">
                     <template #default="{ item: entry }">
                       <version-entry v-model:open="expanded[entry.versie]" :title="fullText(entry)" :meta="historyMeta(entry)">
                         <!-- Labelled fields, like the earlier versions of the page description (wish Olaf). -->
@@ -510,31 +545,8 @@
                     </template>
                   </version-carousel>
                 </cdx-accordion>
-
-
-                <!-- 3c. Secondary: which model, why, what this answer cost, and how far to trust it. -->
-                <cdx-accordion v-if="plan || description" class="cc-beschrijving-blok">
-                  <template #title>{{ t("describe.model_block") }}</template>
-                  <template #description>{{ (description || plan).model }}</template>
-                  <p class="cc-klein">
-                    <template v-for="(part, i) in textParts(modelReason, reasonLinks)" :key="i">
-                      <a v-if="part.link" :href="part.link.href" target="_blank" rel="noopener">{{ part.link.label }}</a>
-                      <template v-else>{{ part.text }}</template>
-                    </template>
-                    <template v-if="description?.alleen_naar"><br />{{ t("describe.group_used", { members: description.alleen_naar }) }}</template>
-                    <template v-if="description?.aanwijzing"><br />{{ t("describe.hint_used", { hint: description.aanwijzing }) }}</template>
-                    <!-- When it was made and what it cost, with links to the usage log and to what a token
-                         is (wish Olaf 2-12-2026). -->
-                    <template v-for="(line, k) in costLines" :key="k">
-                      <br />
-                      <template v-for="(part, i) in textParts(line, costLinks)" :key="i">
-                        <a v-if="part.link" :href="part.link.href" :target="part.link.sameTab ? undefined : '_blank'" :rel="part.link.sameTab ? undefined : 'noopener'">{{ part.link.label }}</a>
-                        <template v-else>{{ part.text }}</template>
-                      </template>
-                    </template>
-                  </p>
-                  <p class="cc-klein cc-waarschuwing">{{ t("describe.caution") }}</p>
-                </cdx-accordion>
+                <!-- What deleting earlier versions did, with Undo: under them, also when none are left (wish Olaf 2-12-2026). -->
+                <undo-message :note="historyNote" />
                 </section>
           </cdx-tab>
           <cdx-tab name="beeldtaf" :label="t('describe.suggestions_tab')">
@@ -659,7 +671,7 @@ import UndoMessage from "./UndoMessage.vue";
 import { descriptionVersion, promptBack, promptDeleteQuestion, promptLine, useUndoMessage, versionBack } from "../undo.js";
 import PromptLabelField from "./PromptLabelField.vue";
 import { movableDialog } from "../movable.js";
-import { fileName, objectName, savedLabel } from "../state.js";
+import { fileName, magnifierTabUrl, objectName, savedLabel } from "../state.js";
 import QidLink from "./QidLink.vue";
 import { bestHit, itemImage, itemInfo, pickLanguage, searchItems, wikidataSearcher } from "../wikidata.js";
 import DetailSlider from "./DetailSlider.vue";
@@ -684,14 +696,16 @@ const props = defineProps({
   position: { type: Object, default: () => ({ index: 1, total: 1 }) },
   // The name as the list shows it ("boom 2"), for the title only.
   listName: { type: String, default: "" },
-  // The tab to open on: "aangevuld" (the AI-augmented version, from the Objects page) or "".
+  // The tab to open on (its name here: aangevuld, beschrijving, commons; from the address or the
+  // eye on the Objects page), and for "Wat staat hierop?" the sub-tab (tekst, beeldtaf); "" for the first.
   startTab: { type: String, default: "" },
+  startSubtab: { type: String, default: "" },
   // The object is in the trash (opened from the trash on the Objects page): no trash button.
   inTrash: { type: Boolean, default: false },
   // A new shape is being asked (paid): its button waits, so a second click asks nothing.
   refineBusy: { type: Boolean, default: false },
 });
-const emit = defineEmits(["update:open", "changed", "trashed", "refine", "step", "dismiss-notice"]);
+const emit = defineEmits(["update:open", "changed", "trashed", "refine", "step", "dismiss-notice", "tabs"]);
 
 // ← and → go to the previous and next object, except while typing or on a slider.
 function onStepKey(event) {
@@ -706,13 +720,29 @@ onMounted(() => window.addEventListener("keydown", onStepKey));
 const t = useT();
 const language = inject("language", "nl");
 const config = inject("config");
-const startingTab = () => (props.startTab === "aangevuld" && props.object.aangevuld ? "aangevuld" : "uitsnede");
+// The tab asked for, when this object has it (a trashed object only has the cut-out).
+function startingTab() {
+  const asked = props.startTab;
+  if (asked === "aangevuld" && props.object.aangevuld) return "aangevuld";
+  if ((asked === "beschrijving" || asked === "commons") && !props.inTrash) return asked;
+  return "uitsnede";
+}
 const tab = ref(startingTab());
 // The sub-tab of "Wat staat hierop?": the description first, also for every next object.
-const describeTab = ref("tekst");
-watch(() => [props.startTab, props.open], () => {
+const describeTab = ref(props.startSubtab === "beeldtaf" ? "beeldtaf" : "tekst");
+watch(() => [props.startTab, props.startSubtab, props.open], () => {
   if (props.open && props.startTab) tab.value = startingTab();
+  if (props.open && props.startSubtab) describeTab.value = props.startSubtab === "beeldtaf" ? "beeldtaf" : "tekst";
 });
+// The page keeps the open tab in its address (wish Olaf 2-12-2026: every tab its own URL).
+watch([tab, describeTab], ([now, sub]) => emit("tabs", { tab: now, subtab: sub }), { immediate: true });
+// The link "Wat staat hierop?" in the explanation under the caption: a real link to that tab (its
+// address), which inside the window just switches to it.
+const describeTabUrl = computed(() => magnifierTabUrl(props.object.id, "beschrijving"));
+function showDescribeTab() {
+  tab.value = "beschrijving";
+  describeTab.value = "tekst";
+}
 const caption = ref(props.object.bijschrift?.tekst || "");
 const savedInfo = computed(() => savedLabel(props.object, t, language));
 const plan = ref(null);
@@ -848,9 +878,10 @@ const editor = ref(null);
 // The messages after a change, with Undo (undo.js): per place in the magnifier, one at a time.
 const captionNote = useUndoMessage(t);
 const describeNote = useUndoMessage(t);
+const historyNote = useUndoMessage(t); // deleting earlier versions, shown under them
 const completionNote = useUndoMessage(t);
 const promptNote = useUndoMessage(t);
-const clearNotes = () => [captionNote, describeNote, completionNote, promptNote].forEach((note) => note.clear());
+const clearNotes = () => [captionNote, describeNote, historyNote, completionNote, promptNote].forEach((note) => note.clear());
 
 // Move by the title bar, resize at the edges; double-click the title bar to
 // centre it again. Codex renders the dialog elsewhere in the page (teleport).
@@ -1223,7 +1254,25 @@ async function deleteVersion(entry) {
   error.value = "";
   try {
     history.value = (await del(`${base.value}/beschrijving/geschiedenis/${encodeURIComponent(entry.versie)}`)).geschiedenis;
-    describeNote.show("success", t("feedback.version_deleted"));
+    historyNote.show("success", t("feedback.version_deleted"));
+  } catch (e) {
+    error.value = errorText(t, e);
+  }
+}
+
+// Delete all earlier versions at once (more than five; wish Olaf 2-12-2026), after a question;
+// the message keeps Undo, which brings them all back.
+async function deleteAllVersions() {
+  const n = history.value.length;
+  const ok = await askConfirm(t("describe.history_delete_all_confirm", { n }), { title: t("version.delete_all", { n }), go: t("version.delete_all", { n }), destructive: true });
+  if (!ok) return;
+  error.value = "";
+  const path = `${base.value}/beschrijving/geschiedenis`;
+  try {
+    history.value = (await del(path)).geschiedenis;
+    historyNote.show("success", t("feedback.versions_deleted", { n }), async () => {
+      history.value = (await post(path, { terugzetten: true })).geschiedenis;
+    });
   } catch (e) {
     error.value = errorText(t, e);
   }
