@@ -18,7 +18,7 @@ from flask import Blueprint, Response, current_app, g, jsonify, request, session
 from PIL import Image, UnidentifiedImageError
 from werkzeug.exceptions import HTTPException
 
-from . import __version__, changelog as changelog_parser, concept, export, i18n, lokaal, origineel, weergave
+from . import __version__, changelog as changelog_parser, concept, export, i18n, invoer, lokaal, origineel, weergave
 from .cache import FetchError
 from .commons import CommonsError, public as public_file
 from .config import ROOT_DIR
@@ -127,8 +127,25 @@ def _page_file(mid, n):
 
 
 def _body():
-    body = request.get_json(silent=True)
-    return body if isinstance(body, dict) else {}
+    """The JSON body, with every text in it cleaned (invoer.py, backlog 18d): no control,
+    invisible or emoji characters; 400 `input_too_long` when a text is over its limit."""
+    if "cc_body" not in g:
+        body = request.get_json(silent=True)
+        g.cc_body = _clean(body) if isinstance(body, dict) else {}
+    return g.cc_body
+
+
+def _clean(value, key=None):
+    try:
+        return invoer.clean_value(value, key)
+    except invoer.TooLong as exc:
+        raise DetectionError(str(exc), status=400, code="input_too_long") from exc
+
+
+def _text_arg(name):
+    """A text from the query string, cleaned as a body text of the same name."""
+    value = request.args.get(name)
+    return _clean(value, name) if value is not None else None
 
 
 @api.before_request
@@ -414,7 +431,7 @@ def estimate_detection(mid, n):
     """What a detection would cost (paid calls, cached terms). Never calls the detector."""
     file = _page_file(mid, n)
     result = _service().detect(
-        file, n, prompt=request.args.get("prompt", ""), modus=request.args.get("modus", "prompt"),
+        file, n, prompt=_text_arg("prompt") or "", modus=request.args.get("modus", "prompt"),
         minscore=_minscore(request.args.get("minscore")), dry_run=True, user=_user(),
         fresh=request.args.get("vers") == "1",
     )
@@ -846,7 +863,7 @@ def put_description(mid, n, object_id):
 
 def _prompt_answer(mid, n, object_id):
     return _descriptions().prompt_preview(
-        _page_file(mid, n), n, object_id, hint=request.args.get("aanwijzing"), margin=request.args.get("marge"),
+        _page_file(mid, n), n, object_id, hint=_text_arg("aanwijzing"), margin=request.args.get("marge"),
         group_focus=request.args.get("alleen_groep", "true") != "false",
         description_level=request.args.get("beschrijvingsniveau") or None,
         detail=request.args.get("detailniveau") or None,
@@ -951,7 +968,7 @@ def search_wikidata():
     language = request.args.get("taal", "en")
     if language not in ("nl", "en"):
         language = "en"
-    return jsonify({"resultaten": _client().search_items(request.args.get("q", ""), language)})
+    return jsonify({"resultaten": _client().search_items(_text_arg("q") or "", language)})
 
 
 @api.get("/wikidata/items")

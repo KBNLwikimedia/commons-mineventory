@@ -35,7 +35,8 @@ const emit = defineEmits(["save-text"]);
 const t = useT();
 const open = ref(false);
 // Texts the AI read (e.g. a caption printed under the picture); empty fields that can be filled in.
-const readCount = computed(() => props.texts.filter((item) => item.text && String(item.text).trim()).length);
+// Only the texts the AI read (with a key, editable) count; a description beside them does not.
+const readCount = computed(() => props.texts.filter((item) => item.key && item.text && String(item.text).trim()).length);
 const linkText = computed(() =>
   !props.texts.length ? t("lightbox.open_view") : readCount.value ? t("lightbox.open_texts", { n: readCount.value }) : t("lightbox.open_no_text")
 );

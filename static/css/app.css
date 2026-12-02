@@ -330,6 +330,13 @@ h2, h3, h4 { margin: 0.5rem 0; }
 /* The sub-tabs inside "Wat staat hierop?" (Beschrijving, Beeldt af): not sticky, a little smaller. */
 .cc-vergroter .cc-subtabs .cdx-tabs__header { position: static; }
 .cc-vergroter .cc-subtabs { margin-top: 0.25rem; }
+/* The sub-tabs of "Wat staat hierop?" read as part of it: smaller, lighter and indented, so the
+   four main tabs stay the main level (wish Olaf 1-12-2026). Specific enough to beat Codex. */
+.cc-vergroter .cc-subtabs .cdx-tabs__header { padding-left: 1rem; }
+.cc-vergroter .cc-subtabs.cdx-tabs .cdx-tabs__list__item { font-size: 0.8125rem; font-weight: normal; }
+.cc-vergroter .cc-subtabs.cdx-tabs .cdx-tabs__list__item a,
+.cc-vergroter .cc-subtabs.cdx-tabs .cdx-tabs__list__item span { font-size: 0.8125rem; }
+.cc-vergroter .cc-subtabs.cdx-tabs .cdx-tabs__list__item[aria-selected="true"] { font-weight: bold; }
 .cc-weergave { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
 .cc-vergroter-beeld { text-align: center; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; margin: 0.5rem 0; }
 .cc-vergroter-beeld img { max-width: 100%; max-height: 50vh; }
@@ -1246,12 +1253,22 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 .cc-sdc-vink-uitleg-link { display: block; margin-top: 0.15rem; font-size: inherit; }
 /* A cut-out: the length slider above the answer, the description in a box of fixed height (wish Olaf 17-11-2026). */
 .cc-antwoord .cc-object-lengte { margin-bottom: 0.5rem; }
-.cc-gegevens .cc-lengte-tekst { display: inline-block; width: calc(100% - 2rem); height: 9.6em; line-height: 1.6; overflow-y: auto; padding-right: 0.25rem; overscroll-behavior: contain; vertical-align: top; }
+/* The whole text, without a scroll bar: the box grows with the length (wish Olaf 1-12-2026; was a fixed height). */
+.cc-gegevens .cc-lengte-tekst { display: inline-block; width: calc(100% - 2rem); line-height: 1.6; padding-right: 0.25rem; vertical-align: top; }
 /* A cut-out: the slider and its value always take the same room, so the answer under it never moves. */
 .cc-object-lengte .cc-schuif-waarde { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-gegevens .cc-lengte-tekst .cc-lengte-ontbreekt { display: block; margin-bottom: 0.3rem; }
+/* The warning that a length is missing reads as a warning: italic (wish Olaf 1-12-2026). */
+.cc-uitleg.cc-lengte-ontbreekt { font-style: italic; color: var(--color-base, #202122); background: var(--background-color-warning-subtle, #fef6e7); border: 1px solid var(--border-color-warning, #ab7f2a); border-radius: 2px; padding: 0.3rem 0.5rem; }
 /* A cut-out, tab "Beeldt af (P180)": the proposals as the table of the whole image, without the location column (wish Olaf 17-11-2026). */
-.cc-blok .cc-sdc-rij.cc-sdc-rij-nieuw { display: grid; grid-template-columns: 1rem 3.5rem minmax(8rem, 1fr) 5.5rem minmax(6rem, 1fr) 1.75rem; gap: 0.5rem; align-items: center; }
+/* Columns of fixed size, never sized by their content, so the Q-ids and bins of all rows line up
+   (wish Olaf 1-12-2026); a 1fr column took the width of its own text in each row. */
+.cc-blok .cc-sdc-rij.cc-sdc-rij-nieuw { display: grid; grid-template-columns: 1rem 3.5rem minmax(0, 16rem) 5.5rem minmax(0, 22rem) 1.75rem; gap: 0.5rem; align-items: center; }
+.cc-blok .cc-sdc-rij-nieuw > * { min-width: 0; }
+/* The row is a block, not flex: the search for another item opens under the item, in its column
+   (after tick box and image), not as a column of its own on the right (wish Olaf 1-12-2026). */
+.cc-blok .cc-origineel-rij { display: block; }
+.cc-blok .cc-origineel-rij > .cc-origineel-zoek { margin: 0.4rem 0 0.2rem 5.5rem; max-width: 32rem; }
 .cc-blok .cc-sdc-rij-nieuw > .cc-origineel-item { min-width: 0; }
 .cc-treffers .cc-item-beeld-klein { vertical-align: middle; margin-right: 0.25rem; }
 /* Bulk actions always in view under the list, no fold-out (wish Olaf 17-11-2026). */
@@ -1269,3 +1286,23 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 .cc-objecten li.cc-object-melding { display: block; padding: 0.15rem 0; border: 0; background: none; }
 .cc-objecten li.cc-object-melding .cdx-message { margin: 0; }
 .cc-objecten li.cc-object-melding:hover { background: none; }
+
+/* A cut-out, tab "Beschrijving", in three blocks (wish Olaf 1-12-2026): the description as one card
+   (head with title and slider, the fields, a grey foot with actions and message), the next question
+   in a lighter box, and the background folded under a line. */
+.cc-kaart-titel { margin: 0; font-size: 0.9375rem; font-weight: bold; }
+.cc-beschrijving-kaart { border: 1px solid var(--border-color-base, #a2a9b1); border-radius: 2px; background: var(--background-color-base, #fff); }
+.cc-beschrijving-kaart .cc-kaart-kop { display: flex; align-items: center; gap: 0.75rem 1.5rem; flex-wrap: wrap; padding: 0.4rem 0.75rem; border-bottom: 1px solid var(--border-color-subtle, #c8ccd1); }
+.cc-beschrijving-kaart .cc-kaart-kop .cc-object-lengte { margin: 0 0 0 auto; flex: 0 1 auto; min-width: 0; }
+.cc-beschrijving-kaart .cc-gegevens { margin: 0; padding: 0.5rem 0.75rem; }
+.cc-beschrijving-kaart .cc-kaart-voet { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.4rem 0.75rem; border-top: 1px solid var(--border-color-subtle, #c8ccd1); background: var(--background-color-interactive-subtle, #f8f9fa); }
+.cc-beschrijving-kaart .cc-kaart-voet .cc-tekst-acties { margin: 0; }
+.cc-beschrijving-kaart .cc-kaart-voet .cdx-message { margin: 0; }
+.cc-vraag-kaart { margin-top: 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 2px; }
+.cc-vraag-kaart .cc-vraag-knop { margin: 0.5rem 0 0.25rem; }
+.cc-achtergrond { margin-top: 1rem; padding-top: 0.5rem; border-top: 1px solid var(--border-color-subtle, #c8ccd1); }
+/* The character counter next to a field near its maximum (CharCount.vue, backlog 18d). */
+.cc-teller { display: block; margin-top: 0.15rem; text-align: right; }
+.cc-teller.cc-teller-vol { color: var(--color-warning, #886425); }
+/* A cut-out: the ask button first, its AI steering under it (wish Olaf 1-12-2026). */
+.cc-vraag-kaart .cc-vraag-knop { margin: 0.5rem 0; }

@@ -84,7 +84,7 @@
               </span>
             </template>
             <form class="cc-categorie-erbij" @submit.prevent="addCategory">
-              <cdx-text-input clearable v-model="newCategory" :placeholder="t('concept.category_add')" :aria-label="t('concept.category_add')" />
+              <cdx-text-input clearable v-model="newCategory" :maxlength="LIMITS.short" :placeholder="t('concept.category_add')" :aria-label="t('concept.category_add')" />
               <cdx-button action="progressive" type="submit" :disabled="!newCategory.trim()" :aria-label="t('concept.category_add')" :title="t('concept.category_add')">+</cdx-button>
             </form>
             <span v-if="draft.categorieen.some((c) => !c.gekozen)" class="cc-klein cc-categorie-uit">
@@ -175,8 +175,8 @@
               <button type="button" class="cc-link" @click="undoFill(field, lang, editDraft)">↶ {{ t("magnifier.undo") }}</button>
             </template>
             <div class="cc-veld-met-menu">
-              <cdx-text-input v-if="field === 'caption'" v-model="editDraft[field][lang]" />
-              <cdx-text-area v-else v-model="editDraft[field][lang]" :autosize="true" />
+              <template v-if="field === 'caption'"><cdx-text-input v-model="editDraft[field][lang]" :maxlength="LIMITS.caption" /><char-count :text="editDraft[field][lang]" :max="LIMITS.caption" /></template>
+              <cdx-text-area v-else v-model="editDraft[field][lang]" :maxlength="LIMITS.long" :autosize="true" />
               <cdx-menu-button
                 v-if="fillOptions(field, lang, editDraft).length"
                 :selected="null"
@@ -211,6 +211,8 @@
 </template>
 
 <script setup>
+import { LIMITS } from "../limits.js";
+import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
 import {
   CdxButton, CdxCheckbox, CdxDialog, CdxField, CdxIcon, CdxLookup, CdxMenuButton, CdxMessage, CdxTab, CdxTabs, CdxToggleButtonGroup, CdxTextArea, CdxTextInput,

@@ -45,10 +45,9 @@
             v-if="editingId === obj.id"
             ref="nameInput"
             v-model="draft"
-            class="cc-object-naam-veld"
+            class="cc-object-naam-veld" :maxlength="LIMITS.short"
             :aria-label="t('objects.rename')"
             :placeholder="autoName(obj)"
-            maxlength="120"
             @click.stop.prevent
             @keydown.enter.prevent="saveName(obj)"
             @keydown.esc.prevent="editingId = null"
@@ -116,6 +115,7 @@
 </template>
 
 <script setup>
+import { LIMITS } from "../limits.js";
 import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { CdxButton, CdxCheckbox, CdxIcon } from "@wikimedia/codex";
 import { cdxIconEdit, cdxIconEye, cdxIconTrash } from "@wikimedia/codex-icons";

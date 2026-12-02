@@ -90,10 +90,11 @@
             <span class="cc-invoer-met-knop" :class="{ 'met-tekstknop': removedCaption && !caption }">
               <cdx-text-input
                 v-model="caption"
+                :maxlength="LIMITS.caption"
                 :aria-label="t('magnifier.caption')"
                 :placeholder="removedCaption ? t('magnifier.caption_removed', { text: removedCaption }) : t('magnifier.caption_placeholder')"
                 :title="t('magnifier.caption_placeholder')"
-              />
+              /><char-count :text="caption" :max="LIMITS.caption" />
               <cdx-button
                 v-if="removedCaption && !caption"
                 class="cc-invoer-knop cc-invoer-knop-tekst"
@@ -194,7 +195,7 @@
                 </cdx-button>
               </template>
               <template v-else>
-                <cdx-text-area v-model="promptDraft" :rows="5" :aria-label="t('completion.prompt_edit')" />
+                <cdx-text-area v-model="promptDraft" :maxlength="LIMITS.long" :rows="5" :aria-label="t('completion.prompt_edit')" />
                 <p class="cc-klein">
                   {{ t("completion.prompt_edit_help") }}
                   <button type="button" class="cc-link" @click="resetPrompt">{{ t("completion.prompt_default") }}</button>
@@ -262,11 +263,16 @@
                 </section>
 
                 <!-- 1b. The answer. -->
-                <section v-else class="cc-antwoord">
+                <!-- Block 1 of 3 (wish Olaf 1-12-2026): the answer as one card. Head: title and length
+                     slider; body: the fields; foot: what you can do with it and what that did. -->
+                <section v-else class="cc-antwoord cc-beschrijving-kaart">
                   <!-- All four lengths come at once, as for the whole image: the slider shows another one,
                        live and free, with the Commons-caption switch (wish Olaf 17-11-2026). -->
-                  <div class="cc-termen-bron cc-object-lengte">
-                    <description-length v-model="descLevel" :disabled="busy || Boolean(editingGroup)" prefix="objdetail" />
+                  <div class="cc-kaart-kop">
+                    <h4 class="cc-kaart-titel">{{ t("describe.subtab_description") }}</h4>
+                    <div class="cc-termen-bron cc-object-lengte">
+                      <description-length v-model="descLevel" :disabled="busy || Boolean(editingGroup) || oneLength" prefix="objdetail" />
+                    </div>
                   </div>
                   <dl class="cc-gegevens">
                     <dt>{{ t("describe.kind") }} <ai-badge kind="soort" :model="description.model" /></dt>
@@ -283,8 +289,8 @@
                             <!-- A label only for the NL/EN pairs; a single field has its label on the left. -->
                             <cdx-field :hide-label="group.fields.length === 1">
                               <template #label>{{ t(`describe.field_${field}`) }}</template>
-                              <cdx-text-area v-if="group.long" v-model="fieldDraft[field]" :autosize="true" @keydown.esc.stop.prevent="cancelEditing" />
-                              <cdx-text-input v-else v-model="fieldDraft[field]" @keydown.esc.stop.prevent="cancelEditing" @keydown.enter="saveEditing" />
+                              <cdx-text-area v-if="group.long" v-model="fieldDraft[field]" :maxlength="LIMITS.long" :autosize="true" @keydown.esc.stop.prevent="cancelEditing" />
+                              <cdx-text-input v-else v-model="fieldDraft[field]" :maxlength="LIMITS.long" @keydown.esc.stop.prevent="cancelEditing" @keydown.enter="saveEditing" />
                             </cdx-field>
                           </template>
                           <div class="cc-knoppen">
@@ -293,9 +299,8 @@
                           </div>
                         </dd>
                         <dd v-else :class="{ 'cc-gelezen-tekst': group.read }">
-                          <!-- The description in a box of fixed height that scrolls: the slider changes the
-                               length of the text, not the height of the window (as for the whole image). -->
-                          <div v-if="group.key === 'beschrijving'" class="cc-lengte-tekst" tabindex="0"><!-- A length that is not
+                          <!-- The description, all of it: no scroll bar, the box grows with the length (wish Olaf 1-12-2026). -->
+                          <div v-if="group.key === 'beschrijving'" class="cc-lengte-tekst"><!-- A length that is not
                                there: said inside the box, so nothing moves (wish Olaf 17-11-2026). --><span v-if="lengthMissing" class="cc-uitleg cc-lengte-ontbreekt">{{ lengthMissingText }}<br /></span>{{ description[group.fields[0]] }}<br /><i>{{ description[group.fields[1]] }}</i></div>
                           <template v-else-if="group.fields.length === 2">{{ description[group.fields[0]] }}<br /><i>{{ description[group.fields[1]] }}</i></template>
                           <template v-else>{{ description[group.fields[0]] }}</template>
@@ -319,26 +324,43 @@
                     </template>
                   </dl>
 
-                  <!-- What you can do with this answer: undo, go back to the AI text, or remove it. -->
-                  <div class="cc-knoppen cc-tekst-acties">
-                    <template v-if="description.bewerkt">
-                      <cdx-info-chip>{{ t("describe.edited") }}</cdx-info-chip>
-                      <button type="button" class="cc-link" @click="backToAi">{{ t("describe.back_to_ai") }}</button>
-                    </template>
-                    <cdx-button class="cc-rechts-uitlijnen" size="small" weight="quiet" action="destructive" :disabled="busy" @click="removeDescription">
-                      <cdx-icon :icon="cdxIconTrash" size="small" /> {{ t("describe.remove") }}
-                    </cdx-button>
+                  <!-- The foot: what you can do with this answer (go back to the AI text, remove it), and
+                     under it what the last change did, with Undo (wish Olaf 13-11-2026). -->
+                  <div class="cc-kaart-voet">
+                    <div class="cc-knoppen cc-tekst-acties">
+                      <template v-if="description.bewerkt">
+                        <cdx-info-chip>{{ t("describe.edited") }}</cdx-info-chip>
+                        <button type="button" class="cc-link" @click="backToAi">{{ t("describe.back_to_ai") }}</button>
+                      </template>
+                      <cdx-button class="cc-rechts-uitlijnen" size="small" weight="quiet" action="destructive" :disabled="busy" @click="removeDescription">
+                        <cdx-icon :icon="cdxIconTrash" size="small" /> {{ t("describe.remove") }}
+                      </cdx-button>
+                    </div>
+                    <undo-message :note="describeNote" />
                   </div>
                 </section>
-                <!-- What the last change of the description did (asked, edited, removed, an earlier
-                     version used), with Undo where it can be undone (wish Olaf 13-11-2026). -->
-                <undo-message :note="describeNote" />
+                <!-- With no description (e.g. just removed): the message, with Undo, under the intro. -->
+                <undo-message v-if="!description" :note="describeNote" />
                 </div>
                 <!-- The image moves to the AI modifiers while they are open, beside the slider (see glidePreview). -->
                 <cutout-preview v-if="!previewInModifiers" class="cc-ai-voorbeeld" :src="modelInputUrl" :caption="t('describe.model_sees')" :large="largeInputUrl" :lightbox-title="name" :texts="readTexts" @save-text="saveTexts({ [$event.key]: $event.value })" />
                 </div>
 
 
+                <!-- Block 2 of 3: the next question to the AI, with its steering and the button. -->
+                <section class="cc-vraag-kaart">
+                <h4 class="cc-kaart-titel">{{ t(description ? "describe.block_again" : "describe.block_first") }}</h4>
+                <!-- Ask the AI first, with its steering folded under the button (wish Olaf 1-12-2026); the first time it is the main action. -->
+                <div class="cc-vraag-knop">
+                  <cdx-button action="progressive" :weight="description ? 'normal' : 'primary'" :disabled="busy" @click="describe(Boolean(description))">
+                    {{ description ? t("describe.again") : t("describe.ask") }} <span class="cc-kosten">{{ costLabel }}</span>
+                  </cdx-button>
+                  <span v-if="modifiersSummary" class="cc-klein">{{ t("describe.with_modifiers", { what: modifiersSummary }) }}</span>
+                </div>
+                <div v-if="busy" class="cc-bezig" role="status">
+                  <cdx-progress-bar :inline="true" :aria-label="t('describe.busy', { seconds })" />
+                  <p class="cc-klein">{{ t("describe.busy", { seconds }) }}</p>
+                </div>
                 <!-- 2. AI steering of the next question: hint, length, the space around the cut-out, and at
                      the bottom (folded) the prompt itself (wish Olaf 13-11-2026). -->
                 <cdx-accordion v-model="openModifiers" class="cc-beschrijving-blok cc-ai-bijsturing" @cc-closing="previewInModifiers = false">
@@ -353,7 +375,7 @@
                       <cdx-field class="cc-aanwijzing">
                         <template #label>{{ t("describe.hint") }}</template>
                         <template #help-text>{{ t("describe.hint_help") }}</template>
-                        <cdx-text-input clearable v-model="hint" :placeholder="t('describe.hint_placeholder')" :maxlength="300" @keydown.enter="describe(Boolean(description))" />
+                        <cdx-text-input clearable v-model="hint" :placeholder="t('describe.hint_placeholder')" :maxlength="LIMITS.hint" @keydown.enter="describe(Boolean(description))" /><char-count :text="hint" :max="LIMITS.hint" />
                       </cdx-field>
                       <!-- How many search terms for 'depicts', and how hard the AI thinks: as for the whole
                            image (wish Olaf 17-11-2026). -->
@@ -391,7 +413,7 @@
                     <p class="cc-uitleg">{{ t("describe.prompt_help") }}</p>
                   </template>
                   <template v-else>
-                    <cdx-text-area v-model="ownDraft" :rows="12" class="cc-eigen-prompt-veld" :aria-label="t('describe.prompt_edit')" />
+                    <cdx-text-area v-model="ownDraft" :maxlength="LIMITS.long" :rows="12" class="cc-eigen-prompt-veld" :aria-label="t('describe.prompt_edit')" />
                     <p class="cc-klein">{{ t("describe.prompt_edit_help") }}</p>
                     <div class="cc-knoppen">
                       <cdx-button action="progressive" :disabled="!ownDraft.trim() || ownDraft === currentPromptText" @click="saveOwnPrompt">{{ t("describe.prompt_save") }}</cdx-button>
@@ -439,18 +461,11 @@
                   </cdx-accordion>
                 </cdx-accordion>
 
-                <!-- 3. Ask the AI, under the modifiers that steer it: the first time it is the main action. -->
-                <div class="cc-vraag-knop">
-                  <cdx-button action="progressive" :weight="description ? 'normal' : 'primary'" :disabled="busy" @click="describe(Boolean(description))">
-                    {{ description ? t("describe.again") : t("describe.ask") }} <span class="cc-kosten">{{ costLabel }}</span>
-                  </cdx-button>
-                  <span v-if="modifiersSummary" class="cc-klein">{{ t("describe.with_modifiers", { what: modifiersSummary }) }}</span>
-                </div>
-                <div v-if="busy" class="cc-bezig" role="status">
-                  <cdx-progress-bar :inline="true" :aria-label="t('describe.busy', { seconds })" />
-                  <p class="cc-klein">{{ t("describe.busy", { seconds }) }}</p>
-                </div>
+                </section>
 
+                <!-- Block 3 of 3: background, folded: earlier descriptions, model and cost. -->
+                <section v-if="history.length || plan || description" class="cc-achtergrond">
+                <h4 class="cc-kaart-titel">{{ t("describe.block_background") }}</h4>
                 <!-- 3b. Earlier descriptions of this object, to choose from again (free). -->
                 <cdx-accordion v-if="history.length" v-model="openHistory" class="cc-beschrijving-blok">
                   <template #title>{{ t("describe.history", { n: history.length }) }}</template>
@@ -500,6 +515,7 @@
                   </p>
                   <p class="cc-klein cc-waarschuwing">{{ t("describe.caution") }}</p>
                 </cdx-accordion>
+                </section>
           </cdx-tab>
           <cdx-tab name="beeldtaf" :label="t('describe.suggestions_tab')">
                 <!-- Search Wikidata, with the AI's words as buttons. -->
@@ -517,7 +533,7 @@
                   <form class="cc-zoek cc-wikidata-zoek" @submit.prevent="searchWikidata(ownTerm)">
                     <cdx-lookup clearable
                       v-model:selected="lookupChoice"
-                      v-model:input-value="ownTerm"
+                      v-model:input-value="ownTerm" :maxlength="LIMITS.short"
                       :menu-items="lookupItems"
                       :menu-config="{ visibleItemLimit: 8 }"
                       :start-icon="cdxIconSearch"
@@ -596,6 +612,8 @@
 </template>
 
 <script setup>
+import { LIMITS } from "../limits.js";
+import CharCount from "./CharCount.vue";
 import { isPlaceholderTerm } from "../class-colors.js";
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxIcon, CdxInfoChip, CdxLookup, CdxMessage, CdxProgressBar, CdxRadio, CdxTab, CdxTabs, CdxTextArea, CdxTextInput, CdxToggleButtonGroup, CdxToggleSwitch } from "@wikimedia/codex";
@@ -878,9 +896,21 @@ const modelInputUrl = computed(() => `${base.value}/beschrijving/invoer.jpg?marg
 // The same, large (up to 3000 px), for the lightbox: to read and check the text in the image.
 const largeInputUrl = computed(() => `${modelInputUrl.value}&max=3000`);
 // The texts the AI read, beside the large image in the lightbox, to compare.
+// Beside the large view (wish Olaf 1-12-2026): first the extensive description, to read along with
+// the image (read only; without the four lengths, the one there is), then the text the AI read.
+const longDescription = (lang) => {
+  const long = description.value?.beschrijvingen?.uitgebreid;
+  return long ? long[lang] || "" : description.value?.[lang === "en" ? "beschrijving_en" : "beschrijving"] || "";
+};
 const readTexts = computed(() =>
   description.value
     ? [
+        ...["nl", "en"].map((lang) => ({
+          label: t(`describe.long_${lang}`),
+          text: longDescription(lang),
+          ai: true,
+          model: description.value.model,
+        })),
         ...READ_TEXTS.map((key) => ({
           key,
           label: t(`describe.field_${key}`),
@@ -1009,11 +1039,14 @@ async function showLength(level) {
 }
 // The slider on a length this description does not have: made before the four lengths, or
 // the AI left this one empty. Asking anew brings all four.
-const lengthMissing = computed(() => Boolean(description.value) && descLevel.value !== description.value.beschrijvingsniveau && !description.value.beschrijvingen?.[descLevel.value]);
+// Made before the four lengths: the slider is disabled and stays on the one length there is (wish Olaf 1-12-2026).
+const oneLength = computed(() => Boolean(description.value) && !Object.keys(description.value.beschrijvingen || {}).length);
+watch(oneLength, (one) => one && (descLevel.value = description.value.beschrijvingsniveau || "normaal"), { immediate: true });
+const lengthMissing = computed(() => oneLength.value || (Boolean(description.value) && descLevel.value !== description.value.beschrijvingsniveau && !description.value.beschrijvingen?.[descLevel.value]));
 const lengthMissingText = computed(() =>
-  Object.keys(description.value?.beschrijvingen || {}).length
-    ? t("describe.length_empty", { level: t(`objdetail.${descLevel.value}`) })
-    : t("describe.length_not_made", { level: t(`objdetail.${description.value?.beschrijvingsniveau || "normaal"}`) }),
+  oneLength.value
+    ? t("describe.length_not_made", { level: t(`objdetail.${description.value?.beschrijvingsniveau || "normaal"}`) })
+    : t("describe.length_empty", { level: t(`objdetail.${descLevel.value}`) }),
 );
 // The text of an earlier version at the length on the slider (since 0.42.0 a version holds all four).
 function entryText(entry, lang) {

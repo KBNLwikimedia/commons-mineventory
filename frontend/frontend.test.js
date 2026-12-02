@@ -1455,3 +1455,15 @@ it("ignores clicks on a dialog's backdrop just after it opens", () => {
   backdrop.remove();
   vi.useRealTimers();
 });
+
+describe("CharCount (backlog 18d)", () => {
+  it("shows only near the maximum, and says so at the maximum", async () => {
+    const { default: CharCount } = await import("./components/CharCount.vue");
+    const global = { provide: { t: (key, p) => `${key}:${p.n ?? ""}/${p.max}` } };
+    expect(mount(CharCount, { props: { text: "a".repeat(10), max: 100 }, global }).text()).toBe("");
+    expect(mount(CharCount, { props: { text: "a".repeat(85), max: 100 }, global }).text()).toBe("input.count:85/100");
+    const full = mount(CharCount, { props: { text: "a".repeat(100), max: 100 }, global });
+    expect(full.text()).toBe("input.full:/100");
+    expect(full.find(".cc-teller-vol").exists()).toBe(true);
+  });
+});

@@ -173,6 +173,7 @@
             <span v-if="objects.length" class="cc-objecten-zoek-groep">
             <cdx-text-input
               v-model="objectQuery"
+              :maxlength="LIMITS.short"
               class="cc-objecten-zoek"
               input-type="search"
               :start-icon="cdxIconSearch"
@@ -345,6 +346,7 @@
 </template>
 
 <script setup>
+import { LIMITS } from "../limits.js";
 import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxIcon, CdxMessage, CdxTab, CdxTabs, CdxTextInput } from "@wikimedia/codex";
 import { cdxIconDownload, cdxIconPrevious, cdxIconSearch, cdxIconTrash, cdxIconUpload } from "@wikimedia/codex-icons";

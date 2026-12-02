@@ -80,7 +80,7 @@
     </div>
     <!-- An optional text field; the placeholder (grey) is what is used when it stays empty. -->
     <cdx-field v-if="state.input" class="cc-bevestig-veld" :optional="true" :optional-flag="t('confirm.optional')">
-      <cdx-text-input v-model="state.inputValue" :placeholder="state.input.placeholder" @keydown.enter.prevent="answerConfirm(true)" />
+      <cdx-text-input v-model="state.inputValue" :maxlength="LIMITS.short" :placeholder="state.input.placeholder" @keydown.enter.prevent="answerConfirm(true)" />
       <template #label>{{ state.input.label }}</template>
       <template v-if="state.input.help" #help-text>{{ state.input.help }}</template>
     </cdx-field>
@@ -90,6 +90,7 @@
 </template>
 
 <script setup>
+import { LIMITS } from "../limits.js";
 import { computed } from "vue";
 import { CdxCheckbox, CdxDialog, CdxField, CdxRadio, CdxTextInput } from "@wikimedia/codex";
 import { answerConfirm, confirmState as state, textParts } from "../confirm.js";

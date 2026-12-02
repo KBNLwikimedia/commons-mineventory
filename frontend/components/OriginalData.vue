@@ -158,7 +158,7 @@
           </div>
           <!-- Another item, for what the AI did not find: on top, as "Search to add items" on Commons. -->
           <div class="cc-origineel-zoek cc-sdc-zoek">
-            <cdx-text-input clearable id="cc-origineel-eigen" v-model="ownText" :start-icon="cdxIconSearch" :placeholder="t('original.add_item_placeholder')" :aria-label="t('original.add_item')" @update:model-value="searchOwn" />
+            <cdx-text-input clearable id="cc-origineel-eigen" v-model="ownText" :maxlength="LIMITS.short" :start-icon="cdxIconSearch" :placeholder="t('original.add_item_placeholder')" :aria-label="t('original.add_item')" @update:model-value="searchOwn" />
             <ul v-if="ownHits.length" class="cc-origineel-treffers">
               <li v-for="hit in ownHits" :key="hit.q">
                 <img class="cc-item-beeld cc-item-beeld-klein" :src="itemImage(hit.q, 60)" alt="" loading="lazy" @mouseenter="showZoom($event, hit.q)" @mouseleave="hideZoom" @error="hideImage" />
@@ -282,7 +282,7 @@
             </cdx-radio>
           </div>
           <template v-if="showText(lang)">
-            <cdx-text-area v-model="captions[lang].tekst" :rows="3" :aria-label="langName(lang)" :placeholder="t('original.caption_write')" />
+            <cdx-text-area v-model="captions[lang].tekst" :maxlength="LIMITS.caption" :rows="3" :aria-label="langName(lang)" :placeholder="t('original.caption_write')" /><char-count :text="captions[lang].tekst" :max="LIMITS.caption" />
             <p class="cc-klein" :class="{ 'cc-te-lang': length(lang) > CAPTION_MAX }">
               {{ t("original.caption_count", { n: length(lang), max: CAPTION_MAX }) }}
               <template v-if="captions[lang].start"> · <button type="button" class="cc-link" @click="resetText(lang)">{{ t("original.caption_reset") }}</button></template>
@@ -383,6 +383,8 @@
 </template>
 
 <script setup>
+import { LIMITS } from "../limits.js";
+import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { CdxButton, CdxCombobox, CdxDialog, CdxMessage, CdxRadio, CdxTextArea, CdxTextInput } from "@wikimedia/codex";
 import { cdxIconSearch } from "@wikimedia/codex-icons";

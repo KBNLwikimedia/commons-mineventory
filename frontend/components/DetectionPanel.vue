@@ -288,7 +288,7 @@
       <template #title>{{ t("panel.search") }} <info-dialog v-bind="info('search', 'panel.search')" /> <section-lock v-bind="lockProps('search')" /></template>
       <p class="cc-uitleg cc-sectie-intro">{{ t("panel.search_intro") }}</p>
       <form class="cc-zoek" @submit.prevent="search">
-        <cdx-text-input clearable v-model="prompt" :placeholder="t('panel.search_placeholder')" :aria-label="t('panel.search')" />
+        <cdx-text-input clearable v-model="prompt" :placeholder="t('panel.search_placeholder')" :maxlength="LIMITS.search" :aria-label="t('panel.search')" /><char-count :text="prompt" :max="LIMITS.search" />
         <cdx-button type="submit" action="progressive" :disabled="busy || !cleanText(prompt)">{{ t("panel.search_button") }}</cdx-button>
       </form>
       <busy-note v-if="busy && where === 'search'" :message="t('busy.sam')" />
@@ -312,7 +312,7 @@
         <!-- A hint for the AI (wish Olaf, 12-11-2026): SAM then looks for this word and keeps what lies under the click. -->
         <label class="cc-hint-veld">
           <span class="cc-hint-label">{{ t("panel.hint_label") }}</span>
-          <cdx-text-input clearable :model-value="hints.point" :placeholder="t('panel.hint_placeholder')" :disabled="busy || !pointMode" @update:model-value="emit('hint', { kind: 'point', text: $event })" />
+          <cdx-text-input clearable :model-value="hints.point" :maxlength="LIMITS.short" :placeholder="t('panel.hint_placeholder')" :disabled="busy || !pointMode" @update:model-value="emit('hint', { kind: 'point', text: $event })" />
         </label>
         <p class="cc-uitleg">{{ t("panel.point_help") }} <template v-if="hints.point.trim()">{{ t("panel.point_hint_help", { hint: hints.point.trim() }) }} </template>{{ cost(1) }}</p>
         <busy-note v-if="busy && where === 'point'" :message="t('busy.sam')" />
@@ -328,7 +328,7 @@
         <!-- With a hint the rectangle is searched for that word (paid); without one it stays free. -->
         <label class="cc-hint-veld">
           <span class="cc-hint-label">{{ t("panel.hint_label") }}</span>
-          <cdx-text-input clearable :model-value="hints.draw" :placeholder="t('panel.hint_placeholder')" :disabled="busy || !drawMode" @update:model-value="emit('hint', { kind: 'draw', text: $event })" />
+          <cdx-text-input clearable :model-value="hints.draw" :maxlength="LIMITS.short" :placeholder="t('panel.hint_placeholder')" :disabled="busy || !drawMode" @update:model-value="emit('hint', { kind: 'draw', text: $event })" />
         </label>
         <p class="cc-uitleg">{{ t("panel.draw_help") }} <template v-if="hints.draw.trim()">{{ t("panel.draw_hint_help", { hint: hints.draw.trim() }) }} {{ cost(1) }}</template><template v-else>{{ t("panel.free") }}</template></p>
         <busy-note v-if="busy && where === 'draw'" :message="t('busy.sam')" />
@@ -371,6 +371,8 @@
 </template>
 
 <script setup>
+import { LIMITS } from "../limits.js";
+import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, reactive, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxIcon, CdxMessage, CdxTextInput, CdxToggleSwitch } from "@wikimedia/codex";
 import { cdxIconTrash } from "@wikimedia/codex-icons";
@@ -747,22 +749,22 @@ function termTitle(term) {
 }
 
 // What the AI made for this image, as it is now (a part can have been removed, or the AI found
-// no text): one line each for the description, the text and the search terms.
+// no text): one line each for the description, the text (only when there is some) and the search terms.
 const LENGTHS = ["kort", "normaal", "caption", "uitgebreid"];
 const madeLines = computed(() => {
   const inv = props.inventory || {};
   const lengths = LENGTHS.filter((level) => inv.beschrijvingen?.[level]).length || (inv.samenvatting || inv.paginasoort ? 1 : 0);
   const description = lengths === 4 ? t("panel.suggestions_done_description") : lengths ? t("panel.suggestions_done_description_some", { n: lengths }) : t("panel.suggestions_done_no_description");
-  const text = inv.tekst ? t("panel.suggestions_done_text") : t("panel.suggestions_done_no_text");
   const n = inv.zoektermen?.length || 0;
   const terms = !n
     ? t("panel.suggestions_done_no_terms")
     : `${n === 1 ? t("panel.suggestions_done_terms_one") : t("panel.suggestions_done_terms", { n })} ${t(suggestionTotals.value.found ? "panel.suggestions_done_terms_found" : "panel.suggestions_done_terms_none_found")}`;
   return [
     { text: description, part: "beschrijving" },
-    { text: text, part: "beschrijving" }, // the text from the image is shown with the description
+    // The text from the image is shown with the description; no text, no line (wish Olaf 1-12-2026).
+    inv.tekst ? { text: t("panel.suggestions_done_text"), part: "beschrijving" } : null,
     { text: terms, part: "zoektermen" },
-  ];
+  ].filter(Boolean);
 });
 // "a [word] here" → pieces, the bracketed one a link.
 const linkPieces = (text) => String(text).split(/(\[[^\]]+\])/).filter(Boolean).map((piece) => (piece.startsWith("[") && piece.endsWith("]") ? { text: piece.slice(1, -1), link: true } : { text: piece, link: false }));

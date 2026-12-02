@@ -14,7 +14,8 @@
     <div class="cc-termen-bron">
       <!-- All four lengths come at once: the slider shows another one, live and free (wish Olaf). -->
       <!-- With the Commons-caption switch behind it; the same for a cut-out (DescriptionLength.vue). -->
-      <description-length v-model="descLevel" :disabled="busy || Boolean(editing)" />
+      <!-- A description from before the four lengths has only one: the slider stays on it (wish Olaf 1-12-2026). -->
+      <description-length v-model="descLevel" :disabled="busy || Boolean(editing) || oneLength" />
       <div class="cc-termen-knoppen">
         <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy" :title="`${t('panel.part_again_help_beschrijving')} ${t('panel.parts_help')}`" @click="emit('again', descLevel)">
           {{ t(hasDescription ? "panel.part_again_beschrijving" : "panel.part_ask_beschrijving") }} <span class="cc-kosten">{{ cost }}</span>
@@ -26,18 +27,18 @@
       <!-- While the AI works: the waiting bar right under the button that asked (wish Olaf, 12-11-2026). -->
       <slot name="wachten" />
       <!-- Explanation under the buttons, like under the search terms (wish Olaf). -->
-      <p class="cc-uitleg cc-termen-uitleg">{{ t("panel.description_help") }} {{ t("panel.parts_help") }}</p>
+      <p class="cc-uitleg cc-termen-uitleg">{{ t(oneLength ? "panel.description_help_one" : "panel.description_help") }} {{ t("panel.parts_help") }}</p>
     </div>
     <!-- A description from before the four lengths has only the one it was asked in. -->
     <!-- Made with the four lengths, but the AI left this one empty: another message (asking anew helps). -->
-    <p v-if="lengthMissing" class="cc-uitleg cc-lengte-ontbreekt">{{ lengthMissingText }}</p>
+    <p v-if="lengthMissing" class="cc-uitleg cc-lengte-ontbreekt" role="note">{{ lengthMissingText }}</p>
     <div v-if="hasDescription || editing" class="cc-ai-resultaat">
       <template v-for="group in GROUPS" :key="group.key">
         <div v-if="editing === group.key" ref="editBox" class="cc-veld-bewerken">
           <cdx-field v-for="field in group.fields" :key="field">
             <template #label>{{ t(`page.field_${field}`) }}</template>
-            <cdx-text-area v-if="group.long || field.startsWith('samenvatting')" v-model="draft[field]" :autosize="true" @keydown.esc.stop.prevent="cancel" />
-            <cdx-text-input v-else v-model="draft[field]" @keydown.esc.stop.prevent="cancel" @keydown.enter="save" />
+            <cdx-text-area v-if="group.long || field.startsWith('samenvatting')" v-model="draft[field]" :autosize="true" :maxlength="LIMITS.long" @keydown.esc.stop.prevent="cancel" />
+            <cdx-text-input v-else v-model="draft[field]" :maxlength="LIMITS.long" @keydown.esc.stop.prevent="cancel" @keydown.enter="save" />
             <!-- A Commons caption may hold at most 250 characters: count while you edit (wish Olaf). -->
             <template v-if="captionField(field)" #help-text>
               <span :class="{ 'cc-te-lang': captionLength(field) > CAPTION_MAX }">{{ t(captionLength(field) > CAPTION_MAX ? "page.caption_too_long" : "original.caption_count", { n: captionLength(field), max: CAPTION_MAX }) }}</span>
@@ -105,6 +106,7 @@
 </template>
 
 <script setup>
+import { LIMITS } from "../limits.js";
 import { computed, inject, nextTick, reactive, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxField, CdxIcon, CdxInfoChip, CdxMessage, CdxTextArea, CdxTextInput } from "@wikimedia/codex";
 import { cdxIconTrash } from "@wikimedia/codex-icons";
@@ -165,12 +167,15 @@ const base = computed(() => `${pagePath(props.mid, props.n)}/inventaris`);
 const hasDescription = computed(() => FIELDS.some((f) => props.inventory[f]));
 // The slider on a length this description does not have (asked before 0.39.0): ask anew for all four.
 // Made with the four lengths but this one came back empty, or made before the four lengths.
+// Made before the four lengths: the slider is disabled and stays on the one length there is.
+const oneLength = computed(() => hasDescription.value && !Object.keys(props.inventory.beschrijvingen || {}).length);
+watch(oneLength, (one) => one && (descLevel.value = props.inventory.beschrijvingsniveau || "normaal"), { immediate: true });
 const lengthMissingText = computed(() =>
-  Object.keys(props.inventory.beschrijvingen || {}).length
-    ? t("page.length_empty", { level: t(`descdetail.${descLevel.value}`) })
-    : t("page.length_not_made", { level: t(`descdetail.${props.inventory.beschrijvingsniveau || "normaal"}`) }),
+  oneLength.value
+    ? t("page.length_not_made", { level: t(`descdetail.${props.inventory.beschrijvingsniveau || "normaal"}`) })
+    : t("page.length_empty", { level: t(`descdetail.${descLevel.value}`) }),
 );
-const lengthMissing = computed(() =>hasDescription.value && descLevel.value !== props.inventory.beschrijvingsniveau && !props.inventory.beschrijvingen?.[descLevel.value]);
+const lengthMissing = computed(() => oneLength.value || (hasDescription.value && descLevel.value !== props.inventory.beschrijvingsniveau && !props.inventory.beschrijvingen?.[descLevel.value]));
 // Model and time of the AI description: of the part asked anew, else of the overview.
 const made = computed(() => props.inventory.delen?.beschrijving || props.inventory);
 const error = ref("");

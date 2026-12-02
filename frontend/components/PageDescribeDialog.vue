@@ -58,7 +58,7 @@
       <cdx-field class="cc-pagina-veld" :optional="true" :optional-flag="t('confirm.optional')">
         <template #label>{{ t("pagedescribe.hint_label") }}</template>
         <template #help-text>{{ t(key("hint_help")) }}</template>
-        <cdx-text-input v-model="hint" clearable :placeholder="t(key('hint_placeholder'))" :maxlength="300" />
+        <cdx-text-input v-model="hint" clearable :placeholder="t(key('hint_placeholder'))" :maxlength="LIMITS.hint" /><char-count :text="hint" :max="LIMITS.hint" />
       </cdx-field>
       <cdx-field class="cc-pagina-veld" :is-fieldset="true">
         <template #label>{{ t("pagedescribe.effort_label") }}</template>
@@ -75,7 +75,7 @@
         </template>
         <p class="cc-uitleg">{{ t(key("prompt_help")) }}</p>
         <p v-if="error" class="cc-klein cc-te-lang">{{ error }}</p>
-        <cdx-text-area v-model="draft" :rows="12" class="cc-eigen-prompt-veld" :disabled="!info || saving" :aria-label="t('pagedescribe.prompt_title')" />
+        <cdx-text-area v-model="draft" :rows="12" :maxlength="LIMITS.long" class="cc-eigen-prompt-veld" :disabled="!info || saving" :aria-label="t('pagedescribe.prompt_title')" />
         <!-- Only a saved prompt (yours, or the app's) goes to the AI (wish Olaf 13-11-2026): a changed
              one is saved first with this button, or the change is undone; until then
              "Beschrijvingen maken" is off. -->
@@ -103,6 +103,8 @@
 </template>
 
 <script setup>
+import { LIMITS } from "../limits.js";
+import CharCount from "./CharCount.vue";
 import { computed, inject, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxRadio, CdxTextArea, CdxTextInput } from "@wikimedia/codex";
 import { del, errorText, get, put } from "../api.js";

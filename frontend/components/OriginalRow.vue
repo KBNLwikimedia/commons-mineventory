@@ -35,6 +35,7 @@
       <cdx-text-input
         clearable
         :model-value="text"
+        :maxlength="LIMITS.short"
         :placeholder="t('original.search_placeholder')"
         @update:model-value="typed"
       />
@@ -51,6 +52,7 @@
 </template>
 
 <script setup>
+import { LIMITS } from "../limits.js";
 import { CdxButton, CdxIcon, CdxTextInput } from "@wikimedia/codex";
 import { cdxIconEdit, cdxIconTrash } from "@wikimedia/codex-icons";
 import { useT } from "../i18n.js";

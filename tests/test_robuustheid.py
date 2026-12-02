@@ -285,7 +285,7 @@ def test_description_history_of_a_thousand_entries_is_capped(app, http):
 def test_own_prompt_of_exactly_the_maximum_length(app, http):
     obj = _rect(http)
     for length, kept in ((MAX_OWN_PROMPT, MAX_OWN_PROMPT), (MAX_OWN_PROMPT + 1, MAX_OWN_PROMPT)):
-        text = "a" * (length - 1) + "😀"
+        text = "a" * (length - 1) + "é"  # an emoji would be taken out (invoer.py)
         assert http.put(PAGE + f"/objecten/{obj['id']}/beschrijving/prompt", json={"prompt": text}).status_code < 300
         own = json.loads(_store_path(app).read_text(encoding="utf-8"))["objecten"][0]["prompt_eigen"]["tekst"]
         assert len(own) == kept
@@ -698,7 +698,8 @@ def test_odd_texts_and_ids(app, http):
     obj = _rect(http)
     caption = "‮RTL​ zero‍width 😀 مرحبا"
     response = http.patch(PAGE + f"/objecten/{obj['id']}", json={"bijschrift": {"tekst": caption}})
-    assert response.status_code == 200 and "😀" in response.get_json()["bijschrift"]["tekst"]
+    # Emoji, text-direction and zero-width characters go; the Arabic stays (invoer.py, 18d).
+    assert response.status_code == 200 and response.get_json()["bijschrift"]["tekst"] == "RTL zerowidth مرحبا"
     for odd in ("..%2F..%2Fbestand.json", "x" * 5000, "%00", "obj-​"):
         response = http.get(PAGE + f"/objecten/{odd}")
         assert response.status_code == 404 and response.get_json()["code"]
@@ -765,3 +766,16 @@ def test_page_lists_the_damaged_copies_kept_aside(app, http):
     assert len(copies) == 1 and copies[0]["bestand"].startswith("objecten.json.kapot-") and copies[0]["gewijzigd"]
     _rect(http, 400, 400, 100, 100)  # the page works again; the copy stays listed until someone removes it
     assert len(http.get(PAGE).get_json()["beschadigd"]) == 1
+
+
+def test_input_is_cleaned_and_limited(http):
+    """Backlog 18d: emoji, control and invisible characters go; a name over 100 characters is a 400."""
+    obj = _rect(http)
+    odd = " Vogel" + chr(0x200B) + " " + chr(0x1F600) + chr(10) + "nest" + chr(7) + " "
+    response = http.patch(PAGE + f"/objecten/{obj['id']}", json={"naam": odd})
+    assert response.status_code == 200 and response.get_json()["naam"] == "Vogel nest"
+    response = http.patch(PAGE + f"/objecten/{obj['id']}", json={"naam": "a" * 101})
+    assert response.status_code == 400 and response.get_json()["code"] == "input_too_long"
+    response = http.patch(PAGE + f"/objecten/{obj['id']}", json={"bijschrift": {"tekst": "b" * 251}})
+    assert response.status_code == 400 and response.get_json()["code"] == "input_too_long"
+    assert http.get("/api/v1/wikidata/zoek?q=" + "c" * 101).get_json()["code"] == "input_too_long"

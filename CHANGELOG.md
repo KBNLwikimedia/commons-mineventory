@@ -5,6 +5,24 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-02
+
+### Toegevoegd
+
+- **Invoerfilter** (backlog 18d, wens Olaf): elke tekst die binnenkomt, gaat op de server door `cutter/invoer.py`. Emoji, onzichtbare tekens (zoals tekens voor de schrijfrichting of zonder breedte) en stuurtekens gaan eruit; tekens als ©, °, é, ♀ en ♂ blijven. Korte velden worden één regel. Maximale lengte: naam, zoekterm en eigen zoekwoord 100 tekens, hint voor de AI 300, bijschrift 250, lange teksten 20.000 op de server; daarboven 400 `input_too_long`. In de app neemt elk veld niet meer tekens aan dan zijn maximum (`frontend/limits.js`), met een tellertje vanaf 80% (`CharCount.vue`).
+- Je hint voor de AI gaat als citaat tussen `<<<` en `>>>` in de prompt; hij kan de vorm van het antwoord niet veranderen en het citaat niet zelf afsluiten.
+
+### Gewijzigd
+
+- Uitsnede, *Opnieuw laten beschrijven*: eerst de knop, daaronder de AI-bijsturing (wens Olaf).
+- Uitsnede, tabblad *Beschrijving*: de beschrijving staat helemaal in beeld, zonder schuifbalk; het vak groeit mee met de lengte (wens Olaf; was een vaste hoogte).
+- Uitsnede, *groot bekijken*: naast het beeld staat nu eerst de uitgebreide beschrijving (NL en EN), om mee te lezen; daaronder, zoals eerder, de tekst die de AI in en rond het beeld las (wens Olaf).
+- Uitsnede, tabblad *Beschrijving*: in drie blokken (wens Olaf). De beschrijving staat in één kader, met in de kop de lengteschuif en onderaan een grijze balk met *Terug naar de AI-tekst*, *Beschrijving wissen* en de melding met *Ongedaan maken*; daaronder een kader *Opnieuw laten beschrijven* met de AI-bijsturing en de knop; onderaan, onder een lijn, *Achtergrond* met de eerdere beschrijvingen en model en kosten.
+- Uitsnede: de subtabbladen *Beschrijving* en *Beeldt af (P180)* onder *Wat staat hierop?* zijn kleiner en springen in, zodat ze er duidelijk onderdeel van zijn (wens Olaf).
+- Uitsnede, tabblad *Beeldt af (P180)*: de voorstellen staan in vaste kolommen, zodat de Q-ids en de prullenbakjes onder elkaar staan; het zoeken naar een ander item (potlood) klapt open onder het item zelf, niet meer als kolom rechts (wens Olaf).
+- *AI-suggesties voor deze afbeelding*: vond de AI geen tekst in of rond de afbeelding, dan staat de regel daarover niet meer in de opsomming (wens Olaf).
+- Een beschrijving van vóór de vier lengtes: de schuif voor de lengte is uitgeschakeld en staat op de lengte die er is; de waarschuwing eronder staat er dan steeds en zegt waarom (wens Olaf). Die waarschuwing en die over een lege lengte staan cursief op een gele achtergrond (om op te letten, FO 10.4). De uitleg onder de knoppen zegt dan ook dat de beschrijving maar één lengte heeft en wat opnieuw laten maken oplevert. Bij de hele afbeelding en bij een uitsnede.
+
 ## [0.44.1] - 2026-12-01
 
 ### Opgelost
