@@ -5,6 +5,12 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-02
+
+### Toegevoegd
+
+- Uitsnede, tabblad *Uitsnede*: naast de uitsnede staat nu de hele afbeelding, met het masker en de omlijning van dit object. Ze opent ingezoomd op het object; zoom uit (of *Passend*) om het in de hele afbeelding te zien. In een smal venster staan ze onder elkaar (wens Olaf). `ZoomImage.vue` kan daarvoor een groot origineel tonen (`src-large`) en openen op een object (`focus`).
+
 ## [0.50.0] - 2026-12-02
 
 ### Toegevoegd

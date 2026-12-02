@@ -49,6 +49,13 @@ const props = defineProps({
   // the tooltip names them ({title, details, hint}, as in the main viewer).
   objects: { type: Array, default: () => [] },
   describe: { type: Function, default: null },
+  // Optional, for a large image (the whole original): the width of `src` and a sharper version
+  // loaded when zooming in, as in the main viewer.
+  srcWidth: { type: Number, default: 0 },
+  srcLarge: { type: String, default: "" },
+  // Optional: the id of an object in `objects` to open on, zoomed in and marked with its mask,
+  // instead of the whole image (wish Olaf 2-12-2026); zooming out shows it in context.
+  focus: { type: String, default: "" },
 });
 const emit = defineEmits(["load", "error"]);
 const t = useT();
@@ -59,8 +66,16 @@ const ZOOM_MIN_LOG = Math.log2(0.02); // MIN_SCALE in viewer.js
 const ZOOM_MAX_LOG = Math.log2(3); // MAX_SCALE in viewer.js
 let layer = null;
 
+// The first time the image is there: open on the object, or fit; a sharper version that comes
+// in later (srcLarge) keeps the zoom.
+let placed = false;
 function load() {
-  viewer.value.load({ width: Math.max(1, props.width), height: Math.max(1, props.height), src: props.src, srcWidth: props.width, srcLarge: null });
+  placed = false;
+  viewer.value.load({ width: Math.max(1, props.width), height: Math.max(1, props.height), src: props.src, srcWidth: props.srcWidth || props.width, srcLarge: props.srcLarge || null });
+  viewer.value.setObjects(props.objects, []);
+}
+function place() {
+  if (!(props.focus && viewer.value.focusObject(props.focus))) viewer.value.fit();
 }
 
 function setOverlay(src) {
@@ -83,13 +98,13 @@ onMounted(() => {
   viewer.value = new PageViewer(host.value, props.describe ? { describe: props.describe } : {});
   viewer.value.on("zoom", (s) => (scale.value = s));
   viewer.value.on("imageload", () => {
-    viewer.value.fit();
+    if (!placed) place();
+    placed = true;
     emit("load");
   });
   viewer.value.on("imageerror", () => emit("error"));
   load();
   setOverlay(props.overlay);
-  viewer.value.setObjects(props.objects, []);
 });
 
 onBeforeUnmount(() => {
@@ -99,5 +114,10 @@ onBeforeUnmount(() => {
 
 watch(() => [props.src, props.width, props.height], () => viewer.value && load());
 watch(() => props.overlay, (src) => viewer.value && setOverlay(src));
-watch(() => props.objects, (list) => viewer.value?.setObjects(list, []));
+watch(() => props.objects, (list) => {
+  viewer.value?.setObjects(list, []);
+  if (props.focus) viewer.value?.focusObject(props.focus, false); // the mask stays on after a redraw
+});
+// Another object: open on that one.
+watch(() => props.focus, () => viewer.value && placed && place());
 </script>

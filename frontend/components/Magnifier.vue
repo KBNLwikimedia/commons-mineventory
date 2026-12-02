@@ -50,6 +50,11 @@
           <cdx-toggle-button-group v-model="view" :buttons="views" :aria-label="t('magnifier.view')" />
           <span class="cc-klein">{{ t(`concept.format_${view}`) }}</span>
         </div>
+        <!-- The cut-out left and, beside it, the whole image with this object's mask and outline, opened
+             zoomed in on it; zoom out to see it in context (wish Olaf 2-12-2026). Under each other when narrow. -->
+        <div class="cc-uitsnede-twee" :class="{ 'cc-met-context': contextPage }">
+        <div class="cc-uitsnede-kolom">
+        <p v-if="contextPage" class="cc-klein cc-uitsnede-kop">{{ t("magnifier.cutout_alone") }}</p>
         <!-- While the cut-out is made (from a large original this can take a while): a progress bar and a text. -->
         <div class="cc-vergroter-beeld" :class="{ 'cc-laden': imageState === 'loading' }" :aria-busy="imageState === 'loading' ? 'true' : 'false'">
           <div v-if="imageState === 'loading'" class="cc-beeld-laden" role="status">
@@ -67,6 +72,23 @@
             @load="imageState = 'loaded'"
             @error="imageState = 'error'"
           />
+        </div>
+        </div>
+        <div v-if="contextPage" class="cc-uitsnede-kolom">
+          <p class="cc-klein cc-uitsnede-kop">{{ t("magnifier.in_context") }}</p>
+          <div class="cc-vergroter-beeld cc-context-beeld">
+            <zoom-image
+              :src="contextPage.src"
+              :src-width="contextPage.srcWidth"
+              :src-large="contextPage.srcLarge"
+              :width="contextPage.width"
+              :height="contextPage.height"
+              :alt="t('magnifier.in_context_alt', { name })"
+              :objects="[object]"
+              :focus="object.id"
+            />
+          </div>
+        </div>
         </div>
         <dl class="cc-gegevens">
           <dt>{{ t("magnifier.source") }}</dt>
@@ -699,6 +721,9 @@ const props = defineProps({
   position: { type: Object, default: () => ({ index: 1, total: 1 }) },
   // The name as the list shows it ("boom 2"), for the title only.
   listName: { type: String, default: "" },
+  // The page the object is on ({breedte, hoogte, afbeelding_url}, as for the main viewer): the
+  // cut-out tab shows the whole image beside the cut-out. Without it, only the cut-out.
+  page: { type: Object, default: null },
   // The tab to open on (its name here: aangevuld, beschrijving, commons; from the address or the
   // eye on the Objects page), and for "Wat staat hierop?" the sub-tab (tekst, beeldtaf); "" for the first.
   startTab: { type: String, default: "" },
@@ -1022,6 +1047,20 @@ watch(() => props.inTrash, (trashed) => {
 }, { immediate: true });
 // "loading" until the browser has the cut-out; again after switching between PNG and JPG.
 const imageState = ref("loading");
+// The whole image beside the cut-out, with the same sizes as the main viewer (ViewerPane.vue).
+const CONTEXT_SMALL = 1280;
+const CONTEXT_LARGE = 3840;
+const contextPage = computed(() => {
+  const page = props.page;
+  if (!page?.afbeelding_url || !page.breedte || !page.hoogte || props.inTrash) return null;
+  return {
+    src: `${page.afbeelding_url}?w=${CONTEXT_SMALL}`,
+    srcWidth: Math.min(CONTEXT_SMALL, page.breedte),
+    srcLarge: page.breedte > CONTEXT_SMALL ? `${page.afbeelding_url}?w=${Math.min(CONTEXT_LARGE, page.breedte)}` : "",
+    width: page.breedte,
+    height: page.hoogte,
+  };
+});
 const imageUrl = computed(() => (props.object.masker && view.value === "png" ? `${base.value}/uitsnede.png` : `${base.value}/uitsnede.jpg?w=1200`));
 watch(imageUrl, () => {
   imageState.value = "loading";

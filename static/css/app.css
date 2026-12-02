@@ -859,6 +859,15 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-zoombeeld-vlak .cc-zoombeeld-laag { position: absolute; inset: 0; pointer-events: none; }
 .cc-onzichtbaar { visibility: hidden; height: 0; overflow: hidden; }
 .cc-vergroter-beeld .cc-zoombeeld img { max-width: none; max-height: none; }
+/* The cut-out tab: the cut-out and the whole image side by side (wish Olaf 2-12-2026); under each
+   other in a narrow window. The whole image has no checkerboard: it is not transparent. */
+.cc-uitsnede-twee.cc-met-context { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; }
+.cc-uitsnede-kolom { min-width: 0; }
+.cc-uitsnede-kop { margin: 0.5rem 0 0; }
+.cc-uitsnede-kolom .cc-vergroter-beeld { margin-top: 0.25rem; }
+.cc-context-beeld, .cc-context-beeld .cc-zoombeeld-vlak.viewer { background: #f8f9fa; }
+.cc-context-beeld .object .object-masker { opacity: 0.25; }
+@media (max-width: 50rem) { .cc-uitsnede-twee.cc-met-context { grid-template-columns: minmax(0, 1fr); } }
 .cc-vergroter-beeld:has(.cc-zoombeeld) { background: none; }
 
 /* The instruction the app adds itself when a group is described (7.4). */

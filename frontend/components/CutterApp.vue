@@ -293,6 +293,7 @@
       v-model:open="magnifierOpen"
       :file="file"
       :n="pageN"
+      :page="page"
       :object="magnified"
       :position="{ index: magnifiedIndex + 1, total: listOrder.length }"
       :list-name="listNames[magnifiedId] || ''"
