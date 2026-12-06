@@ -106,17 +106,17 @@
 </template>
 
 <script setup>
+import { usePromptActions } from "../prompt.js";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, inject, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxRadio, CdxTextArea, CdxTextInput } from "@wikimedia/codex";
-import { del, errorText, get, put } from "../api.js";
-import { confirmDeleteAllVersions, confirmDeleteVersion } from "../confirm.js";
-import { formatStamp, money, useT } from "../i18n.js";
+import { errorText, get } from "../api.js";
+import { formatStamp, money, priceLabel, useT } from "../i18n.js";
 import VersionCarousel from "./VersionCarousel.vue";
 import DetailSlider from "./DetailSlider.vue";
 import UndoMessage from "./UndoMessage.vue";
-import { promptBack, promptDeleteQuestion, promptLine, promptName, removeVersions, useUndoMessage } from "../undo.js";
+import { promptLine, useUndoMessage } from "../undo.js";
 import PromptLabelField from "./PromptLabelField.vue";
 
 const props = defineProps({
@@ -173,7 +173,7 @@ const steerOpen = ref(false);
 const hint = ref("");
 const effort = ref("low");
 const amount = computed(() => props.costs?.[effort.value] ?? 0);
-const price = computed(() => (props.paid ? `(${money(amount.value, language)})` : ""));
+const price = computed(() => priceLabel(amount.value, props.paid, language, t, { free: "" }));
 const costLine = computed(() => (props.paid ? t("confirm.cost", { n: 1, amount: money(amount.value, language) }) : ""));
 const steerSummary = computed(() =>
   [
@@ -227,58 +227,16 @@ watch(
 
 // The message after a change of the prompt (undo.js): Undo goes back to the prompt before.
 const note = useUndoMessage(t);
-// `done`: the message afterwards; with `undoable` it gets Undo.
-async function change(request, done, undoable = true) {
-  saving.value = true;
-  error.value = "";
-  const back = promptBack(promptUrl.value, info.value);
-  try {
-    show(await request());
-    note.show("success", done, undoable ? async () => show(await back()) : null);
-    return true;
-  } catch (failure) {
-    error.value = errorText(t, failure);
-    return false;
-  } finally {
-    saving.value = false;
-  }
-}
-// The app's prompt typed back in is no prompt of your own: then back to the app's.
-const typedApp = () => draft.value.trim() === (info.value?.standaard_prompt || "").trim();
-const saveDraft = () => (typedApp() ? del(promptUrl.value) : put(promptUrl.value, { prompt: draft.value, label: label.value }));
-const save = () => change(saveDraft, t(typedApp() ? "feedback.prompt_app" : "feedback.prompt_saved"));
-const backToApp = () => change(() => del(promptUrl.value), t("feedback.prompt_app"));
-// An earlier prompt was saved before: "Use this one" makes it the prompt at once, so
-// "Beschrijvingen maken" can go straight away (wish Olaf 13-11-2026); only a change of your own
-// still needs "Prompt bewaren".
-const useEarlier = (entry) => change(() => put(promptUrl.value, { prompt: entry.tekst, label: entry.label || "" }), t("feedback.prompt_used"));
+// Saving, back to the app's prompt, using an earlier one (it becomes the prompt at once, so "Beschrijvingen
+// maken" can go straight away; wish Olaf 13-11-2026): shared with the cut-out (prompt.js). Deleting
+// earlier prompts changes only the list: a change being typed in the field stays.
+const { save, backToApp, useEarlier, deleteEarlier, deleteAllEarlier } = usePromptActions({
+  t, path: () => promptUrl.value, info, draft, label, show, showList: (answer) => (info.value = answer), note, error, busy: saving, formatTime: (stamp) => formatTime(stamp),
+});
 const undoChange = () => {
   draft.value = info.value?.prompt || "";
   label.value = labelBase.value;
 };
-// All earlier prompts at once (more than five; wish Olaf 2-12-2026), with Undo. Only the list
-// changes: a change you are typing in the field stays.
-async function deleteAllEarlier() {
-  const n = info.value?.geschiedenis?.length || 0;
-  error.value = "";
-  await removeVersions({
-    ask: () => confirmDeleteAllVersions(t("describe.prompt_history_delete_all_confirm", { n }), t, n),
-    path: `${promptUrl.value}/geschiedenis`,
-    show: (answer) => (info.value = answer), note, busy: (on) => (saving.value = on),
-    done: t("feedback.prompts_deleted", { n }), onError: (e) => (error.value = errorText(t, e)),
-  });
-}
-async function deleteEarlier(entry) {
-  // Only the list changes: a change being typed in the field stays.
-  error.value = "";
-  await removeVersions({
-    ask: () => confirmDeleteVersion(promptDeleteQuestion(t, entry, formatTime), t, entry.tekst),
-    path: `${promptUrl.value}/geschiedenis`, version: entry.bewaard_op,
-    show: (answer) => (info.value = answer), note, busy: (on) => (saving.value = on),
-    done: t("feedback.prompt_deleted_which", { what: promptName(t, entry, formatTime) }),
-    onError: (e) => (error.value = errorText(t, e)),
-  });
-}
 // Describe anew, with the saved prompt (the button is off while a change is not saved).
 function go() {
   if (changed.value) {

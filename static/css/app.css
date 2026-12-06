@@ -213,7 +213,6 @@ h2, h3, h4 { margin: 0.5rem 0; }
 .cc-paginas button.actief { border-color: var(--color-progressive, #36c); }
 .cc-paginas img { width: 100%; display: block; }
 
-.cc-objecten-kop { display: flex; justify-content: space-between; align-items: baseline; }
 .cc-objecten ul { list-style: none; margin: 0; padding: 0; }
 .cc-objecten li { display: flex; align-items: flex-start; justify-content: space-between; padding: 0.15rem 0.25rem; border-left: 3px solid transparent; }
 .cc-objecten li.focus { background: var(--background-color-progressive-subtle, #eaf3ff); }
@@ -236,6 +235,9 @@ h2, h3, h4 { margin: 0.5rem 0; }
 .cc-veld-met-menu > .cdx-text-input, .cc-veld-met-menu > .cdx-text-area { flex: 1; min-width: 0; }
 .cc-blok { margin-top: 1.25rem; padding: 0.75rem 1rem; border: 1px solid var(--cc-rand); border-radius: 2px; }
 .cc-blok-kop { font-size: 1rem; margin: 0 0 0.35rem; }
+/* A box under another one (wish Olaf 6-12-2026: separate boxes): closer, with a smaller head. */
+.cc-blok.cc-blok-klein { margin-top: 0.75rem; }
+h4.cc-blok-kop { font-size: 0.9375rem; }
 .cc-kosten { font-weight: normal; opacity: 0.85; margin-left: 0.35em; }
 .cc-waarschuwing { margin-top: 0.5rem; }
 .cc-object-knoppen { display: flex; flex-shrink: 0; }
@@ -465,7 +467,6 @@ h2, h3, h4 { margin: 0.5rem 0; }
 .cc-weergave-commons .catlinks, .cc-weergave-commons .mw-normal-catlinks { border: 1px solid var(--cc-rand); padding: 0.3rem 0.5rem; margin-top: 1rem; }
 .cc-sdc { border: 1px solid var(--cc-rand); padding: 0.5rem 1rem; margin: 0.5rem 0; }
 .cc-sdc-groep { margin: 0.5rem 0 1rem; }
-.cc-sdc-eigenschap { font-weight: normal; font-style: italic; font-size: 0.875rem; }
 .cc-sdc-waarden { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .cc-sdc-waarden > li { background: var(--background-color-interactive-subtle, #f8f9fa); padding: 0.4rem 0.6rem; }
 .cc-sdc-waarden > li > a { font-weight: bold; }
@@ -554,6 +555,43 @@ span.cc-facet-duim { display: inline-block; cursor: default; }
 .cc-facetten-lijst details.cc-facet-meer > summary { padding: 0.1rem 0; min-height: 0; }
 .cc-facetten-lijst details.cc-facet-meer .cdx-accordion__header { font-size: 0.875rem; font-weight: 400; color: var(--color-progressive, #36c); }
 .cc-facetten-lijst details.cc-facet-meer .cdx-accordion__content { padding: 0.25rem 0 0; }
+/* A small fold for extra explanation under a block ("More explanation"): grey and small like cc-uitleg. */
+details.cdx-accordion.cc-meer-uitleg { border: 0; margin-top: 0.25rem; }
+details.cdx-accordion.cc-meer-uitleg > summary { padding: 0.1rem 0 !important; min-height: 0 !important; }
+details.cdx-accordion.cc-meer-uitleg > summary .cdx-accordion__header__title { font-size: 0.8125rem; font-weight: 400; color: var(--color-subtle, #54595d); }
+details.cdx-accordion.cc-meer-uitleg .cdx-accordion__content { padding: 0.25rem 0 0; }
+/* An (i) with text inside a line of explanation: as small and light as the explanation itself. */
+.cc-uitleg .cdx-button.cc-info-knop, dd.cc-soort-veld .cdx-button.cc-info-knop.cdx-button--weight-quiet { font-size: inherit; font-weight: 400; min-height: 0; padding: 0 0.2rem; vertical-align: baseline; }
+/* The kinds of image in their (i) window: two columns where there is room (KindsInfo.vue). */
+/* Two columns of equal length, read from top to bottom (wish Olaf 5-12-2026); one on a narrow screen. */
+.cdx-dialog.cc-info-uitleg.cc-info-breed { max-width: min(46rem, calc(100vw - 2rem)); width: 100%; height: min(52rem, calc(100vh - 4rem)); max-height: min(52rem, calc(100vh - 4rem)); }
+/* A fixed height, so the filter above the list of kinds stays in place when it shows fewer (wish Olaf 6-12-2026). */
+/* The line under the head always, not only when the content scrolls: otherwise the filter still moves 1px. */
+.cdx-dialog.cc-info-uitleg.cc-info-breed .cdx-dialog__header { border-bottom: 1px solid var(--border-color-muted, #dadde3); }
+.cdx-dialog.cc-info-uitleg.cc-info-breed .cdx-dialog__footer { border-top: 1px solid var(--border-color-muted, #dadde3); }
+.cc-soorten-lijst .cc-qid-link { white-space: nowrap; }
+/* Its own bullets and a smaller font: the legend's .cc-soorten-lijst has no bullets. */
+.cc-info-uitleg ul.cc-soorten-lijst { display: block; columns: 2; column-gap: 2rem; padding-left: 1.25rem; list-style: disc; font-size: 0.875rem; line-height: 1.4; }
+.cc-info-uitleg .cc-soorten-lijst li { display: list-item; margin: 0 0 0.15rem; break-inside: avoid; }
+@media (max-width: 30rem) { .cc-info-uitleg ul.cc-soorten-lijst { columns: 1; } }
+/* The Wikidata description of a kind's item: small and grey, after its Q-id. */
+.cc-soort-omschrijving { font-size: 0.75rem; color: var(--color-subtle, #54595d); }
+.cc-soort-eigen { font-size: 0.75rem; color: var(--color-subtle, #54595d); border: 1px solid var(--cc-rand); border-radius: 2px; padding: 0 0.25rem; }
+.cc-info-uitleg .cdx-button.cc-soort-weg { min-height: 0; min-width: 0; padding: 0 0.15rem; vertical-align: middle; }
+.cc-info-uitleg .cc-soorten-filter { margin: 0.25rem 0 0.5rem; }
+.cc-soort-toevoegen { display: grid; gap: 0.4rem; margin: 0.75rem 0; padding: 0.6rem 0.75rem 0.75rem; border: 1px solid var(--cc-rand, #c8ccd1); border-radius: 2px; background: var(--background-color-interactive-subtle, #f8f9fa); }
+.cc-info-uitleg .cc-soort-toevoegen h3 { margin: 0; font-size: 0.875rem; font-weight: 700; }
+.cc-info-uitleg p.cc-uitleg { max-width: none; }
+.cc-soort-toevoegen .cc-uitleg { margin: 0; }
+.cc-soort-veld .cdx-select-vue { display: inline-block; min-width: 14rem; vertical-align: middle; }
+.cc-soort-veld .cc-soort-q { margin-left: 0.25rem; font-size: 0.8125rem; }
+/* The menu of kinds: one line per kind, little space between them (wish Olaf 6-12-2026). */
+.cc-soort-keuze .cdx-menu .cdx-menu-item { min-height: 0; padding-top: 0.2rem; padding-bottom: 0.2rem; line-height: 1.4; }
+.cc-soort-veld .cdx-select-vue.cc-soort-keuze { min-width: 24rem; max-width: 100%; }
+.cc-soort-optie { display: flex; align-items: baseline; gap: 0.4rem; min-width: 0; }
+.cc-soort-optie-naam { flex: none; white-space: nowrap; }
+.cc-soort-optie .cc-soort-omschrijving { flex: 1 1 auto; min-width: 0; max-width: 18rem; font-size: 0.6875rem; }
+.cc-soort-keuze .cdx-menu-item__content { min-width: 0; width: 100%; }
 #cc-changelog-filter { display: contents; }
 .cc-changelog-indeling .cc-changelog { grid-column: 3; min-width: 0; }
 .cl-item[hidden], .cl-sectie[hidden], .cl-versie[hidden] { display: none; }
@@ -724,7 +762,6 @@ button.cc-kaart-oog { border: 0; background: none; cursor: pointer; }
 .cc-wikidata-zoek .cdx-menu-item .cdx-menu-item__text__description { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .cc-wikidata-zoek .cdx-menu-item__content { min-width: 0; }
 .cc-wikidata-zoek .cdx-menu-item__text { min-width: 0; overflow: hidden; }
-.cc-blok.cc-menu-open { margin-bottom: 14rem; }
 /* The Commons page in the concept tab, editable (ConceptEditor.vue). */
 .cc-commons-pagina { margin-top: 1rem; }
 .cc-weergave-potlood { border: 0; background: none; padding: 0 2px; margin-left: 2px; color: var(--color-progressive, #36c); cursor: pointer; vertical-align: middle; line-height: 0; }
@@ -824,6 +861,10 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-bestand-laden { margin-top: 0.75rem; }
 .cc-bestand-laden .cc-bezig { max-width: 24rem; }
 .cc-skelet-werkblad { height: 60vh; border: 1px solid var(--cc-rand); }
+.cc-bestand-skelet .cc-bestand-miniatuur { height: 4.5rem; }
+.cc-bestand-skelet .cc-bestand-gegevens { flex: 1; display: grid; gap: 0.5rem; padding-top: 0.25rem; }
+.cc-skelet-regel { height: 0.875rem; width: min(16rem, 60%); border-radius: 2px; }
+.cc-skelet-regel.cc-skelet-titel { height: 1.25rem; width: min(30rem, 90%); }
 .cc-skelet { background: linear-gradient(100deg, #eaecf0 40%, #f8f9fa 50%, #eaecf0 60%) #eaecf0; background-size: 200% 100%; animation: cc-skelet 1.4s linear infinite; }
 @keyframes cc-skelet { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .cc-skelet { animation: none; } }
@@ -832,9 +873,13 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-schuif { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; margin: 0.5rem 0; }
 .cc-schuif-kop { font-weight: 700; font-size: 0.875rem; }
 .cc-schuif input[type="range"] { flex: 1 1 8rem; max-width: 14rem; accent-color: var(--color-progressive, #36c); }
-/* The chosen stop always on its own line under the slider: a long one ("Commons caption (at most
-   250 characters)") no longer jumps from beside the slider to under it (wish Olaf, 12-11-2026). */
-.cc-schuif-waarde { font-size: 0.875rem; flex-basis: 100%; }
+/* The chosen stop beside the slider (wish Olaf 6-12-2026), as wide as the longest one (all stops in one
+   grid cell), so it does not jump between beside and under the slider (wish Olaf 12-11-2026). */
+/* Responsive: with room beside the slider it stays there; without, the whole value goes under the
+   slider; narrower still, it wraps within the width (max-width) instead of running out of view. */
+.cc-schuif-waarde { font-size: 0.875rem; display: inline-grid; flex: 0 0 auto; max-width: 100%; }
+.cc-schuif-waarde > span { grid-area: 1 / 1; }
+.cc-schuif-waarde > .cc-schuif-waarde-verborgen { visibility: hidden; }
 /* The Commons-caption switch right behind the length slider: the logo and the switch, no text. */
 .cc-caption-schakelaar { display: inline-flex; align-items: center; gap: 0.3rem; }
 .cc-caption-schakelaar .cdx-toggle-switch { margin: 0; }
@@ -979,6 +1024,9 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 
 /* The two parts of the AI suggestions (description, search terms), each folding away (DetectionPanel.vue). */
 .cc-deel-uitklap > summary .cdx-accordion__header__title { font-size: 0.9375rem; }
+/* Earlier versions folded under a title (VersionCarousel.vue with title): small, as the text around it (wish Olaf 6-12-2026). */
+details.cdx-accordion.cc-versies-uitklap > summary .cdx-accordion__header__title { font-size: 0.8125rem; }
+details.cdx-accordion.cc-versies-uitklap > summary { padding-top: 0.25rem; padding-bottom: 0.25rem; }
 .cc-deel-uitklap { margin-top: 0.25rem; }
 /* Third level inside such a part (e.g. Earlier descriptions under Description of the image):
    smaller again, with a smaller subtitle (wish Olaf). */
@@ -1011,8 +1059,6 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 
 /* An explanation as a short list (From Commons, depicts without a region). */
 .cc-termen-uitleg p { margin: 0 0 0.2rem; }
-.cc-uitleg-lijst { margin: 0 0 0.4rem; padding-left: 1.2rem; }
-.cc-uitleg-lijst li { margin: 0.1rem 0; }
 .cc-uitleg-lijst ul { margin: 0.1rem 0 0; padding-left: 1.2rem; list-style: circle; }
 .cc-termen-bulk { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.75rem; row-gap: 0.25rem; }
 .cc-termen-alles { font-size: 0.8125rem; white-space: nowrap; }
@@ -1048,7 +1094,6 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-bulk .cc-uitleg { margin: 0.25rem 0 0; }
 
 /* "Gegevens van deze afbeelding" (FO 9.7): a wide window with two tabs. */
-.cc-origineel.cdx-dialog { max-width: 52rem; width: 95vw; }
 .cc-origineel-knop { margin-top: 0.75rem; }
 .cc-naar-commons-uitleg p { margin: 0.25rem 0; }
 .cc-naar-commons-uitleg ul { margin: 0.25rem 0; padding-left: 1.25rem; }
@@ -1069,7 +1114,6 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-origineel-zoek { margin: 0.5rem 0; }
 .cc-origineel-treffers { list-style: none; margin: 0.25rem 0; padding: 0; font-size: 0.875rem; }
 .cc-origineel-leeg { margin: 0.5rem 0; font-size: 0.875rem; }
-.cc-origineel-caption { margin-bottom: 0.75rem; }
 .cc-origineel-keuze { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.25rem 0; }
 .cc-te-lang { color: var(--color-destructive, #d73333); }
 .cc-origineel-voet { display: flex; flex-direction: column; gap: 0.4rem; width: 100%; }
@@ -1109,7 +1153,7 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-acties-uitklap .cc-acties-rij { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
 
 /* The search box in the header of the object list, next to All · None · Invert (wish Olaf). */
-.cc-objecten-kop { align-items: center; gap: 0.5rem; }
+.cc-objecten-kop { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 .cc-objecten-rechts { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; justify-content: flex-end; }
 .cc-objecten-zoek.cdx-text-input { width: 11rem; min-width: 8rem; }
 .cc-objecten-zoek .cdx-text-input__input { min-height: 28px; padding-top: 2px; padding-bottom: 2px; font-size: 0.875rem; }
@@ -1258,20 +1302,19 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 .cc-origineel-taal-erbij { margin: 1rem 0 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--cc-rand, #eaecf0); }
 .cc-origineel-taal-invoer { display: flex; gap: 0.5rem; align-items: flex-start; flex-wrap: wrap; }
 .cc-origineel-taal-invoer .cdx-combobox { flex: 1 1 16rem; }
-.cc-origineel-caption { padding-bottom: 0.5rem; border-bottom: 1px solid var(--cc-rand, #eaecf0); }
+.cc-origineel-caption { margin-bottom: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--cc-rand, #eaecf0); }
 .cc-origineel-was { text-decoration: line-through; color: var(--color-subtle, #54595d); }
 .cc-origineel-controle code { white-space: normal; }
 .cc-origineel-vinklijst { list-style: none; padding-left: 0; }
 .cc-origineel-vinklijst > li { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
 /* One fixed height for every step, so the header and the step bar stay in place (wish Olaf
    13-11-2026); a short step leaves space at the bottom. Resizing by hand (movable.js) still wins. */
-.cc-origineel.cdx-dialog { height: min(calc(100vh - 2rem), 56rem); }
 .cc-origineel.cdx-dialog .cdx-dialog__body { flex-grow: 1; }
 /* Step 1 of "Naar Commons" in the look of the Structured data tab on Commons (wish Olaf 13-11-2026). */
 .cc-sdc-blok { margin: 0.75rem 0; padding: 0.75rem 1rem; border: 1px solid var(--border-color-base, #a2a9b1); border-radius: 2px; }
 .cc-sdc-blok-kop { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 .cc-sdc-blok-titel { font-weight: bold; font-size: 0.875rem; }
-.cc-sdc-eigenschap { font-style: italic; font-size: 0.875rem; }
+.cc-sdc-eigenschap { font-weight: normal; font-style: italic; font-size: 0.875rem; }
 .cc-sdc-items { list-style: none; margin: 0.5rem 0 0; padding: 0; }
 .cc-sdc-item { margin: 0 0 3px; padding: 0.35rem 0.5rem; background: var(--background-color-interactive-subtle, #f8f9fa); }
 .cc-sdc-rij { display: flex; align-items: center; gap: 0.5rem; }
@@ -1298,7 +1341,6 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 .cc-origineel-concept { margin-bottom: 0.5rem; }
 /* Step 1 as a table with fixed columns (wish Olaf 13-11-2026): tick box, image, item, Q-id,
    description, status, "choose which". Overrides the flex row above. */
-.cc-sdc-blok .cc-sdc-rij { display: grid; grid-template-columns: 1rem 1.75rem minmax(6rem, 9rem) 5.5rem minmax(6rem, 1fr) 12rem 6.5rem; column-gap: 0.6rem; align-items: center; }
 .cc-sdc-blok .cc-sdc-tabelkop { padding: 0 0.5rem 0.2rem; font-weight: bold; color: var(--color-subtle, #54595d); border-bottom: 1px solid var(--cc-rand, #c8ccd1); margin-bottom: 3px; }
 .cc-sdc-blok .cc-sdc-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cc-sdc-blok .cc-sdc-q { font-variant-numeric: tabular-nums; }
@@ -1307,7 +1349,7 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 .cc-sdc-blok .cc-sdc-actie { text-align: right; }
 .cc-sdc-blok .cc-sdc-kies { margin-left: 0; }
 .cc-sdc-blok .cc-sdc-item { padding: 0.3rem 0.5rem; min-height: 2.6rem; display: flex; flex-direction: column; justify-content: center; }
-.cc-origineel.cdx-dialog { max-width: 66rem; }
+.cc-origineel.cdx-dialog { max-width: 66rem; width: 95vw; height: min(calc(100vh - 2rem), 56rem); }
 /* The draft line at the bottom: small and grey, so it does not draw attention from the steps (wish Olaf 13-11-2026). */
 .cc-origineel .cc-origineel-concept-regel { font-size: 0.75rem; color: var(--color-subtle, #54595d); }
 .cc-origineel .cc-origineel-concept-regel .cc-info-knop,
@@ -1315,7 +1357,7 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 .cc-origineel .cc-origineel-concept-regel .cc-link { font-size: 0.75rem; }
 .cc-sdc-blok .cc-sdc-rij .cc-sdc-status { text-align: left; }
 /* Step 2 as step 1 (wish Olaf 13-11-2026), and bigger thumbnails in both: 3.5rem, with the magnifier. */
-.cc-sdc-blok .cc-sdc-rij { grid-template-columns: 1rem 3.5rem minmax(6rem, 9rem) 5.5rem minmax(6rem, 1fr) 12rem 6.5rem; }
+.cc-sdc-blok .cc-sdc-rij { display: grid; grid-template-columns: 1rem 3.5rem minmax(6rem, 9rem) 5.5rem minmax(6rem, 1fr) 12rem 6.5rem; column-gap: 0.6rem; align-items: center; }
 .cc-sdc-blok .cc-sdc-rij.cc-sdc-rij-nieuw { grid-template-columns: 1rem 3.5rem minmax(8rem, 1fr) 5.5rem minmax(6rem, 1fr) 10rem 1.75rem; align-items: start; }
 .cc-sdc-blok .cc-sdc-rij-nieuw > * { align-self: center; }
 .cc-sdc-blok .cc-sdc-rij-nieuw > .cc-origineel-item { align-self: center; min-width: 0; }
@@ -1336,7 +1378,6 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 /* The whole text, without a scroll bar: the box grows with the length (wish Olaf 1-12-2026; was a fixed height). */
 .cc-gegevens .cc-lengte-tekst { display: inline-block; width: calc(100% - 2rem); line-height: 1.6; padding-right: 0.25rem; vertical-align: top; }
 /* A cut-out: the slider and its value always take the same room, so the answer under it never moves. */
-.cc-object-lengte .cc-schuif-waarde { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-gegevens .cc-lengte-tekst .cc-lengte-ontbreekt { display: block; margin-bottom: 0.3rem; }
 /* The warning that a length is missing reads as a warning: italic (wish Olaf 1-12-2026). */
 .cc-uitleg.cc-lengte-ontbreekt { font-style: italic; color: var(--color-base, #202122); background: var(--background-color-warning-subtle, #fef6e7); border: 1px solid var(--border-color-warning, #ab7f2a); border-radius: 2px; padding: 0.3rem 0.5rem; }
@@ -1374,13 +1415,12 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: 0.8125rem; }
 .cc-beschrijving-kaart { border: 1px solid var(--border-color-base, #a2a9b1); border-radius: 2px; background: var(--background-color-base, #fff); }
 .cc-beschrijving-kaart .cc-kaart-kop { display: flex; align-items: center; gap: 0.75rem 1.5rem; flex-wrap: wrap; padding: 0.4rem 0.75rem; border-bottom: 1px solid var(--border-color-subtle, #c8ccd1); }
 /* A fixed width: the name of the length under the slider (short or long) must not move the slider (Olaf 2-12-2026). */
-.cc-beschrijving-kaart .cc-kaart-kop .cc-object-lengte { margin: 0 0 0 auto; flex: 0 0 21rem; max-width: 100%; min-width: 0; }
+.cc-beschrijving-kaart .cc-object-lengte.cc-lengte-bij-tekst { margin: 0 0 0.4rem; max-width: 100%; min-width: 0; }
 .cc-beschrijving-kaart .cc-gegevens { margin: 0; padding: 0.5rem 0.75rem; }
 .cc-beschrijving-kaart .cc-kaart-voet { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.4rem 0.75rem; border-top: 1px solid var(--border-color-subtle, #c8ccd1); background: var(--background-color-interactive-subtle, #f8f9fa); }
 .cc-beschrijving-kaart .cc-kaart-voet .cc-tekst-acties { margin: 0; }
 .cc-beschrijving-kaart .cc-kaart-voet .cdx-message { margin: 0; }
 .cc-vraag-kaart { margin-top: 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 2px; }
-.cc-vraag-kaart .cc-vraag-knop { margin: 0.5rem 0 0.25rem; }
 /* Background in a box of its own, like "Opnieuw laten beschrijven": the same level (wish Olaf 2-12-2026). */
 /* The cut-out tab: what you can do with it, in a box like the other blocks of the window (wish Olaf
    2-12-2026); a labelled row per kind of action, the trash apart at the bottom right. */

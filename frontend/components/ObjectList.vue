@@ -115,8 +115,9 @@
 </template>
 
 <script setup>
+import { useDebounce } from "../timing.js";
 import { LIMITS } from "../limits.js";
-import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, inject, nextTick, ref, watch } from "vue";
 import { CdxButton, CdxCheckbox, CdxIcon } from "@wikimedia/codex";
 import { cdxIconEdit, cdxIconEye, cdxIconTrash } from "@wikimedia/codex-icons";
 import { objectPath } from "../api.js";
@@ -179,7 +180,7 @@ const language = inject("language", "nl");
 // is out of view. Only the list's own column scrolls (never the page), after a short
 // pause, so moving the mouse across the image does not make the list jump.
 const root = ref(null);
-let scrollTimer = null;
+const scrollLater = useDebounce(150);
 function scrollContainer(element) {
   for (let node = element?.parentElement; node; node = node.parentElement) {
     const overflow = getComputedStyle(node).overflowY;
@@ -222,11 +223,10 @@ function animateScroll(box, target) {
 watch(
   () => props.hovered,
   (id) => {
-    clearTimeout(scrollTimer);
-    if (id) scrollTimer = setTimeout(() => props.hovered === id && revealRow(id), 150);
+    scrollLater.cancel();
+    if (id) scrollLater(() => props.hovered === id && revealRow(id));
   }
 );
-onBeforeUnmount(() => clearTimeout(scrollTimer));
 
 // The height of the list, set by dragging the line under it; remembered in this browser.
 // Without one the list takes the room the column has (and scrolls inside it).

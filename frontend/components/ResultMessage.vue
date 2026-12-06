@@ -8,9 +8,9 @@
   <cdx-message :type="type" :allow-user-dismiss="true" :dismiss-button-label="t('actions.close')" class="cc-zoekresultaat" @user-dismissed="emit('dismiss')">
     {{ text }}
     <!-- Undo of a drawn rectangle: the new object goes to the trash (wish Olaf 13-11-2026). -->
-    <span v-if="result.undo" class="cc-melding-acties"><button type="button" class="cc-link" :disabled="busy" @click="emit('undo')">↶ {{ t("magnifier.undo") }}</button></span>
+    <span v-if="result.undo" class="cc-melding-acties"><undo-link :disabled="busy" @click="emit('undo')" /></span>
     <p v-if="also" class="cc-melding-alinea">
-      {{ also }}<template v-if="result.trashIds?.length"> <button type="button" class="cc-link" :disabled="busy" @click="emit('restore-trash')">↶ {{ t("panel.result_restore_trash") }}</button></template>
+      {{ also }}<template v-if="result.trashIds?.length"> <undo-link :disabled="busy" @click="emit('restore-trash')">{{ t("panel.result_restore_trash") }}</undo-link></template>
     </p>
     <p v-if="result.restoreError" class="cc-melding-alinea">{{ result.restoreError }}</p>
     <ul v-if="merged.length" class="cc-melding-lijst" :aria-label="t('panel.result_merged_into')">
@@ -29,6 +29,7 @@
 </template>
 
 <script setup>
+import UndoLink from "./UndoLink.vue";
 import { CdxMessage } from "@wikimedia/codex";
 import { useT } from "../i18n.js";
 

@@ -15,7 +15,6 @@ import csv
 import io
 import re
 import zipfile
-from datetime import datetime, timezone
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -23,6 +22,7 @@ from PIL import Image
 
 from . import __version__
 from .opslag import read_json, read_store
+from .tijd import now_iso
 
 JPEG_QUALITY = 95
 
@@ -96,7 +96,7 @@ def readme(file):
         "Een uitsnede is een afgeleid werk en valt onder de licentie van het origineel.",
         "Vermeld bij hergebruik de maker en de licentie, en het origineel als bron.",
         "",
-        f"Gemaakt met Commons Mineventory {__version__} op {datetime.now(timezone.utc).isoformat(timespec='seconds')}.",
+        f"Gemaakt met Commons Mineventory {__version__} op {now_iso()}.",
         DISCLAIMER,
     ]
     return "\n".join(lines) + "\n"

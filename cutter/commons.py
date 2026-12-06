@@ -429,6 +429,13 @@ class CommonsClient:
                 continue
             yield from (data.get("entities") or {}).items()
 
+    @classmethod
+    def _other_language(cls, values):
+        """{"taal", "waarde"} of the first of OTHER_LABEL_LANGUAGES with a text in `values`
+        (Wikibase labels or descriptions), or None."""
+        values = values if isinstance(values, dict) else {}
+        return next(({"taal": lang, "waarde": (values.get(lang) or {}).get("value")} for lang in cls.OTHER_LABEL_LANGUAGES if (values.get(lang) or {}).get("value")), None)
+
     @staticmethod
     def _texts(values):
         """{"nl": …, "en": …} from Wikibase labels or descriptions."""
@@ -450,7 +457,7 @@ class CommonsClient:
             for qid, entity in self._wikidata_entities(missing, "labels", languages=languages):
                 values = entity.get("labels") if isinstance(entity.get("labels"), dict) else {}
                 result[qid]["mul"] = (values.get("mul") or {}).get("value")
-                result[qid]["andere"] = next(({"taal": lang, "waarde": (values.get(lang) or {}).get("value")} for lang in self.OTHER_LABEL_LANGUAGES if (values.get(lang) or {}).get("value")), None)
+                result[qid]["andere"] = self._other_language(values)
         return result
 
     def item_info(self, ids):
@@ -463,11 +470,10 @@ class CommonsClient:
 
         def texts(values, mul=False):
             values = values if isinstance(values, dict) else {}
-            other = next(({"taal": lang, "waarde": (values.get(lang) or {}).get("value")} for lang in self.OTHER_LABEL_LANGUAGES if (values.get(lang) or {}).get("value")), None)
-            return {**self._texts(values), **({"mul": (values.get("mul") or {}).get("value")} if mul else {}), "andere": other}
+            return {**self._texts(values), **({"mul": (values.get("mul") or {}).get("value")} if mul else {}), "andere": self._other_language(values)}
 
         return {
-            qid: {"label": texts(entity.get("labels"), mul=True), "beschrijving": texts(entity.get("descriptions"))}
+            qid: {"label": texts(entity.get("labels"), mul=True), "beschrijving": texts(entity.get("descriptions"), mul=True)}
             for qid, entity in self._wikidata_entities(ids, "labels|descriptions", languages=languages)
         }
 

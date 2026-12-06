@@ -12,9 +12,9 @@ merged with each other or with other objects.
 import hashlib
 import math
 import re
-from datetime import datetime, timezone
 
 from . import __version__
+from .tijd import now_iso
 
 _REGION = re.compile(r"^\s*(pct:)?\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*$", re.IGNORECASE)
 
@@ -48,7 +48,7 @@ def _object_id(mid, key):
 def depicts_regions(file, page, labels=None, extracted_items=()):
     """Objects for the P180 statements with P2677 on the file (page 1 only)."""
     labels = labels or {}
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    now = now_iso()
     objects = []
     for statement in (file.get("_sdc") or {}).get("beeldt_af", []):
         positions = statement["kwalificatoren"].get("P2677") or []
@@ -87,7 +87,7 @@ def depicts_regions(file, page, labels=None, extracted_items=()):
 
 def note_regions(file, page, notes):
     """Objects for the file notes ({{ImageNote}}); their text becomes the caption."""
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    now = now_iso()
     objects = []
     for note in notes:
         fx, fy = page["breedte"] / note["dimx"], page["hoogte"] / note["dimy"]

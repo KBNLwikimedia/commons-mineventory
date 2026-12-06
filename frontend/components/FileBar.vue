@@ -20,11 +20,19 @@
     <!-- Calmer and tighter (wish Olaf 3-12-2026): the name with the tools for the whole file on one
          line, one grey line of facts, the licence and rights as chips, and the metadata in two groups
          (on Commons, the work on Wikidata) in one size, with grey labels as on a Commons file page. -->
-    <div v-if="file" class="cc-bestand">
+    <!-- While a file loads: a skeleton in the shape of the header, not the previous file's name. -->
+    <div v-if="loading" class="cc-bestand cc-bestand-skelet" aria-hidden="true">
+      <div class="cc-bestand-miniatuur cc-skelet"></div>
+      <div class="cc-bestand-gegevens">
+        <div class="cc-skelet cc-skelet-regel cc-skelet-titel"></div>
+        <div class="cc-skelet cc-skelet-regel"></div>
+      </div>
+    </div>
+    <div v-else-if="file" class="cc-bestand">
       <img
         v-if="file.ondersteund"
         class="cc-bestand-miniatuur"
-        :src="`/api/v1/bestand/${file.mid}/pagina/1/afbeelding?w=160`"
+        :src="pageImage(file.mid, 160)"
         alt=""
       />
       <div class="cc-bestand-gegevens">
@@ -39,7 +47,7 @@
           <nav class="cc-bestand-hulpmiddelen" :aria-label="t('file.tools')">
             <span v-if="cropTool" class="cc-bestand-hulpmiddel">
               <a :href="cropTool" target="_blank" rel="noopener" :title="t('file.croptool_help')" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconCut" size="small" />{{ t("file.croptool") }}</a>
-              <info-dialog :title="t('file.croptool')" :label="t('panel.info_label', { section: t('file.croptool') })" :paragraphs="[1, 2, 3].map((n) => t(`file.info_croptool_${n}`))" />
+              <info-dialog :title="t('file.croptool')" :paragraphs="[1, 2, 3].map((n) => t(`file.info_croptool_${n}`))" />
             </span>
             <a :href="usageLink" target="_blank" rel="noopener" :title="t('file.usage_help')" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconGlobe" size="small" />{{ t("file.usage") }}</a>
             <a :href="historyLink" target="_blank" rel="noopener" :title="plainText(t('file.history_help'))" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconHistory" size="small" />{{ t("file.history") }}</a>
@@ -51,7 +59,7 @@
         <div class="cc-bestand-feitenrij">
         <p class="cc-bestand-feiten">
           <a :href="`https://commons.wikimedia.org/wiki/Special:EntityPage/${file.mid}`" target="_blank" rel="noopener" :title="t('file.mid_link')">{{ file.mid }}</a>
-          <template v-if="file.werk?.wikidata"> · <a :href="`https://www.wikidata.org/wiki/${file.werk.wikidata}`" target="_blank" rel="noopener" :title="t('file.qid_link', { name: workName })"><wikidata-logo />{{ file.werk.wikidata }}</a></template>
+          <template v-if="file.werk?.wikidata"> · <a :href="wikidataUrl(file.werk.wikidata)" target="_blank" rel="noopener" :title="t('file.qid_link', { name: workName })"><wikidata-logo />{{ file.werk.wikidata }}</a></template>
           <template v-if="file.paginas > 1"> · {{ t("file.pages", { n: file.paginas }) }}</template>
         </p>
         <p class="cc-bestand-chips">
@@ -90,14 +98,14 @@
             <!-- Each category linked to its page on Commons (wish Olaf). -->
             <dd>
               <template v-if="!file.categorieen.length">—</template>
-              <template v-for="(name, i) in file.categorieen" :key="name"><template v-if="i"> · </template><a :href="`https://commons.wikimedia.org/wiki/Category:${encodeURIComponent(name.replace(/ /g, '_'))}`" target="_blank" rel="noopener">{{ name }}</a></template>
+              <template v-for="(name, i) in file.categorieen" :key="name"><template v-if="i"> · </template><a :href="commonsFileUrl(`Category:${name}`)" target="_blank" rel="noopener">{{ name }}</a></template>
             </dd>
             <dt>{{ t("file.depicts") }}</dt>
             <dd>
               <span v-if="!file.sdc.beeldt_af.length">—</span>
               <span v-for="(item, i) in file.sdc.beeldt_af" :key="i" class="cc-depicts">
                 <!-- Linked to the Wikidata item (wish Olaf), named in the language of the interface (wish Olaf 3-12-2026). -->
-                <a v-if="/^Q\d+$/.test(item.waarde || '')" :href="`https://www.wikidata.org/wiki/${item.waarde}`" target="_blank" rel="noopener">{{ statementName(item, language).text }}</a><template v-else>{{ item.label }}</template><language-mark v-if="item.soort === 'item'" :lang="statementName(item, language).lang" /><small v-if="item.positie"> ▭</small>
+                <a v-if="isQid(item.waarde)" :href="wikidataUrl(item.waarde)" target="_blank" rel="noopener">{{ statementName(item, language).text }}</a><template v-else>{{ item.label }}</template><language-mark v-if="item.soort === 'item'" :lang="statementName(item, language).lang" /><small v-if="item.positie"> ▭</small>
               </span>
             </dd>
             <dt>{{ t("file.rights_reasons") }}</dt>
@@ -116,7 +124,7 @@
             <h3 class="cc-metadata-groep">
               <span>
                 {{ t("file.work") }}<wikidata-logo class="cc-wikidata-na" /> ·
-                <a :href="`https://www.wikidata.org/wiki/${file.werk.wikidata}`" target="_blank" rel="noopener">{{ workName }}</a><language-mark :lang="workLanguage" />
+                <a :href="wikidataUrl(file.werk.wikidata)" target="_blank" rel="noopener">{{ workName }}</a><language-mark :lang="workLanguage" />
                 <small class="cc-qid"><qid-link :q="file.werk.wikidata" /></small>
               </span>
               <small class="cc-werk-via">{{ t(file.werk.via === "sdc" ? "file.work_via_sdc" : "file.work_via_template") }}</small>
@@ -143,15 +151,16 @@
 </template>
 
 <script setup>
+import { pageImage } from "../api.js";
 import { plainText } from "../emphasis.js";
 import { computed, inject, ref, watch } from "vue";
 import InfoDialog from "./InfoDialog.vue";
 import WikidataLogo from "./WikidataLogo.vue";
 import { CdxAccordion, CdxButton, CdxField, CdxIcon, CdxInfoChip, CdxMessage, CdxTextInput } from "@wikimedia/codex";
 import { cdxIconCut, cdxIconGlobe, cdxIconHistory, cdxIconLinkExternal, cdxIconSearch } from "@wikimedia/codex-icons";
-import { cropToolLink } from "../state.js";
+import { commonsFileUrl, cropToolLink } from "../state.js";
 import { useT } from "../i18n.js";
-import { pickLanguage, statementName } from "../wikidata.js";
+import { inLanguage, isQid, itemLogo, pickLanguage, statementName, wikidataUrl } from "../wikidata.js";
 import { readableDate } from "../text.js";
 import LanguageMark from "./LanguageMark.vue";
 import QidLink from "./QidLink.vue";
@@ -182,26 +191,25 @@ const workPicked = computed(() => {
 });
 const workName = computed(() => workPicked.value.text || props.file?.werk?.wikidata);
 const workLanguage = computed(() => (workPicked.value.text ? workPicked.value.lang : ""));
-const WIKIDATA = "https://www.wikidata.org/wiki/";
 function itemParts(items) {
   return (items || []).map((item) => ({
-    text: (language === "en" ? item.en || item.nl : item.nl || item.en) || item.id,
-    href: WIKIDATA + item.id,
+    text: inLanguage(item, language) || item.id,
+    href: wikidataUrl(item.id),
     // The logo (P154) of a collection or location, through the server (wish Olaf).
-    logo: item.logo ? `/api/v1/wikidata/${item.id}/logo?w=64` : null,
+    logo: item.logo ? itemLogo(item.id) : null,
   }));
 }
 // {{PD-art|PD-old-70-1923}} → Template:PD-art on Commons; the same template only once.
 const licenceTemplates = computed(() =>
   [...new Set(props.file?.licentie?.sjablonen || [])].map((text) => {
     const name = text.replace(/^\{\{|\}\}$/g, "").split("|")[0].trim();
-    return { text, href: `https://commons.wikimedia.org/wiki/Template:${encodeURIComponent(name.replace(/ /g, "_"))}` };
+    return { text, href: commonsFileUrl(`Template:${name}`) };
   })
 );
 const workRows = computed(() => {
   const work = props.file?.werk;
   if (!work) return [];
-  const description = language === "en" ? work.beschrijving?.en || work.beschrijving?.nl : work.beschrijving?.nl || work.beschrijving?.en;
+  const description = inLanguage(work.beschrijving, language);
   const sizes = (work.afmetingen || []).map((s) => `${t(`file.work_${s.maat}`)} ${Number(s.waarde).toLocaleString(language)}${s.eenheid ? ` ${s.eenheid}` : ""}`);
   const inventory = [...(work.collectie || []).flatMap((c) => c.inventarisnummers || []), ...(work.inventarisnummers || [])];
   const host = (url) => {

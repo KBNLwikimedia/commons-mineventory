@@ -23,7 +23,7 @@
     </section>
     <!-- No depicts yet: as on Commons, the depicts group still comes first, with only the field to add one. -->
     <section v-if="editable && !groups.some((g) => g.property === 'P180')" class="cc-sdc-groep">
-      <h5 class="cc-sdc-kop">{{ t("sdc.depicts_title") }}<br /><a class="cc-sdc-eigenschap" href="https://www.wikidata.org/wiki/Property:P180" target="_blank" rel="noopener">{{ depictsLabel }}</a></h5>
+      <h5 class="cc-sdc-kop">{{ t("sdc.depicts_title") }}<br /><a class="cc-sdc-eigenschap" :href="wikidataUrl('P180')" target="_blank" rel="noopener">{{ depictsLabel }}</a></h5>
       <slot name="depicts-add" />
     </section>
     <section v-for="group in groups" :key="group.property" class="cc-sdc-groep">
@@ -31,7 +31,7 @@
         <span>
           <!-- As on Commons: depicts has a title of its own, with the property below it. -->
           <template v-if="group.property === 'P180'">{{ t("sdc.depicts_title") }}<br /></template>
-          <a :class="{ 'cc-sdc-eigenschap': group.property === 'P180' }" :href="`https://www.wikidata.org/wiki/Property:${group.property}`" target="_blank" rel="noopener">{{ label(group.property) }}</a>
+          <a :class="{ 'cc-sdc-eigenschap': group.property === 'P180' }" :href="wikidataUrl(group.property)" target="_blank" rel="noopener">{{ label(group.property) }}</a>
         </span>
         <!-- Edit, as on Commons: only for the statements taken over from the original. -->
         <button v-if="editable && EDITABLE.includes(group.property) && editing !== group.property" type="button" class="cc-link cc-sdc-edit" @click="startEdit(group)">{{ t("concept.edit_link") }}</button>
@@ -45,15 +45,15 @@
               <span class="cc-leeg">{{ t("sdc.unknown_value") }}</span>
             </template>
             <cdx-text-input v-else-if="value.tijd !== undefined" v-model="value.tijd" :aria-label="label(group.property)" placeholder="1708, 1708-02, 1708-02-28" />
-            <cdx-lookup clearable
+            <!-- Typing forgets the chosen item; choosing one shows its label in the field. -->
+            <wikidata-lookup
               v-else
-              v-model:selected="value.item"
-              v-model:input-value="value.text"
-              :menu-items="value.items || []"
+              fill
+              v-model:text="value.text"
               :placeholder="t('concept.depicts_search')"
-              :start-icon="cdxIconSearch"
-              @input="(text) => search(value, text)"
-              @update:selected="(q) => choose(value, q)"
+              :label="label(group.property)"
+              @update:text="value.item = null"
+              @select="(hit) => (value.item = hit.q)"
             />
             <cdx-button weight="quiet" action="destructive" size="small" :aria-label="t('actions.remove')" :title="t('actions.remove')" @click="draft.splice(i, 1)">×</cdx-button>
           </li>
@@ -95,11 +95,12 @@
 </template>
 
 <script setup>
-import { computed, h, inject, onBeforeUnmount, ref } from "vue";
-import { CdxButton, CdxIcon, CdxLookup, CdxTextInput } from "@wikimedia/codex";
-import { cdxIconEdit, cdxIconSearch } from "@wikimedia/codex-icons";
-import { wikidataSearcher } from "../wikidata.js";
-import { useT } from "../i18n.js";
+import { computed, h, inject, ref } from "vue";
+import { CdxButton, CdxIcon, CdxTextInput } from "@wikimedia/codex";
+import { cdxIconEdit } from "@wikimedia/codex-icons";
+import WikidataLookup from "./WikidataLookup.vue";
+import { inLanguage, isQid, wikidataUrl } from "../wikidata.js";
+import { locale, useT } from "../i18n.js";
 
 const props = defineProps({
   sdc: { type: Object, required: true },
@@ -151,7 +152,7 @@ function addValue(property) {
 }
 
 const draftValid = computed(() =>
-  draft.value.every((v) => v.onbekend || (v.tijd !== undefined ? /^-?\d{1,4}(-\d\d){0,2}$/.test(v.tijd.trim()) : /^Q\d+$/.test(v.item || "")))
+  draft.value.every((v) => v.onbekend || (v.tijd !== undefined ? /^-?\d{1,4}(-\d\d){0,2}$/.test(v.tijd.trim()) : isQid(v.item)))
 );
 
 function saveEdit(property) {
@@ -164,19 +165,6 @@ function saveEdit(property) {
   editing.value = null;
 }
 
-// Wikidata items as you type (a read), for an item value; each row searches on its own.
-const searchers = new Map();
-function search(value, text) {
-  if (!searchers.has(value)) searchers.set(value, wikidataSearcher(language));
-  searchers.get(value).search(text, (items) => {
-    if (items) value.items = items;
-  });
-}
-onBeforeUnmount(() => searchers.forEach((searcher) => searcher.stop()));
-function choose(value, q) {
-  const hit = (value.items || []).find((item) => item.value === q);
-  if (hit) value.text = hit.label;
-}
 const t = useT();
 const language = inject("language", "nl");
 
@@ -185,7 +173,7 @@ const depictsLabel = computed(() => (props.labels.P180 ? label("P180") : t("sdc.
 
 function label(id) {
   const names = props.labels[id];
-  return names?.[language] || names?.[language === "nl" ? "en" : "nl"] || id;
+  return inLanguage(names, language) || id;
 }
 
 const captions = computed(() => Object.values(props.sdc.labels || {}));
@@ -208,8 +196,8 @@ function formatTime(value) {
   if (!match) return value.time;
   const year = Number(match[2]) * (match[1] === "-" ? -1 : 1);
   const precision = value.precision;
-  if (precision >= 11) return new Date(Date.UTC(year, Number(match[3]) - 1, Number(match[4]))).toLocaleDateString(language, { timeZone: "UTC", dateStyle: "long" });
-  if (precision === 10) return new Date(Date.UTC(year, Number(match[3]) - 1, 1)).toLocaleDateString(language, { timeZone: "UTC", year: "numeric", month: "long" });
+  if (precision >= 11) return new Date(Date.UTC(year, Number(match[3]) - 1, Number(match[4]))).toLocaleDateString(locale(language), { timeZone: "UTC", dateStyle: "long" });
+  if (precision === 10) return new Date(Date.UTC(year, Number(match[3]) - 1, 1)).toLocaleDateString(locale(language), { timeZone: "UTC", year: "numeric", month: "long" });
   if (precision === 8) return t("sdc.decade", { year: Math.floor(year / 10) * 10 });
   if (precision === 7) return t("sdc.century", { n: Math.ceil(year / 100) });
   return String(year);
@@ -223,13 +211,13 @@ const SdcValue = (componentProps) => {
   const data = snak.datavalue || {};
   const value = data.value;
   if (data.type === "wikibase-entityid") {
-    return h("a", { href: `https://www.wikidata.org/wiki/${value.id}`, target: "_blank", rel: "noopener" }, label(value.id));
+    return h("a", { href: wikidataUrl(value.id), target: "_blank", rel: "noopener" }, label(value.id));
   }
   if (data.type === "time") return formatTime(value);
   if (data.type === "monolingualtext") return `${value.text} (${value.language})`;
   if (data.type === "quantity") {
     // As on Commons: "5,775,624 byte", "1,928 pixel".
-    const amount = Number(value.amount).toLocaleString(language);
+    const amount = Number(value.amount).toLocaleString(locale(language));
     const unit = String(value.unit || "").startsWith("http") ? label(value.unit.split("/").pop()) : "";
     return unit ? `${amount} ${unit}` : amount;
   }

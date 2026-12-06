@@ -7,7 +7,7 @@
   <header class="cc-kolomkop">
     <h2>
       {{ t(`layout.${column}_title`) }}
-      <info-dialog :title="t(`layout.${column}_title`)" :label="t('panel.info_label', { section: t(`layout.${column}_title`) })" :paragraphs="paragraphs" />
+      <info-dialog :title="t(`layout.${column}_title`)" :paragraphs="paragraphs" />
       <!-- Fold the column away (to a narrow strip). -->
       <cdx-button v-if="closable" weight="quiet" size="small" class="cc-kolom-dicht-knop" :aria-label="t('layout.column_close', { name: t(`layout.${column}_title`) })" :title="t('layout.column_close', { name: t(`layout.${column}_title`) })" @click="emit('close')">
         <cdx-icon :icon="side === 'left' ? cdxIconPrevious : cdxIconNext" size="small" />

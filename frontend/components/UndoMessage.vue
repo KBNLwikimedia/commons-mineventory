@@ -16,7 +16,7 @@
     <em-text :text="note.message.text" />
     <span v-if="note.message.undo || $slots.default" class="cc-melding-acties">
       <button v-if="note.message.undo" type="button" class="cc-link" :disabled="note.busy" @click="note.undo()">
-        {{ note.message.label || `↶ ${t("magnifier.undo")}` }}
+        {{ undoLabel(t, note.message.label) }}
       </button>
       <slot />
     </span>
@@ -27,6 +27,7 @@
 import EmText from "./EmText.vue";
 import { CdxMessage } from "@wikimedia/codex";
 import { useT } from "../i18n.js";
+import { undoLabel } from "../undo.js";
 
 defineProps({ note: { type: Object, required: true } });
 const t = useT();

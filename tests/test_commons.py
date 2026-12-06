@@ -216,8 +216,8 @@ def test_item_info_labels_and_descriptions(tmp_path):
         }
     }
     info = client.item_info(["Q104526", "Q1420", "Q104526", "x"])
-    assert info["Q104526"]["beschrijving"] == {"nl": None, "en": "device for smoking", "andere": None}
+    assert info["Q104526"]["beschrijving"] == {"nl": None, "en": "device for smoking", "mul": None, "andere": None}
     # Neither Dutch nor English: another language, so the interface still shows something (wish Olaf 17-11-2026).
-    assert info["Q1420"]["beschrijving"] == {"nl": None, "en": None, "andere": {"taal": "de", "waarde": "Kraftfahrzeug"}}
+    assert info["Q1420"]["beschrijving"] == {"nl": None, "en": None, "mul": None, "andere": {"taal": "de", "waarde": "Kraftfahrzeug"}}
     assert info["Q1420"]["label"]["nl"] == "auto"
     assert client.item_info(["Q999"]) == {}  # not reachable: left out, no error

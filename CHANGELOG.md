@@ -5,6 +5,44 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-06
+
+### Toegevoegd
+
+- **Soorten afbeelding herzien en uitbreidbaar** (wens Olaf, BACKLOG 18k), na een inventarisatie van de KB-bestanden op Commons (`docs/inventarisatie-soorten-kb.md`):
+  - De vaste lijst heeft nu 34 soorten: vorm, techniek, genre of onderdeel van een pagina (onder meer handschrift, drukwerk, titelpagina, boekband, albumbijdrage, kaart, prent, houtsnede, centsprent, natuurhistorische plaat, initiaal, wapen, kalligrafie, inscriptie), elk met een Wikidata-item. Onderwerpen (persoon, gebouw, dier, plant) zijn eruit; die horen bij *Beeldt af*, en *portret* is de soort voor een persoon (wens Olaf 6-12-2026). Oudere beschrijvingen houden hun soort; *persoon* telt nog mee voor de persoonlijkheidsrechten. De AI krijgt bij elke soort een korte Engelse uitleg.
+  - Zelf een soort toevoegen als Wikidata-item, in het venster met alle soorten; ze geldt voor de hele app (hooguit 25) en de AI kan haar vanaf de volgende vraag kiezen. Verwijderen kan, met *Ongedaan maken*. Server: `cutter/soorten.py`, API `GET/POST /soorten`, `DELETE /soorten/{q}`.
+  - Zelf de soort van een uitsnede kiezen met het potlood bij *Soort*, uit de vaste en de eigen soorten, met *Ongedaan maken*. De vorige soorten staan bij *Eerdere soorten* (de laatste 5), met *Deze gebruiken*, *Deze verwijderen* en *Alle verwijderen*, zoals bij de andere eerdere versies (`versies.py`, `removeVersions`, `VersionCarousel`). API `PUT …/soort`, `…/soort/geschiedenis`.
+  - Het venster met alle soorten: twee even lange kolommen, met het Wikidata-item als link, en een link naar de KB-categorie op Commons. *Lijst van soorten* in de uitleg onder *Laten beschrijven* opent het (zonder (i), als link in de zin); de voorbeelden daar staan in de lijst. In het venster staan bullets, een kleinere letter en achter elk Q-id de korte Wikidata-beschrijving in klein grijs: in de taal van de interface, anders de andere van Nederlands en Engels, anders de meertalige, anders geen (wens Olaf 6-12-2026). Boven de lijst een filter *Alle · Vaste lijst · Eigen*, met de aantallen (wens Olaf 6-12-2026); de uitleg bovenaan zegt waar het potlood staat om zelf een soort te kiezen; het venster heeft een vaste hoogte, zodat het filter op zijn plek blijft. Een eigen soort toevoegen staat in een eigen kader met een kop, met uitleg dat de soort voor alle gebruikers van de app geldt; de uitleg eronder is klein en grijs.
+  - Twee Wikidata-items verbeterd na controle van alle items (wens Olaf): *natuurhistorische plaat* is nu Q11409001 (was Q63385677, wetenschappelijke tekening), *drukwerk* Q1261026 (was Q234460, tekst).
+  - Gedeeld: `frontend/kinds.js` (de lijst voor de hele pagina) en `WikidataLookup.vue` (een zoekveld voor Wikidata-items); `InfoDialog.vue` kreeg een slot en een brede variant.
+
+### Gewijzigd
+
+- **Code: geen dubbele stukken meer voor hetzelfde werk** (wens Olaf 6-12-2026, BACKLOG 18l). Wat op meer plekken apart stond, zit nu op één plek: de voorstellen voor *Beeldt af* (`proposals.js`, uitsnede en hele afbeelding), tijden (`cutter/tijd.py`), Q- en M-id's (`cutter/ids.py`, `isQid`), bedragen (`priceLabel`), datums (`formatDate`, `locale`), taalkeuze (`inLanguage`), het uitvoeren van *Ongedaan maken* (`runUndo`, `undoLabel`, `UndoLink.vue`), tekst met links (`LinkedText.vue`), Wikidata- en Commons-links (`wikidataUrl`, `commonsFileUrl`, `pageImage`, `itemLogo`), plaatjes zonder beeld (`hideImage`), uitstellen (`useDebounce`), bezig en fout (`withBusy`), eigen prompts (`usePromptActions`), eerdere versies terugnemen (`versies.take`), JSON uit een AI-antwoord en kopieën (`json_object`, `copied`), AI-verbruik (`register_ai`), objecten wijzigen (`editing()`, `_find_listed`), de routes voor eerdere bijschriften, soorten en AI-aangevulde versies (`_object_history_routes`) en zeven dubbele CSS-regels. Ook: `soorten.py` gebruikt de gedeelde opslag (een onleesbaar bestand wordt bewaard in plaats van leeg), een ongeldig Q-id geeft overal dezelfde melding (`bad_qid`), labels en beschrijvingen vallen overal op dezelfde manier terug op een andere taal, en een categorielink naar Commons heeft weer een leesbare dubbele punt. Verder werkt de app hetzelfde.
+- *Eerdere soorten* staat ingeklapt onder een kleine kop en klapt open zodra je een andere soort kiest (wens Olaf 6-12-2026). `VersionCarousel.vue` kan dat nu voor elke lijst van eerdere versies (`title`, `v-model:open`).
+- Uitsnedevenster: de schuif *Uitgebreidheid* staat in de regel *Beschrijving*, direct boven de tekst die hij verandert, niet meer in de kop van de kaart. Bij alle schuiven staat de gekozen waarde naast de schuif in plaats van eronder, even breed als de langste waarde, zodat niets verspringt; op een smal scherm gaat de waarde onder de schuif (wens Olaf 6-12-2026). Eén plek: `DetailSlider.vue`.
+- Code: een vervangen versie bewaren (bovenaan, elk één keer, met een maximum) gaat nu overal via één functie, `versies.keep`, bij beschrijvingen van uitsnede en hele afbeelding, prompts, AI-aangevulde versies, bijschriften en soorten; eerst had elk een eigen variant (wens Olaf 6-12-2026). In de app verandert niets.
+- **Eén zoekveld voor Wikidata-items** in de hele app (`WikidataLookup.vue`, wens Olaf 6-12-2026): bij een eigen soort, *Beeldt af* in het uitsnedevenster en het Commons-concept, een ander item voor een rij, een item toevoegen bij het origineel en een waarde in de gestructureerde gegevens. Overal dezelfde vorm: een tekstveld met daaronder de treffers, het label als blauwe link, het Q-id tussen haakjes en de beschrijving, klein; met een plaatje van het item alleen waar dat al zo was, niet bij *Zelf een Wikidata-item toevoegen* in het uitsnedevenster (laadt te traag). De knop *Zoeken* en de aparte lijst eronder bij *Beeldt af* zijn weg: de treffers komen al tijdens het typen.
+- Uitsnedevenster, tab *Beeldt af*: drie blokken met elk een eigen kader en kop: de voorstellen (met *Alle · Geen · Omkeren* onder de kolomkoppen), *Zoektermen opnieuw uit de beschrijving halen* en *Zelf een Wikidata-item toevoegen* (wens Olaf 6-12-2026). In de uitleg is *uitgebreide beschrijving* een link: naar het tabblad *Beschrijving*, met de schuif op de langste lengte (gratis) en de tekst aangewezen. Zonder beschrijving noemt de uitleg alleen de naam van de uitsnede, met een link om haar eerst te laten beschrijven.
+- Soort van een beschrijving: "uit de lijst van n soorten" als link in woorden, in plaats van een (i) (wens Olaf) Het menu om zelf een soort te kiezen is compact: per soort één regel met naam, (Q-id) en de Wikidata-beschrijving heel klein, afgekapt met … (wens Olaf 6-12-2026) Het potlood opent het menu meteen, met de gekozen soort bovenaan.
+- *Laten beschrijven*: elk punt van wat je krijgt begint met een vet steekwoord (**Soort**, **Onderwerp en beschrijving**, **Tekst in en rond het beeld**, **Zoektermen**), en de uitleg bij de soort zegt dat je zelf Wikidata-items aan de lijst kunt toevoegen (wens Olaf 6-12-2026).
+- Kopblok: zolang een ander bestand laadt, staat er een skeleton in plaats van de naam, de id's en de chips van het vorige bestand (wens Olaf).
+- *Uit Commons*, *Beeldt af, zonder regio*: de uitleg (losse items, in bulk, resultaten, nieuw item toevoegen) staat ingeklapt onder *Meer uitleg* (wens Olaf).
+- *Beeldt af, zonder regio* met één item: geen vinkjes, geen *Vinkjes selecteren* en geen knop *Alle items lokaliseren*; het item zelf is de knop, met het bedrag erop. In de uitleg vervalt dan *In bulk* (wens Olaf).
+- Uitsnede, *Laten beschrijven*: in de opsomming staat *Beeldt af (P180)*, zoals elders (wens Olaf).
+- Uitsnede: een venster met alle soorten waaruit de AI kiest (`KindsInfo.vue`), met waarvoor de app de soort gebruikt (het label *Merk*, persoonlijkheidsrechten) en waar de lijst vandaan komt; ook naast de soort van een beschrijving (wens Olaf).
+
+### Gerepareerd
+
+- Tab *Beeldt af*: een item dat je zelf toevoegde, verdween uit de lijst als de voorstellen nog werden opgezocht, en na herladen; nu staat alles uit *Beeldt af* van het Commons-concept in de lijst.
+
+### Documentatie
+
+- Het formulier voor testronde 3 (BACKLOG 18j) is bijgewerkt: https://claude.ai/artifact/2nLhnDSTH9cV43yTLXMcLh (de nog open tests 4 en 12 van ronde 2, eerdere versies, het uitsnedevenster en het kopblok).
+- BACKLOG 18k: soorten afbeelding aan Wikidata koppelen en uitbreidbaar maken.
+- `docs/inventarisatie-soorten-kb.md`: welke soorten afbeeldingen in de KB-categorie op Commons staan (titels van 31.869 bestanden, gestructureerde gegevens van een steekproef van 3.000), als basis voor 18k (wens Olaf).
+
 ## [0.55.0] - 2026-12-03
 
 ### Gewijzigd

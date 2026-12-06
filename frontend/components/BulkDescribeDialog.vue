@@ -149,6 +149,7 @@
 </template>
 
 <script setup>
+import { useDebounce } from "../timing.js";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, ref, watch } from "vue";
@@ -238,7 +239,7 @@ watch(
 );
 
 // The prompt follows the settings (free GET), fetched only while it is unfolded.
-let timer = null;
+const later = useDebounce(300);
 let asked = 0;
 async function loadPrompt() {
   const path = props.paths[shown.value];
@@ -257,8 +258,7 @@ async function loadPrompt() {
   }
 }
 watch([promptOpen, level, margin, hint, shown], () => {
-  clearTimeout(timer);
-  timer = setTimeout(loadPrompt, 300);
+  later(loadPrompt);
 });
 
 // Per object, in the order of the list, the body of its question.

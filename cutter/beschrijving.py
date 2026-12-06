@@ -21,13 +21,13 @@ permission from Olaf.
 """
 
 import base64
+import copy
 from contextlib import nullcontext
 import hashlib
 import json
 import time
 import logging
 import re
-from datetime import datetime, timezone
 from pathlib import Path
 
 from PIL import ImageDraw
@@ -36,11 +36,13 @@ from . import __version__, versies
 from .detectie.meta_sam import extract_output_text
 from .concept import MAX_CAPTION
 from .detectie.basis import INTERNAL_LABELS, DetectionError
+from .ids import QID
 from .detectie.meta_api import MetaClient
 from .export import encode
 from .opruimen import cached_bytes, mark_used, sharded
 from .commons import open_image
 from .opslag import read_json, write_json
+from .tijd import now_iso
 
 logger = logging.getLogger(__name__)
 
@@ -73,11 +75,64 @@ ESTIMATE_OUTPUT_PER_EFFORT = {"minimal": 600, "low": 1100, "medium": 1800, "high
 CHOSEN_EFFORTS = ("low", "medium", "high")
 EFFORTS = ("minimal", "low", "medium", "high", "xhigh", "max")  # "none" gives HTTP 400 on Muse Spark
 
-KINDS = [
-    "logo", "portret", "persoon", "foto", "tekening", "gravure", "schilderij", "miniatuur", "kaart",
-    "grafiek", "strip", "advertentie", "wapen", "initiaal", "ornament", "gebouw", "dier", "plant",
-    "handschrift", "anders",
-]
+# The kinds of image the AI chooses from for a cut-out (soort): the form, technique or genre of the
+# image, or the part of a page it is, not what it shows (that is the subject and Beeldt af).
+# Revised 5-12-2026 (wish Olaf, backlog 18k) after a survey of the KB's files on Commons
+# (docs/inventarisatie-soorten-kb.md); before, the list came from the Delpher Uitsnijder (newspapers)
+# and also had subjects (gebouw, dier, plant). "persoon" went too (wish Olaf 6-12-2026): a figure is a subject, a portrait is the kind; older descriptions keep it, and rechten.PERSON_KINDS still counts it.
+# Per kind: its Wikidata item (checked 5-12-2026) and a short English gloss for the prompt.
+KIND_INFO = {
+    "handschrift": ("Q87167", "page or text of a manuscript"),
+    "drukwerk": ("Q1261026", "page or text of a printed book or document"),
+    "titelpagina": ("Q1339862", "title page"),
+    "boekband": ("Q1125338", "book binding or cover"),
+    "albumbijdrage": ("Q48755281", "contribution to an album amicorum (friendship album)"),
+    "kaart": ("Q4006", "map or atlas plate"),
+    "plattegrond": ("Q18965", "plan of a town or building"),
+    "prent": ("Q11060274", "print, technique unclear"),
+    "gravure": ("Q11835431", "engraving or etching"),
+    "houtsnede": ("Q18219090", "woodcut"),
+    "litho": ("Q15123870", "lithograph"),
+    "centsprent": ("Q1306119", "catchpenny print"),
+    "boekillustratie": ("Q998555", "illustration or plate in a book"),
+    "natuurhistorisch": ("Q11409001", "natural history or scientific illustration (plants, animals, insects)"),
+    "tekening": ("Q93184", "drawing"),
+    "lijntekening": ("Q365552", "line drawing"),
+    "schilderij": ("Q3305213", "painting"),
+    "miniatuur": ("Q282129", "miniature in a manuscript"),
+    "foto": ("Q125191", "photograph"),
+    "portret": ("Q134307", "portrait"),
+    "stadsgezicht": ("Q1935974", "view of a town, castle or building"),
+    "landschap": ("Q191163", "landscape"),
+    "wapen": ("Q14659", "coat of arms"),
+    "initiaal": ("Q378408", "decorated initial"),
+    "ornament": ("Q335261", "ornament or border decoration"),
+    "kalligrafie": ("Q12681", "calligraphy"),
+    "gedicht": ("Q5185279", "poem"),
+    "partituur": ("Q187947", "music notation"),
+    "inscriptie": ("Q1640824", "inscription"),
+    "grafiek": ("Q959962", "chart or diagram"),
+    "strip": ("Q1004", "comic strip"),
+    "advertentie": ("Q37038", "advertisement"),
+    "logo": ("Q1886349", "logo"),
+    "anders": (None, "something else"),
+}
+KINDS = list(KIND_INFO)
+# How many kinds a user chose for a cut-out are kept to go back to (wish Olaf 5-12-2026).
+MAX_KIND_HISTORY = 5
+
+
+def kind_choices(own=()):
+    """The values "soort" may have and the list for the prompt ("handschrift (page or text of a
+    manuscript), …"): the fixed kinds, the own kinds added as Wikidata items (soorten.py, their
+    Q-id with their name), and "anders" last."""
+    entries = [(kind, gloss) for kind, (_, gloss) in KIND_INFO.items() if kind != "anders"]
+    entries += [(k["q"], k.get("en") or k.get("nl") or k["q"]) for k in own]
+    entries.append(("anders", KIND_INFO["anders"][1]))
+    return [kind for kind, _ in entries], ", ".join(f"{kind} ({gloss})" for kind, gloss in entries)
+
+
+KINDS_PROMPT = kind_choices()[1]
 
 SCHEMA = {
     "type": "object",
@@ -107,7 +162,7 @@ TEXT_FIELDS = ["soort", "onderwerp", "onderwerp_en", "bedrijf_of_naam", "tekst_i
 INSTRUCTIONS = """You look at a cut-out from an image on Wikimedia Commons. The cut-out shows one object (for example a coat of arms, portrait, figure, drawing, initial, map or photograph) with a margin around it; the object is in the middle.
 
 Answer in JSON with these fields:
-- soort: what the object is, one of: {kinds}.
+- soort: what kind of image the object is (its form, technique or genre, or the part of a page it is; not what it shows), one of: {kinds}. Give only the value before the brackets.
 - onderwerp: what is depicted, as a short Dutch noun phrase of 2 to 8 words without an article, e.g. "wapen van de familie Van Bronckhorst", "heilige Catharina met rad". This becomes the caption.
 - onderwerp_en: the same in English, e.g. "Coat of arms of the Van Bronckhorst family". This starts the new file name.
 - bedrijf_of_naam: the person, family, company or place it belongs to, if a name is legible or clearly given in the context; otherwise null. Do not guess.
@@ -529,7 +584,7 @@ def show_object_length(description, level):
 
 def page_description_snapshot(overview):
     """The description of the overview as a version for the history: all four lengths."""
-    overview = json.loads(json.dumps(overview))
+    overview = copied(overview)
     sync_description_length(overview)
     made = page_description_made(overview)
     snapshot = {k: overview.get(k) or "" for k in PAGE_DESCRIPTION}
@@ -539,7 +594,7 @@ def page_description_snapshot(overview):
     # How long it was asked to be (the Length slider); before the slider every one was "normaal".
     snapshot["beschrijvingsniveau"] = overview.get("beschrijvingsniveau") or DEFAULT_DESCRIPTION_LEVEL
     snapshot.update({k: overview[k] for k in DESCRIPTION_META if overview.get(k)})
-    return json.loads(json.dumps(snapshot))
+    return copied(snapshot)
 
 
 def inventory_schema(part=None):
@@ -581,13 +636,25 @@ def inventory_instructions(publication, part=None, detail=DEFAULT_DETAIL):
     return text.format(publication=publication, **rules)
 
 
-def parse_inventory(text, max_terms=MAX_TERMS):
-    """The overview from the answer; terms are cleaned, de-duplicated and capped."""
+def json_object(text):
+    """The JSON object in an answer of the AI (also inside a ```json block), or None when there is
+    none or it cannot be read. One place for every answer (wish Olaf 6-12-2026)."""
     match = re.search(r"\{.*\}", text or "", re.S)
     try:
         data = json.loads(match.group(0)) if match else None
     except ValueError:
-        data = None
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def copied(value):
+    """A deep copy of stored JSON data (a description, a version), to change without touching the original."""
+    return copy.deepcopy(value)
+
+
+def parse_inventory(text, max_terms=MAX_TERMS):
+    """The overview from the answer; terms are cleaned, de-duplicated and capped."""
+    data = json_object(text)
     if not isinstance(data, dict):
         # Not JSON: "inventory" does not keep this as an answer (it says so and asks to retry).
         return {"paginasoort": "", "paginasoort_en": "", "samenvatting": " ".join((text or "").split())[:300], "samenvatting_en": "", "tekst": "", "zoektermen": [], "onleesbaar": True}
@@ -722,6 +789,11 @@ def restore_prompts(holder, key="prompt_eigen", history_key="prompt_geschiedenis
     )
 
 
+def _same_text(a, b):
+    """Whether two prompts of your own are the same (their text)."""
+    return a.get("tekst") == b.get("tekst")
+
+
 def apply_own_prompt(holder, text, key="prompt_eigen", history_key="prompt_geschiedenis", label=None):
     """Make `text` the prompt of your own on `holder` (an object, or a page store); None or
     "": back to the app's prompt. The one before goes on top of the history, each text once,
@@ -729,17 +801,13 @@ def apply_own_prompt(holder, text, key="prompt_eigen", history_key="prompt_gesch
     the history)."""
     text = clean_own_prompt(text)
     label = clean_prompt_label(label)
-    previous = holder.get(key)
-    history = [h for h in holder.get(history_key) or [] if h.get("tekst") != text]
-    if previous and previous.get("tekst") != text:
-        history = [previous] + [h for h in history if h.get("tekst") != previous.get("tekst")]
+    history = versies.keep(holder, history_key, holder.get(key), _same_text, MAX_PROMPT_HISTORY, current={"tekst": text})
     # Unique among your other prompts (the one with this same text is replaced, so it does not count).
     label = unique_prompt_label(label, [h.get("label") for h in history])
     if text:
-        holder[key] = {"tekst": text, "bewaard_op": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), **({"label": label} if label else {})}
+        holder[key] = {"tekst": text, "bewaard_op": now_iso(ms=True), **({"label": label} if label else {})}
     else:
         holder.pop(key, None)
-    holder[history_key] = history[:MAX_PROMPT_HISTORY]
 
 
 # Your own prompt for asking a part of the page overview anew (wish Olaf 13-11-2026): the
@@ -846,9 +914,12 @@ OBJECT_TERM_LEVELS = {
 }
 
 
-def object_schema(detail=DEFAULT_DETAIL):
-    """The answer format for a cut-out, with as many search terms as the level of detail allows."""
-    schema = json.loads(json.dumps(SCHEMA))
+def object_schema(detail=DEFAULT_DETAIL, kinds=None):
+    """The answer format for a cut-out, with as many search terms as the level of detail allows,
+    and the kinds to choose from (with the own kinds, kind_choices)."""
+    schema = copied(SCHEMA)
+    if kinds:
+        schema["properties"]["soort"]["enum"] = list(kinds)
     schema["properties"]["wikidata_suggesties"]["maxItems"] = OBJECT_TERM_LEVELS[detail][0]
     return schema
 OBJECT_SUMMARY_LINES = "\n".join(
@@ -858,14 +929,14 @@ OBJECT_SUMMARY_LINES = "\n".join(
 OBJECT_SHOWN = (("nl", "beschrijving"), ("en", "beschrijving_en"))
 
 
-def build_prompt(file, caption=None, hint=None, page_text=None, group=None, members_context=None, surroundings=False, description_level=DEFAULT_DESCRIPTION_LEVEL, clue="", detail=DEFAULT_DETAIL):
+def build_prompt(file, caption=None, hint=None, page_text=None, group=None, members_context=None, surroundings=False, description_level=DEFAULT_DESCRIPTION_LEVEL, clue="", detail=DEFAULT_DETAIL, kinds_text=KINDS_PROMPT):
     # All four lengths are asked at once (wish Olaf 17-11-2026); description_level only says
     # which one is shown, so it no longer changes the question.
     caption = " ".join((caption or "").split())[:CONTEXT_CHARS]
     most, terms_rule = OBJECT_TERM_LEVELS.get(detail) or OBJECT_TERM_LEVELS[DEFAULT_DETAIL]
     prompt = INSTRUCTIONS.format(
         descriptions=OBJECT_SUMMARY_LINES,
-        kinds=", ".join(KINDS),
+        kinds=kinds_text,
         max_suggestions=most,
         terms_rule=terms_rule,
         title=f'"{file.get("naam") or file.get("titel")}"',
@@ -944,20 +1015,16 @@ def clean_terms(terms, limit):
     cleaned = []
     for term in terms if isinstance(terms, list) else []:
         term = " ".join(str(term or "").split())
-        if term and len(term) <= 80 and not re.fullmatch(r"[Qq]\d+", term) and term.lower() not in {t.lower() for t in cleaned}:
+        if term and len(term) <= 80 and not QID.fullmatch(term.upper()) and term.lower() not in {t.lower() for t in cleaned}:
             cleaned.append(term)
     return cleaned[:limit]
 
 
-def parse_answer(text, max_suggestions=MAX_SUGGESTIONS):
+def parse_answer(text, max_suggestions=MAX_SUGGESTIONS, kinds=None):
     """The JSON object in the answer (also inside a ```json block). Unknown
     fields are dropped; an unreadable answer becomes the description itself
     with low certainty. Suggestions that look like Q-ids are dropped."""
-    match = re.search(r"\{.*\}", text or "", re.S)
-    try:
-        data = json.loads(match.group(0)) if match else None
-    except ValueError:
-        data = None
+    data = json_object(text)
     if not isinstance(data, dict):
         result = {key: None for key in TEXT_FIELDS}
         result.update(
@@ -974,7 +1041,7 @@ def parse_answer(text, max_suggestions=MAX_SUGGESTIONS):
         value = data.get(key)
         # Capped: an answer can never be longer than a field reasonably is (MAX_FIELD).
         result[key] = " ".join(value.split())[:MAX_FIELD] if isinstance(value, str) and value.strip() else None
-    if result["soort"] not in KINDS:
+    if result["soort"] not in (kinds or KINDS):
         result["soort"] = "anders"
     if result["zekerheid"] not in ("hoog", "middel", "laag"):
         result["zekerheid"] = "laag"
@@ -1131,7 +1198,7 @@ def _apply_hand_edit(target, changes):
     if not original:
         target.pop("ai_origineel")
     target["bewerkt"] = bool(original)
-    target["bewerkt_op"] = datetime.now(timezone.utc).isoformat(timespec="milliseconds")  # unique per version
+    target["bewerkt_op"] = now_iso(ms=True)  # unique per version
 
 
 class DescriptionService:
@@ -1145,6 +1212,10 @@ class DescriptionService:
         self.config = config
         self.cache_dir = Path(cache_dir) / "beschrijvingen"
         self._combos = None  # (time, {(hint, margin)}) — see _asked_combinations
+        self.kinds = None  # soorten.KindStore: the own kinds (set by the app; without it the fixed list)
+
+    def _kind_choices(self):
+        return kind_choices(self.kinds.own() if self.kinds else ())
 
     def _model(self, file, wanted):
         choice = choose_model(file, self.config)
@@ -1250,7 +1321,7 @@ class DescriptionService:
         members_context = group_context(obj) if group else ""
         surroundings = bool(group) and margin > 0
         clue, clue_source = detection_clue(obj)
-        standard = build_prompt(file, self._caption(obj), hint, page_text, group, members_context, surroundings, description_level, clue, detail)
+        standard = build_prompt(file, self._caption(obj), hint, page_text, group, members_context, surroundings, description_level, clue, detail, self._kind_choices()[1])
         own = ((obj.get("prompt_eigen") or {}).get("tekst") or "").strip()
         prompt = (own + quoted_hint(hint) if hint else own) if own else standard
         return {
@@ -1382,9 +1453,10 @@ class DescriptionService:
             data_url, size = crop_with_margin(self._source_image(file, n), page["breedte"], obj["box"], margin)
             prompt = question["prompt"]
 
-            body = self.vision.describe(choice["model"], prompt, data_url, self.objects.public(file, n, obj), effort, object_schema(detail))
+            kinds = self._kind_choices()[0]
+            body = self.vision.describe(choice["model"], prompt, data_url, self.objects.public(file, n, obj), effort, object_schema(detail, kinds))
             tokens, amount = self._tokens_and_cost(body, choice["model"], effort)
-            answer = parse_answer(output_text(body), OBJECT_TERM_LEVELS[detail][0])
+            answer = parse_answer(output_text(body), OBJECT_TERM_LEVELS[detail][0], kinds)
             description = {
                 **answer,
                 # Which length is shown: set by show_object_length below (all four are there).
@@ -1406,24 +1478,13 @@ class DescriptionService:
                 "alleen_naar": group or None,  # a group: the AI was asked to look at its members only
                 "marge": margin,
                 "paginatekst": bool(page_text),
-                "tijdstempel": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "tijdstempel": now_iso(),
                 "appversie": __version__,
             }
             if self.vision.betaald:
-                self.objects.verbruik.register(
-                    {
-                        "soort": "beschrijving",
-                        "bestand": file["mid"],
-                        "titel": file["titel"],
-                        "pagina": n,
-                        "object": object_id,
-                        "term": f"Wat staat hierop? ({choice['model']})",
-                        "model": choice["model"],
-                        "redeneren": effort,
-                        "tokens": description["tokens"],
-                    },
-                    cost=amount,
-                    user=user,
+                self.objects.verbruik.register_ai(
+                    "beschrijving", file, n, f"Wat staat hierop? ({choice['model']})", choice["model"], amount, user,
+                    object=object_id, redeneren=effort, tokens=description["tokens"],
                 )
         write_json(path, description)
         description["uit_cache"] = False
@@ -1460,23 +1521,18 @@ class DescriptionService:
             with self._booking(user, choice["model"], effort, TERMS_INPUT_TOKENS):
                 body = self.vision.describe(choice["model"], prompt, None, self.objects.public(file, n, obj), effort, terms_schema(detail))
                 tokens, amount = self._tokens_and_cost(body, choice["model"], effort, TERMS_INPUT_TOKENS)
-                match = re.search(r"\{.*\}", output_text(body) or "", re.S)
-                try:
-                    data = json.loads(match.group(0)) if match else {}
-                except ValueError:
-                    data = {}
+                data = json_object(output_text(body)) or {}
                 if not isinstance(data, dict) or not isinstance(data.get("wikidata_suggesties"), list):
                     raise DetectionError("Het antwoord van de AI was niet te lezen; probeer het opnieuw.", status=502, code="unreadable_answer")
                 found = {
                     "wikidata_suggesties": clean_terms(data["wikidata_suggesties"], most),
                     "model": choice["model"], "redeneren": effort, "detailniveau": detail, "tokens": tokens, "kosten_usd": amount,
-                    "tijdstempel": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "tijdstempel": now_iso(),
                 }
                 if self.vision.betaald:
-                    self.objects.verbruik.register(
-                        {"soort": "beschrijving", "bestand": file["mid"], "titel": file["titel"], "pagina": n, "object": object_id,
-                         "term": f"Zoektermen uit de beschrijving ({choice['model']})", "model": choice["model"], "redeneren": effort, "tokens": tokens},
-                        cost=amount, user=user,
+                    self.objects.verbruik.register_ai(
+                        "beschrijving", file, n, f"Zoektermen uit de beschrijving ({choice['model']})", choice["model"], amount, user,
+                        object=object_id, redeneren=effort, tokens=tokens,
                     )
             write_json(path, found)
         with self.objects.editing(file, n, object_id) as (_store, obj):
@@ -1507,8 +1563,7 @@ class DescriptionService:
         current = obj.get("beschrijving")
         if not current:
             return
-        history = [h for h in obj.get("beschrijving_geschiedenis", []) if not self._same(h, current)]
-        obj["beschrijving_geschiedenis"] = [current, *history][:MAX_HISTORY]
+        versies.keep(obj, "beschrijving_geschiedenis", current, self._same, MAX_HISTORY)
 
     def _asked_combinations(self):
         """Every (hint, margin) asked so far, from the description cache. Read
@@ -1608,8 +1663,8 @@ class DescriptionService:
         with self.objects.editing(file, n, object_id) as (_store, obj):
             shown = (obj.get("beschrijving") or {}).get("beschrijvingsniveau")
             self._keep_in_history(obj)
-            chosen = json.loads(json.dumps({k: v for k, v in chosen.items() if k != "versie"}))
-            obj["beschrijving_geschiedenis"] = [h for h in obj.get("beschrijving_geschiedenis", []) if not self._same(h, chosen)]
+            chosen = copied({k: v for k, v in chosen.items() if k != "versie"})
+            versies.take(obj, "beschrijving_geschiedenis", lambda h: self._same(h, chosen))
             # With all four lengths the slider stays where it was.
             if shown in (chosen.get("beschrijvingen") or {}) and shown != chosen.get("beschrijvingsniveau"):
                 show_description_length(chosen, shown, OBJECT_SHOWN)
@@ -1637,6 +1692,8 @@ class DescriptionService:
             raise DetectionError(f"Alleen deze velden zijn te bewerken: {', '.join(EDITABLE)}, en beschrijvingsniveau.", status=400, code="invalid_body")
         if level is not None and level not in OBJECT_DESCRIPTION_LEVELS:
             raise DetectionError(f"Onbekend beschrijvingsniveau '{level}'; kies uit {', '.join(OBJECT_DESCRIPTION_LEVELS)}.", status=400, code="invalid_body")
+        # Not objects.editing(): a new length is written at once and stays, also when the edit after
+        # it is refused (editing() writes nothing after an error).
         with self.objects.lock:
             store = self.objects._load_store(file, n)
             obj = self.objects._find_in(store, object_id)
@@ -1646,7 +1703,7 @@ class DescriptionService:
             if level is not None and level != description.get("beschrijvingsniveau"):
                 if not (description.get("beschrijvingen") or {}).get(level):
                     raise DetectionError("Deze lengte is nog niet gemaakt: vraag de beschrijving opnieuw, dan komen alle vier de lengtes.", status=409, code="length_not_made")
-                description = obj["beschrijving"] = json.loads(json.dumps(description))
+                description = obj["beschrijving"] = copied(description)
                 show_description_length(description, level, OBJECT_SHOWN)
                 self.objects._write_store(file, n, store)
             if description.get("beschrijvingsniveau") == "caption" and any(len(changes.get(field, "").strip()) > CAPTION_MAX for _, field in OBJECT_SHOWN):
@@ -1656,11 +1713,51 @@ class DescriptionService:
             # Version history: the version as it was goes into the history first, so
             # a hand edit can be undone later, like an AI answer (Eerdere beschrijvingen).
             self._keep_in_history(obj)
-            obj["beschrijving_geschiedenis"][0] = json.loads(json.dumps(obj["beschrijving_geschiedenis"][0]))
-            description = obj["beschrijving"] = json.loads(json.dumps(description))
+            obj["beschrijving_geschiedenis"][0] = copied(obj["beschrijving_geschiedenis"][0])
+            description = obj["beschrijving"] = copied(description)
             _apply_hand_edit(description, {field: value.strip() for field, value in changes.items()})
             sync_description_length(description, OBJECT_SHOWN)  # the edit belongs to the length shown
             self.objects._write_store(file, n, store)
+        return self.objects.public(file, n, obj)
+
+    def set_kind(self, file, n, object_id, kind):
+        """Choose the kind of a described cut-out yourself (wish Olaf 5-12-2026): a fixed kind or an
+        own kind (its Q-id, soorten.py). The kind before goes on top of "soort_geschiedenis" (each
+        kind once, the last MAX_KIND_HISTORY), to go back to; it is no new version of the description."""
+        with self.objects.editing(file, n, object_id) as (_store, obj):
+            # A kind of the list, or one this cut-out had before (Undo, also of a kind from an older list).
+            earlier = [h.get("soort") for h in obj.get("soort_geschiedenis") or []]
+            if not isinstance(kind, str) or kind not in (*self._kind_choices()[0], *earlier):
+                raise DetectionError("Onbekende soort; kies uit de lijst van soorten.", status=400, code="unknown_kind")
+            description = obj.get("beschrijving")
+            if not description:
+                raise DetectionError("Dit object heeft nog geen beschrijving.", status=409, code="no_description")
+            previous = description.get("soort")
+            if previous == kind:
+                return self.objects.public(file, n, obj)
+            gone = {"soort": previous, "door": description.get("soort_door") or "ai", "bewaard_op": now_iso(ms=True)} if previous else None
+            versies.keep(obj, "soort_geschiedenis", gone, lambda a, b: a.get("soort") == b.get("soort"), MAX_KIND_HISTORY, current={"soort": kind})
+            description = obj["beschrijving"] = copied(description)
+            description["soort"] = kind
+            description["soort_door"] = "gebruiker"
+        return self.objects.public(file, n, obj)
+
+    def forget_kind_versions(self, file, n, object_id, version=None):
+        """Remove one earlier kind (its "bewaard_op") or, without `version`, all of them; kept once
+        for Undo (versies.py). Returns the object and how many went."""
+        with self.objects.editing(file, n, object_id) as (_store, obj):
+            which = None if version is None else (lambda h: h.get("bewaard_op") == version)
+            gone = versies.forget(obj, "soort_geschiedenis", which, missing="Deze eerdere soort bestaat niet (meer).")
+        return self.objects.public(file, n, obj), gone
+
+    def restore_kind_versions(self, file, n, object_id):
+        """Undo the last delete of earlier kinds (one or all), after any made since."""
+        with self.objects.editing(file, n, object_id) as (_store, obj):
+            current = (obj.get("beschrijving") or {}).get("soort")
+            versies.restore(
+                obj, "soort_geschiedenis", same=lambda a, b: a.get("soort") == b.get("soort"), is_current=lambda e: e.get("soort") == current,
+                order=lambda h: h.get("bewaard_op") or "", limit=MAX_KIND_HISTORY,
+            )
         return self.objects.public(file, n, obj)
 
     def remove(self, file, n, object_id):
@@ -1776,24 +1873,13 @@ class DescriptionService:
                 "kosten_usd": amount,
                 "verstuurde_afmetingen": list(image.size),
                 "versie": INVENTORY_VERSION,
-                "tijdstempel": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+                "tijdstempel": now_iso(ms=True),
                 "appversie": __version__,
             }
             if self.vision.betaald:
-                self.objects.verbruik.register(
-                    {
-                        "soort": "inventaris",
-                        "bestand": file["mid"],
-                        "titel": file["titel"],
-                        "pagina": n,
-                        "term": f"Wat staat op deze pagina?{PART_LOG.get(part, '')} ({choice['model']})",
-                        "deel": part,
-                        "model": choice["model"],
-                        "redeneren": effort,
-                        "tokens": overview["tokens"],
-                    },
-                    cost=amount,
-                    user=user,
+                self.objects.verbruik.register_ai(
+                    "inventaris", file, n, f"Wat staat op deze pagina?{PART_LOG.get(part, '')} ({choice['model']})", choice["model"], amount, user,
+                    deel=part, redeneren=effort, tokens=overview["tokens"],
                 )
         if unreadable:
             raise DetectionError(
@@ -1902,8 +1988,7 @@ class DescriptionService:
         with its terms stay. Free."""
         if part is not None and part not in INVENTORY_PARTS:
             raise DetectionError(f"Onbekend deel '{part}'; kies uit {', '.join(INVENTORY_PARTS)}.", status=404, code="not_found")
-        with self.objects.lock:
-            store = self.objects._load_store(file, n)
+        with self.objects.editing_store(file, n) as store:
             overview = store.get("inventaris")
             if not overview:
                 return {"verwijderd": False, "inventaris": None}
@@ -1920,7 +2005,6 @@ class DescriptionService:
                 (overview.get("delen") or {}).pop(part, None)
                 if not any(overview.get(key) for keys in INVENTORY_PARTS.values() for key in keys):
                     store.pop("inventaris")
-            self.objects._write_store(file, n, store)
         return {"verwijderd": True, "inventaris": store.get("inventaris")}
 
     def _store_inventory_part(self, file, n, part, answer, user=None):
@@ -1966,8 +2050,7 @@ class DescriptionService:
         if not any(overview.get(k) for k in PAGE_DESCRIPTION):
             return
         snapshot = page_description_snapshot(overview)
-        history = [h for h in store.get("inventaris_geschiedenis", []) if h.get("versie") != snapshot["versie"]]
-        store["inventaris_geschiedenis"] = [snapshot, *history][:30]
+        versies.keep(store, "inventaris_geschiedenis", snapshot, lambda a, b: a.get("versie") == b.get("versie"), 30)
 
     def edit_inventory(self, file, n, changes):
         """Change the description of the overview by hand (kind, summary, text
@@ -1984,6 +2067,8 @@ class DescriptionService:
             raise DetectionError(f"Een tekst is hooguit {MAX_FIELD} tekens.", status=400, code="invalid_body")
         if level is not None and level not in DESCRIPTION_LEVELS:
             raise DetectionError(f"Onbekend beschrijvingsniveau '{level}'; kies uit {', '.join(DESCRIPTION_LEVELS)}.", status=400, code="invalid_body")
+        # Not objects.editing_store(): a new length is written at once and stays, also when the edit
+        # after it is refused (editing_store() writes nothing after an error).
         with self.objects.lock:
             store = self.objects._load_store(file, n)
             overview = store.get("inventaris")
@@ -1992,7 +2077,7 @@ class DescriptionService:
             if level is not None and level != overview.get("beschrijvingsniveau"):
                 if not (overview.get("beschrijvingen") or {}).get(level):
                     raise DetectionError("Deze lengte is nog niet gemaakt: vraag de beschrijving opnieuw, dan komen alle vier de lengtes.", status=409, code="length_not_made")
-                overview = store["inventaris"] = json.loads(json.dumps(overview))
+                overview = store["inventaris"] = copied(overview)
                 show_description_length(overview, level)
                 self.objects._write_store(file, n, store)
             changes = {field: value.strip() for field, value in changes.items()}
@@ -2001,7 +2086,7 @@ class DescriptionService:
             if all((overview.get(field) or "") == value for field, value in changes.items()):
                 return {"inventaris": overview}  # nothing changes: no new version
             self._keep_page_description(store)
-            overview = store["inventaris"] = json.loads(json.dumps(overview))
+            overview = store["inventaris"] = copied(overview)
             _apply_hand_edit(overview, changes)
             sync_description_length(overview)
             self.objects._write_store(file, n, store)
@@ -2025,7 +2110,7 @@ class DescriptionService:
             if chosen is None:
                 raise DetectionError("Die eerdere beschrijving bestaat niet (meer).", status=404, code="not_found")
             self._keep_page_description(store)
-            overview = json.loads(json.dumps(store.get("inventaris") or {"zoektermen": []}))
+            overview = copied(store.get("inventaris") or {"zoektermen": []})
             shown = overview.get("beschrijvingsniveau")
             for key in (*DESCRIPTION_META, "beschrijvingen"):
                 overview.pop(key, None)
@@ -2033,14 +2118,14 @@ class DescriptionService:
             overview.update({k: chosen[k] for k in DESCRIPTION_META if chosen.get(k)})
             overview["beschrijvingsniveau"] = chosen.get("beschrijvingsniveau") or DEFAULT_DESCRIPTION_LEVEL
             if chosen.get("beschrijvingen"):  # all four lengths come back; the slider stays where it was
-                overview["beschrijvingen"] = json.loads(json.dumps(chosen["beschrijvingen"]))
+                overview["beschrijvingen"] = copied(chosen["beschrijvingen"])
                 if shown in overview["beschrijvingen"] and shown != overview["beschrijvingsniveau"]:
                     show_description_length(overview, shown)
             overview["delen"] = {**(overview.get("delen") or {}), "beschrijving": {"model": chosen.get("model"), "tijdstempel": chosen.get("tijdstempel")}}
             overview.setdefault("model", chosen.get("model"))
             overview.setdefault("tijdstempel", chosen.get("tijdstempel"))
             store["inventaris"] = overview
-            store["inventaris_geschiedenis"] = [h for h in store["inventaris_geschiedenis"] if h.get("versie") != version]
+            versies.take(store, "inventaris_geschiedenis", lambda h: h.get("versie") == version)
         return {"inventaris": overview, "geschiedenis": self.inventory_history(file, n)}
 
     def forget_inventory_version(self, file, n, version):

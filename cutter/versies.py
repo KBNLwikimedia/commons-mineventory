@@ -1,8 +1,9 @@
 """Earlier versions of something the user keeps: one place for every history in the app (wish Olaf
 2-12-2026). Descriptions of a cut-out and of the whole image, prompts of your own, AI-completed
 versions and captions all keep a list of earlier versions on their holder (an object or a page
-store), newest first. These helpers remove one or all of them and bring the last removal back
-(Undo), with the same rules and messages everywhere.
+store), newest first. These helpers keep a version that is replaced (keep), remove one or all of
+them and bring the last removal back (Undo), with the same rules and messages everywhere (wish Olaf
+6-12-2026: one module, no separate code per history).
 
 A history is a list of dicts under `history_key`; what was removed last is kept once under
 "<history_key>_gewist" (and, for histories that also hide answers still in a cache, the ids hidden by
@@ -18,6 +19,32 @@ def _wiped(history_key):
 
 def _unhidden(history_key):
     return f"{history_key}_verborgen_gewist"
+
+
+def keep(holder, history_key, previous, same, limit, current=None):
+    """Keep `previous`, the version that is being replaced, on top of the history: newest first,
+    each version once (`same(a, b)`), never the version that becomes current (`current`), at most
+    `limit`. Without a `previous` (or when it is the same as `current`) only the duplicates go.
+    Returns the new history."""
+    def dup(entry, other):
+        return other is not None and same(entry, other)
+
+    if previous and dup(previous, current):
+        previous = None
+    history = [h for h in holder.get(history_key) or [] if not dup(h, current) and not (previous and dup(h, previous))]
+    if previous:
+        history.insert(0, previous)
+    holder[history_key] = history[:limit]
+    return holder[history_key]
+
+
+def take(holder, history_key, which):
+    """An earlier version becomes current again: it leaves the history (every entry for which
+    `which(entry)` is true). Not kept for Undo: it is the current version now. Returns what went."""
+    history = list(holder.get(history_key) or [])
+    taken = [h for h in history if which(h)]
+    holder[history_key] = [h for h in history if not which(h)]
+    return taken
 
 
 def forget(holder, history_key, which=None, hidden_key=None, hide=(), missing="Deze eerdere versie bestaat niet (meer)."):

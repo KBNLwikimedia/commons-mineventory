@@ -98,7 +98,7 @@
         </side-panes>
         <dl class="cc-gegevens">
           <dt>{{ t("magnifier.source") }}</dt>
-          <dd>{{ sourceLabel(object, t) }}<template v-if="groupNames">: {{ groupNames }}</template> <ai-badge v-if="object.bron === 'sam'" kind="detectie" :model="object.herkomst?.model || config.sam_model" :score="object.score" /><template v-if="object.wikidata"> · <a :href="`https://www.wikidata.org/wiki/${object.wikidata}`" target="_blank" rel="noopener">{{ object.wikidata }}</a></template></dd>
+          <dd>{{ sourceLabel(object, t) }}<template v-if="groupNames">: {{ groupNames }}</template> <ai-badge v-if="object.bron === 'sam'" kind="detectie" :model="object.herkomst?.model || config.sam_model" :score="object.score" /><template v-if="object.wikidata"> · <a :href="wikidataUrl(object.wikidata)" target="_blank" rel="noopener">{{ object.wikidata }}</a></template></dd>
           <!-- Also while Undo waits after the last word went (Olaf: the row and its Undo disappeared). -->
           <template v-if="(object.ook || []).length || alsoPending">
             <dt>{{ t("objects.also_found_as_title") }}</dt>
@@ -156,10 +156,7 @@
             <undo-message :note="captionNote" />
             <!-- What the caption is for, in plain words for someone new to the app (wish Olaf 2-12-2026). -->
             <p class="cc-uitleg cc-bijschrift-uitleg">
-              <template v-for="(part, i) in textParts(t('magnifier.caption_help'), { describe_tab: { href: describeTabUrl, label: t('describe.title') } })" :key="i">
-                <a v-if="part.link" :href="part.link.href" @click.prevent="showDescribeTab"><em>{{ part.link.label }}</em></a>
-                <em-text v-else :text="part.text" />
-              </template>
+              <linked-text :text="t('magnifier.caption_help')" :links="{ describe_tab: { href: describeTabUrl, label: t('describe.title'), em: true, onClick: showDescribeTab } }" />
             </p>
             <!-- Earlier captions, one at a time, as with the descriptions and prompts (wish Olaf 2-12-2026):
                  use one again, remove one, or all of them when there are more than five; Undo after each. -->
@@ -202,7 +199,7 @@
             <span class="cc-uitsnede-actie-knoppen">
             <!-- No shape yet (a rectangle): the AI image detection finds the outline, for a transparent PNG. -->
             <cdx-button action="progressive" v-if="!object.masker" :disabled="refineBusy" :title="t('magnifier.refine_mask_help')" @click="emit('refine', object)">
-              {{ t("magnifier.refine_mask", { cost: config.betaald ? money(config.sam_usd, config.taal) : t("panel.free").replace(/[()]/g, "") }) }}
+              {{ t("magnifier.refine_mask", { cost: priceLabel(config.sam_usd, config.betaald, config.taal, t, { brackets: false }) }) }}
             </cdx-button>
             <!-- Fill in what is missing (Muse Image): invented by AI, kept apart from the cut-out (7.7). -->
             <!-- Only the first time; asking again is on the AI-completed tab (wish Olaf). -->
@@ -345,8 +342,8 @@
                 <!-- Block 1 of 3 (wish Olaf 1-12-2026): the answer as one card. Head: title and length
                      slider; body: the fields; foot: what you can do with it and what that did. -->
                 <section v-if="description" class="cc-antwoord cc-beschrijving-kaart">
-                  <!-- All four lengths come at once, as for the whole image: the slider shows another one,
-                       live and free, with the Commons-caption switch (wish Olaf 17-11-2026). -->
+                  <!-- All four lengths come at once, as for the whole image: the slider (in the Beschrijving row)
+                       shows another one, live and free (wish Olaf 17-11-2026). -->
                   <div class="cc-kaart-kop">
                     <!-- Which version this is, with its time (wish Olaf 2-12-2026): it is not in the earlier
                          descriptions until another one replaces it. -->
@@ -354,13 +351,42 @@
                       <h4 class="cc-kaart-titel">{{ t("describe.subtab_description") }}</h4>
                       <p v-if="currentStamp" class="cc-klein cc-uitleg cc-huidige-versie">{{ currentStamp }}</p>
                     </div>
-                    <div class="cc-termen-bron cc-object-lengte">
-                      <description-length v-model="descLevel" :disabled="busy || Boolean(editingGroup) || oneLength" prefix="objdetail" />
-                    </div>
                   </div>
                   <dl class="cc-gegevens">
-                    <dt>{{ t("describe.kind") }} <ai-badge kind="soort" :model="description.model" /></dt>
-                    <dd>{{ fixedValue("kind", description.soort) }} · {{ t("describe.certainty") }}: {{ fixedValue("certainty", description.zekerheid) }}</dd>
+                    <dt>{{ t("describe.kind") }} <ai-badge v-if="description.soort_door !== 'gebruiker'" kind="soort" :model="description.model" /></dt>
+                    <!-- The kind: chosen by the AI from the list, or by you (wish Olaf 5-12-2026): the pencil
+                         opens the list of all kinds (also your own); the kinds before stay to go back to. -->
+                    <dd class="cc-soort-veld">
+                      <template v-if="kindEditing">
+                        <!-- Compact, as the Wikidata search field: name and (Q-id) on one line (wish Olaf 6-12-2026). -->
+                        <cdx-select ref="kindSelect" class="cc-soort-keuze" :selected="description.soort" :menu-items="kindMenu" :menu-config="{ visibleItemLimit: 14 }" :default-label="t('kinds.choose')" :aria-label="t('kinds.choose')" :disabled="busy" @update:selected="chooseKind">
+                          <!-- Name and (Q-id), then the item's Wikidata description very small, cut off with "…" (wish Olaf 6-12-2026). -->
+                          <template #menu-item="{ menuItem }"><span class="cc-soort-optie"><span class="cc-soort-optie-naam">{{ menuItem.label }}<span v-if="menuItem.description" class="cc-klein">{{ ` (${menuItem.description})` }}</span></span><span v-if="kindDescription(menuItem.description, language).text" class="cc-soort-omschrijving cc-afkappen" :title="kindDescription(menuItem.description, language).text">{{ kindDescription(menuItem.description, language).text }}</span></span></template>
+                        </cdx-select>
+                        <cdx-button weight="quiet" size="small" @click="kindEditing = false">{{ t("actions.cancel") }}</cdx-button>
+                      </template>
+                      <template v-else>
+                        {{ kindLabel(description.soort).text }}<language-mark v-if="kindLabel(description.soort).lang" :lang="kindLabel(description.soort).lang" />
+                        <qid-link v-if="kindItem(description.soort)" class="cc-soort-q" :q="kindItem(description.soort)" />
+                        <edit-pencil :label="t('describe.kind')" :disabled="busy" @click="editKind" />
+                        <!-- In words, not an (i): the kind comes from the list of kinds (wish Olaf 6-12-2026). -->
+                        {{ " · " }}<kinds-info :text="t('kinds.from_list', { n: kindCount })" />
+                        <template v-if="description.soort_door === 'gebruiker'"> · <span class="cc-uitleg">{{ t("kinds.chosen_by_user") }}</span></template>
+                        <template v-else> · {{ t("describe.certainty") }}: {{ fixedValue("certainty", description.zekerheid) }}</template>
+                      </template>
+                      <undo-message :note="kindNote" />
+                      <!-- Folded (wish Olaf 6-12-2026); open right after you chose another kind. -->
+                      <template v-if="kindHistory.length">
+                        <version-carousel v-model:open="kindHistoryOpen" :title="t('kinds.history', { n: kindHistory.length })" :items="kindHistory" item-key="bewaard_op" :label="t('kinds.history_short')" :delete-all-from="5" :disabled="busy" @use="(entry) => chooseKind(entry.soort)" @delete="deleteKindVersion" @delete-all="deleteAllKindVersions">
+                          <template #default="{ item }">
+                            <p class="cc-klein">
+                              <strong>{{ kindLabel(item.soort).text }}</strong>
+                              · {{ t(item.door === "gebruiker" ? "kinds.by_user" : "kinds.by_ai") }} · {{ t("kinds.replaced_at", { time: formatTime(item.bewaard_op) }) }}
+                            </p>
+                          </template>
+                        </version-carousel>
+                      </template>
+                    </dd>
                     <!-- Each text has its own pencil: edit it in place, with Opslaan and Annuleren. -->
                     <template v-for="group in TEXT_GROUPS" :key="group.key">
                       <template v-if="group.always || group.fields.some((f) => description[f]) || editingGroup === group.key">
@@ -383,6 +409,10 @@
                           </div>
                         </dd>
                         <dd v-else :class="{ 'cc-gelezen-tekst': group.read }">
+                          <!-- The length slider right above the text it changes, not in the card's head (wish Olaf 6-12-2026). -->
+                          <div v-if="group.key === 'beschrijving'" class="cc-termen-bron cc-object-lengte cc-lengte-bij-tekst">
+                            <description-length v-model="descLevel" :disabled="busy || Boolean(editingGroup) || oneLength" prefix="objdetail" />
+                          </div>
                           <!-- The description, all of it: no scroll bar, the box grows with the length (wish Olaf 1-12-2026). -->
                           <div v-if="group.key === 'beschrijving'" class="cc-lengte-tekst"><!-- A length that is not
                                there: said inside the box, so nothing moves (wish Olaf 17-11-2026). --><span v-if="lengthMissing" class="cc-uitleg cc-lengte-ontbreekt">{{ lengthMissingText }}<br /></span><!--
@@ -442,7 +472,10 @@
                   <div class="cc-uitleg">
                     {{ t("describe.intro") }}
                     <ul class="cc-uitleg-lijst">
-                      <li v-for="key in INTRO_ITEMS" :key="key"><em-text :text="t(key)" /></li>
+                      <li v-for="key in INTRO_ITEMS" :key="key">
+                        <!-- "list of kinds" itself opens the list of all kinds (wish Olaf 5-12-2026). -->
+                        <linked-text :text="t(key)" :links="{ list: true }"><template #link><kinds-info :text="t('kinds.link')" /></template></linked-text>
+                      </li>
                     </ul>
                     {{ t("describe.intro_after") }}
                   </div>
@@ -588,16 +621,10 @@
                     <span v-if="description?.alleen_naar">{{ t("describe.group_used", { members: description.alleen_naar }) }}</span>
                     <span v-if="description?.aanwijzing">{{ t("describe.hint_used", { hint: description.aanwijzing }) }}</span>
                     <span v-for="(line, k) in costLines" :key="k">
-                      <template v-for="(part, i) in textParts(line, costLinks)" :key="i">
-                        <a v-if="part.link" :href="part.link.href" :target="part.link.sameTab ? undefined : '_blank'" :rel="part.link.sameTab ? undefined : 'noopener'">{{ part.link.label }}</a>
-                        <template v-else>{{ part.text }}</template>
-                      </template>
+                      <linked-text :text="line" :links="costLinks" />
                     </span>
                     <span v-if="modelReason">
-                      <template v-for="(part, i) in textParts(modelReason, reasonLinks)" :key="i">
-                        <a v-if="part.link" :href="part.link.href" target="_blank" rel="noopener">{{ part.link.label }}</a>
-                        <template v-else>{{ part.text }}</template>
-                      </template>
+                      <linked-text :text="modelReason" :links="reasonLinks" />
                     </span>
                   </div>
                   <p class="cc-klein cc-waarschuwing">{{ t("describe.caution") }}</p>
@@ -639,54 +666,22 @@
                 </section>
           </cdx-tab>
           <cdx-tab name="beeldtaf" :label="t('describe.suggestions_tab')">
-                <!-- Search Wikidata, with the AI's words as buttons. -->
-                <section class="cc-blok" :class="{ 'cc-menu-open': lookupItems.length && ownTerm.trim().length >= 2 }">
+                <!-- Three functional blocks, each in its own box with its own head (wish Olaf 6-12-2026):
+                     the proposals (the main thing), asking for search terms again, and adding an item yourself. -->
+                <section class="cc-blok">
                   <h3 class="cc-blok-kop">
                     <!-- "Beeldt af (P180)" in italic with a capital, as everywhere (wish Olaf 2-12-2026). -->
-                    <em-text :text="t('describe.suggestions')" /> <em>(<a href="https://www.wikidata.org/wiki/Property:P180" target="_blank" rel="noopener">P180</a>)</em>
+                    <em-text :text="t('describe.suggestions')" /> <em>(<a :href="wikidataUrl('P180')" target="_blank" rel="noopener">P180</a>)</em>
                     <!-- One AI mark for all proposals, not one per row (wish Olaf 17-11-2026). -->
                     <ai-badge kind="beeldtaf" />
                   </h3>
-                  <p class="cc-uitleg"><em-text :text="t('describe.suggestions_help')" /></p>
-                  <!-- Search Wikidata yourself (free, only reading). -->
-                  <!-- Autosuggest while typing (Codex Lookup); choosing an item adds it to 'beeldt af'.
-                       Enter or Zoeken shows all results as a list below. -->
-                  <form class="cc-zoek cc-wikidata-zoek" @submit.prevent="searchWikidata(ownTerm)">
-                    <cdx-lookup clearable
-                      v-model:selected="lookupChoice"
-                      v-model:input-value="ownTerm" :maxlength="LIMITS.short"
-                      :menu-items="lookupItems"
-                      :menu-config="{ visibleItemLimit: 8 }"
-                      :start-icon="cdxIconSearch"
-                      :placeholder="t('describe.search_placeholder')"
-                      :aria-label="plainText(t('describe.search_label'))"
-                      @input="onLookupInput"
-                      @update:selected="onLookupSelect"
-                    >
-                      <template #no-results><template v-if="lookupDone">{{ t("describe.search_none", { term: ownTerm }) }}</template><template v-else>{{ t("describe.search_busy") }}</template></template>
-                    </cdx-lookup>
-                    <cdx-button type="submit" action="progressive" :disabled="!ownTerm.trim()">{{ t("describe.search_button") }}</cdx-button>
-                  </form>
-                  <p v-if="searched && !hits.length" class="cc-klein">{{ t("describe.search_none", { term: searched }) }}</p>
-                  <ul v-if="hits.length" class="cc-treffers">
-                    <li v-for="hit in hits" :key="hit.q">
-                      <img class="cc-item-beeld cc-item-beeld-klein" :src="itemImage(hit.q, 60)" alt="" loading="lazy" @mouseenter="showZoom($event, hit.q)" @mouseleave="hideZoom" @error="hideImage" />
-                      <cdx-button size="small" weight="quiet" action="progressive" @click="addDepicts(hit)">+ {{ hit.label }}</cdx-button>
-                      <small><qid-link :q="hit.q" /> · {{ hit.beschrijving }}</small>
-                    </li>
-                  </ul>
-                  <!-- Search terms from the description that is there, without the image (paid, cheaper than
-                       describing anew), with the same level of detail as in AI steering (wish Olaf 17-11-2026). -->
-                  <div v-if="description" class="cc-termen-bron cc-object-termen">
-                    <detail-slider v-model="termLevel" :disabled="busy || termsBusy" :levels="TERM_LEVELS" prefix="objterms" compact />
-                    <div class="cc-termen-knoppen">
-                      <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy || termsBusy" :title="plainText(t('describe.terms_from_text_help'))" @click="termsFromDescription">
-                        {{ t("describe.terms_from_text") }} <span class="cc-kosten">{{ termsCostLabel }}</span>
-                      </cdx-button>
-                    </div>
-                    <busy-note v-if="termsBusy" :message="t('describe.terms_busy')" />
-                    <p class="cc-uitleg cc-termen-uitleg"><em-text :text="t('describe.terms_from_text_help')" /></p>
-                  </div>
+                  <!-- Without a description yet only the name of the cut-out gives proposals, so the text says only
+                       that, with a link to have it described (wish Olaf 6-12-2026). With one,
+                       "the extensive description" leads to it: the Description tab, the slider on its longest
+                       length (free: all lengths came in one answer), the text pointed at (wish Olaf 6-12-2026). -->
+                  <p class="cc-uitleg">
+                    <linked-text :text="t(description ? 'describe.suggestions_help' : 'describe.suggestions_help_undescribed')" :links="{ long: { href: describeTabUrl, label: t(description ? 'describe.long_description' : 'describe.describe_first'), onClick: showLongDescription } }" />
+                  </p>
                   <!-- Ready-made proposals, as for the whole image (wish Olaf 17-11-2026): from the name of
                        the cut-out, an item it has, and the AI description (also what its longest length
                        names), each already looked up on Wikidata, with the item's image. A tick puts the
@@ -694,12 +689,6 @@
                   <busy-note v-if="resolvingProposals" :message="t('original.resolving')" />
                   <p v-else-if="!shownProposals.length" class="cc-uitleg">{{ t("describe.proposals_none") }}</p>
                   <template v-if="shownProposals.length">
-                    <tick-links
-                      class="cc-klein cc-sdc-selectie"
-                      @all="shownProposals.forEach((row) => (row.checked = true))"
-                      @none="shownProposals.forEach((row) => (row.checked = false))"
-                      @invert="shownProposals.forEach((row) => (row.checked = !row.checked))"
-                    />
                     <div class="cc-sdc-rij cc-sdc-rij-nieuw cc-sdc-tabelkop cc-klein" aria-hidden="true">
                       <span></span><span></span>
                       <span>{{ t("original.col_item") }}</span>
@@ -707,6 +696,13 @@
                       <span>{{ t("original.col_description") }}</span>
                       <span></span>
                     </div>
+                    <!-- Under the column heads, right above the tick boxes (wish Olaf 6-12-2026). -->
+                    <tick-links
+                      class="cc-klein cc-sdc-selectie"
+                      @all="shownProposals.forEach((row) => (row.checked = true))"
+                      @none="shownProposals.forEach((row) => (row.checked = false))"
+                      @invert="shownProposals.forEach((row) => (row.checked = !row.checked))"
+                    />
                     <ul class="cc-sdc-items">
                       <original-row v-for="row in shownProposals" :key="row.key" v-bind="proposalProps(row)" :ai="row.ai" changeable v-on="proposalEvents(row)">
                         <template #source>
@@ -718,6 +714,29 @@
                     </ul>
                   </template>
                   <undo-message :note="proposalNote" />
+                </section>
+                <section v-if="description" class="cc-blok cc-blok-klein">
+                  <h4 class="cc-blok-kop">{{ t("describe.terms_box") }}</h4>
+                  <!-- Search terms from the description that is there, without the image (paid, cheaper than
+                       describing anew), with the same level of detail as in AI steering (wish Olaf 17-11-2026). -->
+                  <div class="cc-termen-bron cc-object-termen">
+                    <detail-slider v-model="termLevel" :disabled="busy || termsBusy" :levels="TERM_LEVELS" prefix="objterms" compact />
+                    <div class="cc-termen-knoppen">
+                      <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy || termsBusy" :title="plainText(t('describe.terms_from_text_help'))" @click="termsFromDescription">
+                        {{ t("describe.terms_from_text") }} <span class="cc-kosten">{{ termsCostLabel }}</span>
+                      </cdx-button>
+                    </div>
+                    <busy-note v-if="termsBusy" :message="t('describe.terms_busy')" />
+                    <p class="cc-uitleg cc-termen-uitleg"><em-text :text="t('describe.terms_from_text_help')" /></p>
+                  </div>
+                </section>
+                <section class="cc-blok cc-blok-klein">
+                  <h4 class="cc-blok-kop">{{ t("describe.own_item_box") }}</h4>
+                  <p class="cc-uitleg"><em-text :text="t('describe.own_item_help')" /></p>
+                  <!-- Search Wikidata yourself (free, only reading), with the shared search field: choosing
+                       an item adds it to 'beeldt af' and to the proposals. A new one per object, so nothing of
+                       the previous stays. No images: they load too slowly here (wish Olaf 6-12-2026). -->
+                  <wikidata-lookup :key="object.id" class="cc-wikidata-zoek" :placeholder="t('describe.search_placeholder')" :label="plainText(t('describe.search_label'))" @select="addDepicts" />
                 </section>
                 <item-zoom :zoom="zoom" />
           </cdx-tab>
@@ -733,6 +752,10 @@
 </template>
 
 <script setup>
+import { usePromptActions } from "../prompt.js";
+import { useDebounce } from "../timing.js";
+import { wikidataUrl } from "../wikidata.js";
+import LinkedText from "./LinkedText.vue";
 import { plainText } from "../emphasis.js";
 import { pointTo } from "../point-to.js";
 import SidePanes from "./SidePanes.vue";
@@ -741,10 +764,10 @@ import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { isPlaceholderTerm } from "../class-colors.js";
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
-import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxIcon, CdxInfoChip, CdxLookup, CdxMessage, CdxProgressBar, CdxRadio, CdxTab, CdxTabs, CdxTextArea, CdxTextInput, CdxToggleButtonGroup, CdxToggleSwitch } from "@wikimedia/codex";
-import { cdxIconClose, cdxIconDownload, cdxIconLinkExternal, cdxIconNext, cdxIconPrevious, cdxIconSearch, cdxIconTrash } from "@wikimedia/codex-icons";
-import { API, del, errorText, get, objectPath, patch, post, put } from "../api.js";
-import { askConfirm, askRemoval, confirmDeleteAllVersions, confirmDeleteVersion, textParts } from "../confirm.js";
+import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxIcon, CdxInfoChip, CdxMessage, CdxProgressBar, CdxRadio, CdxSelect, CdxTab, CdxTabs, CdxTextArea, CdxTextInput, CdxToggleButtonGroup, CdxToggleSwitch } from "@wikimedia/codex";
+import { cdxIconClose, cdxIconDownload, cdxIconLinkExternal, cdxIconNext, cdxIconPrevious, cdxIconTrash } from "@wikimedia/codex-icons";
+import { API, del, errorText, get, objectPath, patch, post, put, withBusy } from "../api.js";
+import { askConfirm, askRemoval, confirmDeleteAllVersions, confirmDeleteVersion } from "../confirm.js";
 import { formatStamp, money, priceLabel, useT } from "../i18n.js";
 import { cleanText } from "../text.js";
 import VersionCarousel from "./VersionCarousel.vue";
@@ -758,12 +781,16 @@ import SavedLabel from "./SavedLabel.vue";
 import AlsoFoundAs from "./AlsoFoundAs.vue";
 import NoticeList from "./NoticeList.vue";
 import UndoMessage from "./UndoMessage.vue";
-import { descriptionVersion, promptBack, promptDeleteQuestion, promptLine, promptName, removeVersions, useUndoMessage, versionDeleteQuestion, versionWhen, versionBack } from "../undo.js";
+import { descriptionVersion, promptLine, removeVersions, useUndoMessage, versionDeleteQuestion, versionWhen, versionBack } from "../undo.js";
 import PromptLabelField from "./PromptLabelField.vue";
 import { movableDialog } from "../movable.js";
 import { fileName, magnifierTabUrl, objectName, savedLabel, sourceLabel } from "../state.js";
 import QidLink from "./QidLink.vue";
-import { bestHit, itemImage, itemInfo, pickLanguage, searchItems, wikidataSearcher } from "../wikidata.js";
+import KindsInfo from "./KindsInfo.vue";
+import LanguageMark from "./LanguageMark.vue";
+import { kindDescription, kindItem, kindName, loadKindDescriptions, sortedKinds, useKinds } from "../kinds.js";
+import { describeRows, mergeByItem, resolveTerms } from "../proposals.js";
+import WikidataLookup from "./WikidataLookup.vue";
 import DetailSlider from "./DetailSlider.vue";
 import { useItemZoom } from "../zoom.js";
 import ItemZoom from "./ItemZoom.vue";
@@ -837,6 +864,15 @@ const describeTabUrl = computed(() => magnifierTabUrl(props.object.id, "beschrij
 function showDescribeTab() {
   tab.value = "beschrijving";
   describeTab.value = "tekst";
+}
+// From "Beeldt af": the extensive description itself (the longest length, free), pointed at; without
+// a description yet, the card to have it described.
+async function showLongDescription() {
+  showDescribeTab();
+  if (description.value && !oneLength.value) descLevel.value = "uitgebreid";
+  await nextTick();
+  const text = askCard.value?.closest(".cdx-tab")?.querySelector(".cc-lengte-tekst")?.closest("dd");
+  pointTo(description.value && text ? text : askCard.value);
 }
 const caption = ref(props.object.bijschrift?.tekst || "");
 const savedInfo = computed(() => savedLabel(props.object, t, language));
@@ -963,12 +999,8 @@ async function goToSteer(key) {
 }
 // The preview follows the slider a moment after it stops moving.
 const shownMargin = ref(margin.value);
-let marginTimer = null;
-watch(margin, (value) => {
-  clearTimeout(marginTimer);
-  marginTimer = setTimeout(() => (shownMargin.value = value), 250);
-});
-const hits = ref([]);
+const marginLater = useDebounce(250);
+watch(margin, (value) => marginLater(() => (shownMargin.value = value)));
 const editor = ref(null);
 // The messages after a change, with Undo (undo.js): per place in the magnifier, one at a time.
 const captionNote = useUndoMessage(t);
@@ -1003,9 +1035,7 @@ watch(
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onStepKey);
   mover.disable();
-  clearTimeout(marginTimer);
   clearInterval(ticker);
-  lookupSearcher.stop();
 });
 
 const base = computed(() => objectPath(props.file.mid, props.n, props.object.id));
@@ -1015,6 +1045,67 @@ watch(() => props.object.id, () => (alsoPending.value = false));
 const name = computed(() => objectName(props.object, language, t));
 const subtitle = computed(() => `${sourceLabel(props.object, t)} · ${t(`status.${props.object.status}`)}`);
 const description = computed(() => props.object.beschrijving || null);
+
+// The kind of the cut-out, chosen by you (wish Olaf 5-12-2026): kinds.js holds the list (fixed and
+// your own); the kinds before are in soort_geschiedenis (versies.py; removeVersions as everywhere).
+const kindStore = useKinds(config);
+// How many kinds the AI chooses from: the fixed ones and the own ones.
+const kindCount = computed(() => kindStore.vast.length + kindStore.eigen.length);
+const kindEditing = ref(false);
+// The Wikidata descriptions for the menu of kinds, fetched once when it first opens (free).
+watch(kindEditing, (on) => on && loadKindDescriptions());
+// The pencil opens the menu at once, the chosen kind at its top (wish Olaf 6-12-2026: one click, not two).
+const kindSelect = ref(null);
+async function editKind() {
+  kindEditing.value = true;
+  await nextTick();
+  const root = kindSelect.value?.$el;
+  root?.querySelector(".cdx-select-vue__handle")?.click();
+  // After Codex has scrolled the chosen kind into view (at the bottom): move it to the top.
+  setTimeout(() => {
+    const chosen = root?.querySelector(".cdx-menu-item--selected");
+    const list = chosen?.closest(".cdx-menu__listbox");
+    if (list) list.scrollTop += chosen.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  }, 60);
+}
+const kindNote = useUndoMessage(t);
+const kindLabel = (kind) => kindName(kind, t, language);
+const kindMenu = computed(() => sortedKinds(t, language).map((kind) => ({ value: kind.soort, label: kind.name, description: kind.q || undefined })));
+const kindHistory = computed(() => props.object.soort_geschiedenis || []);
+const showKindObject = (changed) => changed?.id === props.object.id && emit("changed", changed);
+const kindHistoryOpen = ref(false);
+watch(() => props.object.id, () => (kindHistoryOpen.value = false));
+async function chooseKind(kind) {
+  kindEditing.value = false;
+  const before = description.value?.soort;
+  if (!kind || kind === before) return;
+  const path = `${base.value}/soort`;
+  try {
+    showKindObject((await put(path, { soort: kind })).object);
+    kindHistoryOpen.value = true;
+    kindNote.show("success", t("kinds.chosen", { name: kindLabel(kind).text }), before ? async () => showKindObject((await put(path, { soort: before })).object) : null);
+  } catch (e) {
+    kindNote.show("error", errorText(t, e));
+  }
+}
+async function deleteKindVersion(entry) {
+  const name = kindLabel(entry.soort).text;
+  await removeVersions({
+    ask: () => confirmDeleteVersion(t("kinds.history_delete", { time: formatTime(entry.bewaard_op) }), t, name),
+    path: `${base.value}/soort/geschiedenis`, version: entry.bewaard_op,
+    show: (answer) => showKindObject(answer.object), note: kindNote,
+    done: t("kinds.history_deleted", { name }), onError: (e) => kindNote.show("error", errorText(t, e)),
+  });
+}
+async function deleteAllKindVersions() {
+  const n = kindHistory.value.length;
+  await removeVersions({
+    ask: () => confirmDeleteAllVersions(t("kinds.history_delete_all", { n }), t, n),
+    path: `${base.value}/soort/geschiedenis`,
+    show: (answer) => showKindObject(answer.object), note: kindNote,
+    done: t("kinds.history_deleted_all", { n }), onError: (e) => kindNote.show("error", errorText(t, e)),
+  });
+}
 // Whether the user changed this AI text (NL or EN) by hand.
 function aiEdited(field) {
   const original = description.value?.ai_origineel || {};
@@ -1065,9 +1156,9 @@ const costLinks = computed(() => ({
 // The cost on the buttons: an estimate in live mode, free with the dummy.
 // The price of the next question at the chosen reasoning effort.
 const describeAmount = computed(() => plan.value?.kosten_per_redeneren?.[effort.value] ?? plan.value?.kosten_schatting_usd ?? 0);
-const costLabel = computed(() => (plan.value?.betaald ? `± ${money(describeAmount.value, language)}` : t("describe.free_short")));
+const costLabel = computed(() => priceLabel(describeAmount.value, plan.value?.betaald, language, t, { brackets: false, estimate: true }));
 const termsAmount = computed(() => plan.value?.kosten_zoektermen_per_redeneren?.[effort.value] ?? 0);
-const termsCostLabel = computed(() => (plan.value?.betaald ? `± ${money(termsAmount.value, language)}` : t("describe.free_short")));
+const termsCostLabel = computed(() => priceLabel(termsAmount.value, plan.value?.betaald, language, t, { brackets: false, estimate: true }));
 // What the image description would see with the chosen margin (free; nothing goes to the model).
 const modelInputUrl = computed(() => `${base.value}/beschrijving/invoer.jpg?marge=${shownMargin.value}`);
 // The same, large (up to 3000 px), for the lightbox: to read and check the text in the image.
@@ -1151,13 +1242,7 @@ watch(
     loadHistory();
     cancelEditing();
     clearNotes();
-    hits.value = [];
-    // Nothing of the previous object's search or errors stays in view.
-    lookupSearcher.stop();
-    fullSearch += 1;
-    searched.value = "";
-    ownTerm.value = "";
-    lookupItems.value = [];
+    // Nothing of the previous object's errors stays in view (the search field is new per object).
     error.value = "";
     loadPlan();
   }
@@ -1566,40 +1651,6 @@ async function deleteAllCaptions() {
   });
 }
 
-const ownTerm = ref("");
-const searched = ref("");
-// Autosuggest: Wikidata items as you type, after 2 letters and a short pause.
-const lookupItems = ref([]);
-const lookupChoice = ref(null);
-const lookupDone = ref(false); // "nothing found" only after an answer, not while waiting
-const lookupSearcher = wikidataSearcher(language);
-function onLookupInput(value) {
-  lookupSearcher.search(value, (items, done) => {
-    if (items) lookupItems.value = items;
-    lookupDone.value = done;
-  });
-}
-let fullSearch = 0;
-async function onLookupSelect(q) {
-  const item = lookupItems.value.find((entry) => entry.value === q);
-  if (!item) return;
-  await addDepicts(item.hit);
-  lookupChoice.value = null;
-}
-async function searchWikidata(term) {
-  term = (term || "").trim();
-  if (!term) return;
-  const mine = ++fullSearch;
-  try {
-    const found = await searchItems(term, language);
-    if (mine !== fullSearch) return; // a newer search (or another object) came first
-    hits.value = found;
-    searched.value = term;
-  } catch (e) {
-    error.value = errorText(t, e);
-  }
-}
-
 // An item from your own search: into 'depicts' of the concept and onto the list of proposals,
 // ticked; this tab stays, with a message and Undo (wish Olaf 17-11-2026).
 async function addDepicts(hit) {
@@ -1607,19 +1658,24 @@ async function addDepicts(hit) {
   if (!proposals.value.some((row) => row.q === hit.q)) {
     proposals.value.push(proposalRow({ key: `e:${hit.q}`, q: hit.q, label: hit.label, beschrijving: hit.beschrijving || "", bronnen: ["eigen"] }));
   }
-  hits.value = [];
   proposalNote.show("success", t("describe.depicts_added", { item: hit.label }), () => editor.value?.removeDepicts(hit.q, true));
 }
 
 // -- Ready-made proposals for 'depicts' (P180) ------------------------------------------------
 
 const { zoom, showZoom, hideZoom } = useItemZoom();
-const hideImage = (event) => (event.target.style.visibility = "hidden");
 const proposals = ref([]);
 const hiddenProposals = ref([]);
 const resolvingProposals = ref(false);
 const proposalNote = useUndoMessage(t);
-const shownProposals = computed(() => proposals.value.filter((row) => !hiddenProposals.value.includes(row.key)));
+// The proposals, plus every item that is in 'depicts' of the Commons concept but not among them (added
+// yourself earlier, or in the concept tab), so the list shows all of 'depicts' (bug found 6-12-2026).
+const shownProposals = computed(() => {
+  const rows = proposals.value.filter((row) => !hiddenProposals.value.includes(row.key));
+  const have = new Set(rows.map((row) => row.q));
+  const extra = (editor.value?.depicts || []).filter((d) => d.q && !have.has(d.q)).map((d) => proposalRow({ key: `e:${d.q}`, q: d.q, label: d.label || d.q, bronnen: ["eigen"] }));
+  return [...rows, ...extra];
+});
 // A row's tick box is whether its item is in 'depicts' of the Commons concept: ticking adds it,
 // unticking removes it, both saved at once.
 function proposalRow(fields) {
@@ -1649,64 +1705,26 @@ async function buildProposals() {
   if (title) list.push({ key: `n:${title}`, bronnen: ["titel"], terms: [title], search: title });
   for (const term of obj.beschrijving?.wikidata_suggesties || []) list.push({ key: `s:${term}`, bronnen: ["suggestie"], terms: [term], search: term, ai: true });
   resolvingProposals.value = Boolean(list.length);
-  // The terms are looked up on Wikidata (free, cached), a few at a time: the best hit.
-  const open = list.filter((row) => row.search);
-  for (let i = 0; i < open.length; i += 3) {
-    await Promise.all(
-      open.slice(i, i + 3).map(async (row) => {
-        const hit = bestHit(await searchItems(row.search, "en").catch(() => []), row.search);
-        if (hit) Object.assign(row, { q: hit.q, label: hit.label, beschrijving: hit.beschrijving || "" });
-      })
-    );
-    if (id !== props.object.id) return; // another object meanwhile
-  }
-  // One row per item, with all the places it comes from.
-  const byQ = new Map();
-  for (const row of list.filter((r) => r.q)) {
-    const one = byQ.get(row.q);
-    if (!one) byQ.set(row.q, { ...row, key: row.key, bronnen: [...row.bronnen], terms: [...row.terms], ai: Boolean(row.ai) });
-    else {
-      for (const b of row.bronnen) if (!one.bronnen.includes(b)) one.bronnen.push(b);
-      for (const term of row.terms) if (!one.terms.includes(term)) one.terms.push(term);
-      one.ai = one.ai && Boolean(row.ai);
-    }
-  }
-  // Label and description in the language of the interface (the terms are looked up in English).
-  try {
-    const info = await itemInfo([...byQ.keys()]);
-    for (const row of byQ.values()) {
-      const one = info[row.q];
-      if (!one) continue;
-      const name = pickLanguage(one.label, language);
-      const description = pickLanguage(one.beschrijving, language);
-      Object.assign(row, { beschrijving: description.text, beschrijvingTaal: description.lang });
-      if (name.text) Object.assign(row, { label: name.text, labelTaal: name.lang });
-    }
-  } catch {
-    // Wikidata not reachable: the rows keep the texts of the search.
-  }
+  // Shared with the whole image (proposals.js): the terms looked up on Wikidata (free, cached), one
+  // row per item with all the places it comes from, label and description in the interface language.
+  if (!(await resolveTerms(list, () => id === props.object.id))) return; // another object meanwhile
+  const merged = mergeByItem(list);
+  await describeRows(merged, language);
   if (id !== props.object.id) return;
-  proposals.value = [...byQ.values()].map((row) => proposalRow(row));
+  // Items you added while this was running stay (they are not among the looked-up terms).
+  const have = new Set(merged.map((row) => row.q));
+  const own = proposals.value.filter((row) => row.key.startsWith("e:") && !have.has(row.q));
+  proposals.value = [...merged.map((row) => proposalRow(row)), ...own];
   resolvingProposals.value = false;
 }
 // Another item for a row: search Wikidata (free) and pick; a ticked row swaps the item in the concept.
 const otherFor = ref(null);
-const otherText = ref("");
-const otherHits = ref([]);
-let otherAsked = 0;
-async function searchOther(text) {
-  const mine = ++otherAsked;
-  if ((text || "").trim().length < 2) return (otherHits.value = []);
-  const found = await searchItems(text.trim(), language).catch(() => []);
-  if (mine === otherAsked) otherHits.value = found;
-}
 async function chooseOther(row, hit) {
   const wasIn = row.checked;
   if (wasIn) await editor.value?.removeDepicts(row.q, true);
   Object.assign(row, { q: hit.q, label: hit.label, beschrijving: hit.beschrijving || "" });
   if (wasIn) await editor.value?.addDepicts({ q: hit.q, label: hit.label });
   otherFor.value = null;
-  otherHits.value = [];
 }
 // Away from the list (the bin): also out of 'depicts' of the concept; Undo puts both back.
 async function hideProposal(row) {
@@ -1718,15 +1736,9 @@ async function hideProposal(row) {
     if (wasIn) await editor.value?.addDepicts({ q: row.q, label: row.label });
   });
 }
-const proposalProps = (row) => ({ row, searching: otherFor.value === row.key, text: otherText.value, hits: otherHits.value });
+const proposalProps = (row) => ({ row, searching: otherFor.value === row.key });
 const proposalEvents = (row) => ({
-  other: () => {
-    otherFor.value = row.key;
-    otherText.value = row.terms[0] || row.label;
-    searchOther(otherText.value);
-  },
-  "update:text": (text) => (otherText.value = text),
-  search: searchOther,
+  other: () => (otherFor.value = row.key),
   choose: (hit) => chooseOther(row, hit),
   cancel: () => (otherFor.value = null),
   hide: () => hideProposal(row),
@@ -1737,6 +1749,7 @@ watch(
   () => [props.object.id, props.object.naam, props.object.wikidata, (props.object.beschrijving?.wikidata_suggesties || []).join("|")],
   ([id], [before] = []) => {
     if (id !== before) {
+      proposals.value = []; // nothing of the previous object's rows stays
       hiddenProposals.value = [];
       otherFor.value = null;
       proposalNote.clear();
@@ -1779,8 +1792,7 @@ async function complete() {
     const text = t("completion.confirm", { amount: money(config.aanvulling_usd, language) });
     if (!(await askConfirm(text, { title: t("confirm.cost_title") }))) return;
   }
-  completing.value = true;
-  try {
+  await withBusy(completing, async () => {
     // The prompt in the field, when it differs from the one of the current image.
     const own = completionDraftChanged.value && completionDraft.value.trim() ? { prompt: completionDraft.value.trim() } : {};
     const result = await post(`${base.value}/aanvulling`, { opnieuw: again, ...own });
@@ -1788,11 +1800,9 @@ async function complete() {
     // Show the result in its own tab, once it is there.
     await nextTick();
     tab.value = "aangevuld";
-  } catch (failure) {
+  }, (failure) => {
     completionError.value = errorText(t, failure);
-  } finally {
-    completing.value = false;
-  }
+  });
 }
 
 async function forgetCompletion() {
@@ -1887,7 +1897,7 @@ const undoPromptChange = () => {
   ownDraft.value = promptBase.value;
   ownLabel.value = labelBase.value;
 };
-let promptTimer = null;
+const promptLater = useDebounce(300);
 async function loadPromptInfo() {
   const id = props.object.id;
   try {
@@ -1912,23 +1922,8 @@ watch(
   { immediate: true }
 );
 watch([descLevel, termLevel, margin, groupOnly], () => {
-  clearTimeout(promptTimer);
-  promptTimer = setTimeout(loadPromptInfo, 300);
+  promptLater(loadPromptInfo);
 });
-// `done`: the message afterwards; with `undoable` it gets Undo, back to the prompt before.
-async function changeOwnPrompt(request, done, undoable = true) {
-  ownPromptError.value = "";
-  const path = `${base.value}/beschrijving/prompt${promptQuery()}`;
-  const back = promptBack(path, promptInfo.value);
-  const id = props.object.id;
-  try {
-    draftFollows = true; // the field shows what is saved now
-    showPromptInfo(await request(path), id);
-    promptNote.show("success", done, undoable ? async () => showPromptInfo(await back(), id) : null);
-  } catch (failure) {
-    ownPromptError.value = errorText(t, failure);
-  }
-}
 function showPromptInfo(info, id) {
   if (id !== props.object.id) return; // an Undo after going to another object: only the server changes
   promptInfo.value = info;
@@ -1937,35 +1932,14 @@ function showPromptInfo(info, id) {
   const { prompt_eigen: _old, ...rest } = props.object;
   emit("changed", info.eigen ? { ...rest, prompt_eigen: info.eigen_prompt } : rest);
 }
-const saveOwnPrompt = () =>
-  ownDraft.value.trim() === (promptInfo.value?.standaard_prompt || "").trim()
-    ? resetOwnPrompt()
-    : changeOwnPrompt((path) => put(path, { prompt: ownDraft.value, label: ownLabel.value }), t("feedback.prompt_saved"));
-const resetOwnPrompt = () => changeOwnPrompt((path) => del(path), t("feedback.prompt_app"));
-const useOwnPrompt = (entry) => changeOwnPrompt((path) => put(path, { prompt: entry.tekst, label: entry.label || "" }), t("feedback.prompt_used"));
-// All earlier prompts at once (more than five; wish Olaf 2-12-2026), with Undo that brings them back.
-async function deleteAllOwnPrompts() {
-  const n = promptInfo.value?.geschiedenis?.length || 0;
-  const id = props.object.id;
-  ownPromptError.value = "";
-  await removeVersions({
-    ask: () => confirmDeleteAllVersions(t("describe.prompt_history_delete_all_confirm", { n }), t, n),
-    path: `${base.value}/beschrijving/prompt/geschiedenis`, query: promptQuery(),
-    show: (answer) => showPromptInfo(answer, id), note: promptNote,
-    done: t("feedback.prompts_deleted", { n }), onError: (e) => (ownPromptError.value = errorText(t, e)),
-  });
-}
-async function deleteOwnPrompt(entry) {
-  const id = props.object.id;
-  ownPromptError.value = "";
-  await removeVersions({
-    ask: () => confirmDeleteVersion(promptDeleteQuestion(t, entry, formatTime), t, entry.tekst),
-    path: `${base.value}/beschrijving/prompt/geschiedenis`, version: entry.bewaard_op, query: promptQuery(),
-    show: (answer) => showPromptInfo(answer, id), note: promptNote,
-    done: t("feedback.prompt_deleted_which", { what: promptName(t, entry, formatTime) }),
-    onError: (e) => (ownPromptError.value = errorText(t, e)),
-  });
-}
+// Saving, back to the app's prompt, using or deleting earlier prompts: shared with the whole image
+// (prompt.js). The field shows what is saved after a change; the answer counts only for the object
+// it was about.
+const promptActions = usePromptActions({
+  t, path: () => `${base.value}/beschrijving/prompt`, query: promptQuery, info: promptInfo, draft: ownDraft, label: ownLabel,
+  show: showPromptInfo, before: () => ((draftFollows = true), props.object.id), note: promptNote, error: ownPromptError, formatTime: (stamp) => formatTime(stamp),
+});
+const { save: saveOwnPrompt, backToApp: resetOwnPrompt, useEarlier: useOwnPrompt, deleteEarlier: deleteOwnPrompt, deleteAllEarlier: deleteAllOwnPrompts } = promptActions;
 
 const formatTime = (stamp) => formatStamp(stamp, language);
 

@@ -132,6 +132,23 @@ export function newestOnly() {
 export const filePath = (mid) => `${API}/bestand/${encodeURIComponent(mid)}`;
 export const pagePath = (mid, n) => `${filePath(mid)}/pagina/${n}`;
 export const objectPath = (mid, n, id) => `${pagePath(mid, n)}/objecten/${encodeURIComponent(id)}`;
+// A small image of the first page of a file (history, file header), through our own server.
+export const pageImage = (mid, width) => `${pagePath(mid, 1)}/afbeelding?w=${width}`;
+
+// Work that keeps `flag` (a ref) true while it runs, one way everywhere (wish Olaf 6-12-2026): the
+// flag goes back to false afterwards, also after an error; `onError(error)` handles an error (without
+// it the error goes on). Returns what `work` returns.
+export async function withBusy(flag, work, onError = null) {
+  flag.value = true;
+  try {
+    return await work();
+  } catch (error) {
+    if (!onError) throw error;
+    return onError(error);
+  } finally {
+    flag.value = false;
+  }
+}
 
 // A translated message for an error: the code's text when there is one,
 // otherwise the API's own (Dutch) message.

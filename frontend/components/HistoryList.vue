@@ -15,7 +15,7 @@
       @dragstart="dragStart($event, entry)"
     >
       <a :href="appUrl(entry.mid, entry.pagina || 1)" draggable="false" :aria-current="entry.mid === current ? 'page' : undefined" @click="open($event, entry)">
-        <img :src="`/api/v1/bestand/${entry.mid}/pagina/1/afbeelding?w=120`" alt="" loading="lazy" draggable="false" />
+        <img :src="pageImage(entry.mid, 120)" alt="" loading="lazy" draggable="false" />
         <span class="cc-geschiedenis-tekst">
           <strong class="cc-afkappen" :title="entry.naam">{{ entry.naam || entry.mid }}</strong>
           <small>
@@ -55,10 +55,11 @@
 </template>
 
 <script setup>
+import { pageImage } from "../api.js";
 import { inject } from "vue";
 import { CdxButton, CdxIcon } from "@wikimedia/codex";
 import { cdxIconArrowUp, cdxIconReload, cdxIconTrash } from "@wikimedia/codex-icons";
-import { useT } from "../i18n.js";
+import { formatDate, useT } from "../i18n.js";
 import { DRAG_TYPE, appUrl } from "../state.js";
 
 defineProps({
@@ -88,12 +89,5 @@ function dragStart(event, entry) {
   event.dataTransfer.effectAllowed = "move";
 }
 
-const format = new Intl.DateTimeFormat(language === "nl" ? "nl-NL" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-function when(iso) {
-  try {
-    return format.format(new Date(iso));
-  } catch {
-    return "";
-  }
-}
+const when = (iso) => formatDate(iso, language, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 </script>

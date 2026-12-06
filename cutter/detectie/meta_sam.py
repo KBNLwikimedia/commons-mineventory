@@ -11,7 +11,6 @@ import base64
 import logging
 import math
 from dataclasses import dataclass
-from datetime import datetime, timezone
 
 from meta_sam_parser import CompletedOutcome, image_segmentation_format
 
@@ -19,6 +18,7 @@ from .. import __version__
 from ..export import encode
 from .basis import DetectedObject, Detector
 from .meta_api import MetaClient
+from ..tijd import now_iso
 
 logger = logging.getLogger(__name__)
 
@@ -205,7 +205,7 @@ class MetaSamDetector(Detector):
         provenance = {
             "model": self.model,
             "prompt": prompt,
-            "tijdstempel": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "tijdstempel": now_iso(),
             "appversie": __version__,
             "verstuurde_afmetingen": list(size),
         }

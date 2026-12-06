@@ -39,12 +39,28 @@ export function money(amount, language = "en") {
 /* A moment shown in the app, always to the second (wish Olaf 13-11-2026): "13 nov 2026, 12:24:07".
    `dateStyle` "short" for the compact lines under earlier versions. Empty for no value. */
 export function formatStamp(value, language = "nl", dateStyle = "medium") {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString(language === "en" ? "en-GB" : "nl-NL", { dateStyle, timeStyle: "medium" });
+  return formatDate(value, language, { dateStyle, timeStyle: "medium" });
 }
 
-export function priceLabel(amount, paid, language, t) {
-  return paid ? `(${money(amount, language)})` : t("panel.free");
+// The locale for dates and numbers in the interface language: Dutch, or British English.
+export function locale(language) {
+  return language === "en" ? "en-GB" : "nl-NL";
+}
+
+// A date (ISO text, number or Date) in the interface language with Intl options; "" when there is
+// none or it is not a date. One place for every date in the app (wish Olaf 6-12-2026).
+export function formatDate(value, language = "nl", options = { dateStyle: "medium" }) {
+  if (value === null || value === undefined || value === "") return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(locale(language), options).format(date);
+}
+
+// The price on a button or beside an action, one way everywhere (wish Olaf 6-12-2026): "(US$ 0,0005)"
+// or "(gratis)"; `brackets: false` without brackets ("gratis"), `estimate` with "±" before the amount,
+// `free` another text when free (e.g. "": nothing).
+export function priceLabel(amount, paid, language, t, { brackets = true, estimate = false, free } = {}) {
+  if (!paid) return free ?? t(brackets ? "panel.free" : "describe.free_short");
+  const shown = `${estimate ? "± " : ""}${money(amount, language)}`;
+  return brackets ? `(${shown})` : shown;
 }

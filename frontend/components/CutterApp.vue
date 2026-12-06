@@ -353,12 +353,13 @@ import { LIMITS } from "../limits.js";
 import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxIcon, CdxMessage, CdxTab, CdxTabs, CdxTextInput } from "@wikimedia/codex";
 import { cdxIconDownload, cdxIconPrevious, cdxIconSearch, cdxIconTrash, cdxIconUpload } from "@wikimedia/codex-icons";
-import { API, del, errorText, filePath, get, newestOnly, objectPath, pagePath, patch, post, query } from "../api.js";
+import { API, del, errorText, filePath, get, newestOnly, objectPath, pageImage, pagePath, patch, post, query, withBusy } from "../api.js";
 import { cleanText, searchWords } from "../text.js";
 import { classColors } from "../class-colors.js";
 import { writeAddress } from "../facets.js";
 import { askConfirm, askConfirmValue, askRemoval } from "../confirm.js";
 import { formatStamp, money, priceLabel, useT } from "../i18n.js";
+import { inLanguage } from "../wikidata.js";
 import BulkDescribeDialog from "./BulkDescribeDialog.vue";
 import PageDescribeDialog from "./PageDescribeDialog.vue";
 import LocateDialog from "./LocateDialog.vue";
@@ -368,7 +369,7 @@ import ColumnSplitter from "./ColumnSplitter.vue";
 import ColumnStrip from "./ColumnStrip.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import { addToHistory, appUrl, clearHistory, commonsFileUrl, forgetFileInBrowser, kindsOf, magnifierAddress, magnifierSubtabFrom, magnifierTabFrom, numberedNames, objectName, pageNumber, readHistory, readStart, removeFromHistory, restoreHistory, setAside } from "../state.js";
-import { pageDescriptionVersion, versionBack } from "../undo.js";
+import { pageDescriptionVersion, runUndo, undoLabel, versionBack } from "../undo.js";
 import { readStored, writeStored } from "../storage.js";
 import ViewedPanel from "./ViewedPanel.vue";
 import DetectionPanel from "./DetectionPanel.vue";
@@ -589,15 +590,8 @@ function notify(type, text, extra = {}) {
 // error in red. `label` replaces "↶ Ongedaan maken" (e.g. "Vorige versie terugzetten").
 function undoAction(run, where, done = t("feedback.undone"), label = "") {
   return {
-    label: label || `↶ ${t("magnifier.undo")}`,
-    run: async () => {
-      try {
-        await run();
-        notify("success", done, { where });
-      } catch (error) {
-        fail(error, where);
-      }
-    },
+    label: undoLabel(t, label),
+    run: () => runUndo(run, t, (type, text) => notify(type, text, { where }), done, (error) => fail(error, where)),
   };
 }
 // Only what is about the whole file goes on top; the outcome of an action shows near the button that
@@ -1022,7 +1016,7 @@ async function forgetInventory(part = null) {
     fields.push({ label: t("panel.part_forget_item_text"), help: t("panel.part_forget_item_text_help"), value: String(overview.tekst || "").split(/\s*\|\s*/).join("\n") });
   }
   if (key !== "beschrijving") {
-    fields.push({ label: t("panel.part_forget_item_terms"), items: (overview.zoektermen || []).map((term) => (en ? term.en : term.nl || term.en)) });
+    fields.push({ label: t("panel.part_forget_item_terms"), items: (overview.zoektermen || []).map((term) => inLanguage(term, en ? "en" : "nl")) });
   }
   const [question, ...rest] = t(`panel.part_forget_confirm_${key}`).split(/\n\s*\n/);
   if (!(await askConfirm(question, { title: t(`panel.part_forget_title_${key}`), go: t(key === "zoektermen" ? "panel.part_forget_zoektermen_button" : key === "beschrijving" ? "panel.part_forget_beschrijving_go" : "panel.part_forget"), destructive: true, fields, fieldsTitle: t("panel.part_forget_goes"), note: rest.join("\n\n") }))) return;
@@ -1158,7 +1152,7 @@ async function makeGroup(members, body) {
   const mid = file.value.mid;
   notify("success", t("panel.grouped", { n: grouped.n, name: grouped.name }), {
     where: "bulk",
-    actions: [{ label: `↶ ${t("magnifier.undo")}`, run: () => undoGroup(grouped.id, n, mid, grouped.n) }],
+    actions: [{ label: undoLabel(t), run: () => undoGroup(grouped.id, n, mid, grouped.n) }],
   });
   return grouped;
 }
@@ -1247,8 +1241,7 @@ async function trashMany(members, name, title) {
   const n = pageN.value;
   const mid = file.value.mid;
   const ids = answer.picked.map((i) => members[i].id);
-  busy.value = true;
-  try {
+  await withBusy(busy, async () => {
     let result = null;
     for (const id of ids) result = await del(objectPath(mid, n, id));
     if (stillOn(`${mid}/${n}`)) {
@@ -1258,16 +1251,14 @@ async function trashMany(members, name, title) {
     refreshTrashTerms(n, mid);
     notify("warning", t(ids.length === 1 ? "panel.bulk_trashed_one" : "panel.bulk_trashed", { n: ids.length, term: name }), {
       where: "bulk",
-      actions: [{ label: `↶ ${t("magnifier.undo")}`, run: () => restoreMany(ids, n, mid, name) }],
+      actions: [{ label: undoLabel(t), run: () => restoreMany(ids, n, mid, name) }],
       link: { href: "/objecten?tab=prullenbak", label: t("objects.to_trash") },
     });
-  } catch (error) {
+  }, async (error) => {
     failInTab(error);
     const data = await get(pagePath(mid, n)).catch(() => null); // some may have gone: show what is there
     if (data && mid === file.value?.mid && n === pageN.value) objects.value = data.objecten;
-  } finally {
-    busy.value = false;
-  }
+  });
 }
 
 // "Restore from trash" in a search message: the hits that were in the trash come back as
@@ -1277,17 +1268,14 @@ async function restoreFound(result) {
   if (!ids.length || busy.value) return;
   const n = pageN.value;
   const mid = file.value.mid;
-  busy.value = true;
-  try {
+  await withBusy(busy, async () => {
     await restoreIds(ids, n, mid);
     if (lastResult.value === result) {
       lastResult.value = { ...result, inTrash: 0, trashIds: [], restored: ids.length, ids: [...(result.ids || []), ...ids] };
     }
-  } catch (error) {
+  }, (error) => {
     if (lastResult.value === result) lastResult.value = { ...result, restoreError: errorText(t, error) };
-  } finally {
-    busy.value = false;
-  }
+  });
 }
 
 // Objects back from the trash; when their page is still open it shows them again (Undo can come
@@ -1603,8 +1591,7 @@ async function onRectangle(rect) {
 async function undoDrawn(result) {
   const drawn = result?.undo;
   if (!drawn || busy.value) return;
-  busy.value = true;
-  try {
+  await withBusy(busy, async () => {
     const data = await del(objectPath(drawn.mid, drawn.n, drawn.id));
     if (drawn.mid === file.value?.mid && drawn.n === pageN.value) {
       if (magnifiedId.value === drawn.id) magnifierOpen.value = false;
@@ -1612,11 +1599,9 @@ async function undoDrawn(result) {
       refreshTrashTerms(drawn.n, drawn.mid);
     }
     if (lastResult.value === result) lastResult.value = { ...result, undo: null, undone: t("feedback.drawn_undone", { name: result.name }) };
-  } catch (error) {
+  }, (error) => {
     if (lastResult.value === result) lastResult.value = { ...result, restoreError: errorText(t, error) };
-  } finally {
-    busy.value = false;
-  }
+  });
 }
 
 async function refineMask(obj) {
@@ -1624,8 +1609,7 @@ async function refineMask(obj) {
   if (!(await confirmCost(1, props.config.sam_usd, t("confirm.action_mask", { name: listNames.value[obj.id] || objectName(obj, props.config.taal, t) })))) return;
   const n = pageN.value;
   const mid = file.value.mid;
-  busy.value = true;
-  try {
+  await withBusy(busy, async () => {
     const result = await post(`${pagePath(mid, n)}/detecties`, { masker_voor: obj.id });
     if (stillOn(`${mid}/${n}`)) replaceObject(result.object);
     // Undo removes the shape again (free): the object keeps its rectangle.
@@ -1634,11 +1618,9 @@ async function refineMask(obj) {
       if (mid === file.value?.mid && n === pageN.value) replaceObject(back.object);
     }, "vergroter", t("feedback.shape_back"));
     notify("success", t("detect.mask_done"), { where: "vergroter", actions: [undo] });
-  } catch (error) {
+  }, (error) => {
     fail(error, "vergroter");
-  } finally {
-    busy.value = false;
-  }
+  });
 }
 
 // -- Selection and objects ----------------------------------------------------------------
@@ -1758,7 +1740,7 @@ async function trashObject(id) {
     notify("warning", t("objects.trashed"), {
       where: "objecten",
       object: shown,
-      actions: [{ label: `↶ ${t("magnifier.undo")}`, run: () => restoreObject(id, n, mid, shown) }],
+      actions: [{ label: undoLabel(t), run: () => restoreObject(id, n, mid, shown) }],
       link: { href: "/objecten?tab=prullenbak", label: t("objects.to_trash") },
     });
   } catch (error) {
@@ -1812,7 +1794,7 @@ async function forget(mid) {
     // The M-id opens the image again (in the input bar, and back in the active list).
     mid: { href: appUrl(mid, entry?.pagina || 1), label: mid, sameTab: true, class: "cc-mid-link" },
   };
-  const image = { image: `/api/v1/bestand/${mid}/pagina/1/afbeelding?w=120`, name };
+  const image = { image: pageImage(mid, 120), name };
   if (!(await askRemoval(t("history.remove_confirm", { name }), { title: t("history.remove"), go: t("history.remove"), destructive: true, links }, { objects: [image] }))) return;
   const index = visited.value.findIndex((e) => e.mid === mid);
   visited.value = removeFromHistory(mid);
@@ -1871,16 +1853,13 @@ function stepMagnifier(step) {
 async function saveSelection() {
   if (busy.value) return;
   const key = pageKey();
-  busy.value = true;
-  try {
+  await withBusy(busy, async () => {
     const result = await post(`${pagePath(file.value.mid, pageN.value)}/uitsneden`, {});
     if (stillOn(key)) objects.value = result.objecten;
     notify("success", t("save.done", { n: result.opgeslagen.length }), { where: "opslaan" });
-  } catch (error) {
+  }, (error) => {
     fail(error, "opslaan");
-  } finally {
-    busy.value = false;
-  }
+  });
 }
 
 function downloadZip() {

@@ -1,6 +1,6 @@
 """Commons Mineventory: detect and cut out objects in images on Wikimedia Commons (experiment)."""
 
-__version__ = "0.55.0"
+__version__ = "0.56.0"
 
 
 def create_app(config=None, commons_client=None, detector=None, vision=None, image_editor=None):
@@ -20,6 +20,7 @@ def create_app(config=None, commons_client=None, detector=None, vision=None, ima
     from .commons import CommonsClient
     from .config import ROOT_DIR, Config
     from .detectie.dienst import DetectionService, make_detector
+    from .soorten import KindStore
     from .verbruik import Verbruik
     from .web import web
 
@@ -71,6 +72,8 @@ def create_app(config=None, commons_client=None, detector=None, vision=None, ima
     app.extensions["beschrijvingsdienst"] = DescriptionService(
         vision or make_vision(app.config), app.extensions["detectiedienst"], app.config, config.CACHE_DIR
     )
+    # The kinds of image users added themselves as Wikidata items (soorten.py), for the whole app.
+    app.extensions["soorten"] = app.extensions["beschrijvingsdienst"].kinds = KindStore(config.UITVOER_DIR / "soorten.json")
     # The AI-completed version of a cut-out (Muse Image, 7.7): never a source, never to Commons as a cut-out.
     app.extensions["aanvuldienst"] = CompletionService(image_editor or make_image_editor(app.config), service, config.CACHE_DIR)
 

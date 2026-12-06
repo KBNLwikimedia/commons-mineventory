@@ -35,6 +35,7 @@ from ..sdc import QID
 from ..slot import store_lock
 from ..verbruik import KOSTEN_PER_AFBEELDING
 from .maskers import MaskCache, decode_raster, union_mask
+from ..tijd import now_iso
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +57,7 @@ MAX_TERMS_PER_REQUEST = 20  # search terms in one request (each uncached term is
 MAX_CAPTION_HISTORY = 20  # earlier captions kept per object (wish Olaf 2-12-2026)
 SAVED_META = ("tijdstempel", "breedte", "hoogte")  # in "opgeslagen", next to the file paths
 # Fields made by the user or paid for, kept when a search returns an object again.
-KEPT_ON_UPDATE = ("bijschrift", "bijschrift_geschiedenis", "ook", "ook_weg", "beschrijving", "commons", "masker", "masker_herkomst", "status", "wikidata", "label_item", "prompt_eigen", "prompt_geschiedenis")
+KEPT_ON_UPDATE = ("bijschrift", "bijschrift_geschiedenis", "ook", "ook_weg", "beschrijving", "commons", "masker", "masker_herkomst", "status", "wikidata", "label_item", "prompt_eigen", "prompt_geschiedenis", "soort_geschiedenis")
 
 
 def _intersection(a, b):
@@ -148,15 +149,6 @@ def _locked(method):
             return method(self, *args, **kwargs)
 
     return wrapper
-
-
-def _stamp_ms():
-    """A time to the millisecond: the id of a caption version (two saves in one second differ)."""
-    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
-
-
-def _now():
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 class DetectionService:
@@ -511,7 +503,7 @@ class DetectionService:
             "box": box,
             "masker": None,
             "status": "geselecteerd",
-            "herkomst": {"model": "handmatig", "prompt": None, "tijdstempel": _now()},
+            "herkomst": {"model": "handmatig", "prompt": None, "tijdstempel": now_iso()},
         }
         shown, new = self._add_one(file, n, obj)
         answer = {"object": shown, "nieuw": new, "budget": self.verbruik.status(user)}
@@ -525,9 +517,7 @@ class DetectionService:
         manual rectangle) via one SAM box prompt (7.5): paid in live mode. The
         object keeps its box and identity; it gets SAM's mask."""
         store = self._load_store(file, n)
-        obj = next((o for o in store["objecten"] if o["id"] == object_id), None)
-        if obj is None:
-            raise DetectionError(f"Object '{object_id}' niet gevonden.", status=404)
+        obj = self._find_listed(store, object_id)
         page = self.client.load_page(file, n)
         detected = self._detect_paid(
             file, n, f"box {obj['box']}", user,
@@ -551,9 +541,7 @@ class DetectionService:
         its own rectangle back (a region from Commons: the region as on Commons).
         Free; nothing changes on Commons. Only for an object whose shape came that way."""
         store = self._load_store(file, n)
-        obj = next((o for o in store["objecten"] if o["id"] == object_id), None)
-        if obj is None:
-            raise DetectionError(f"Object '{object_id}' niet gevonden.", status=404, code="not_found")
+        obj = self._find_listed(store, object_id)
         if not obj.get("box_regio") or not obj.get("masker"):
             raise DetectionError("Dit object heeft geen vorm van SAM bij een rechthoek om weg te halen.", status=409, code="no_shape")
         relative = (obj.get("masker") or {}).get("bestand")
@@ -634,7 +622,7 @@ class DetectionService:
         marker = folder / FRESH_AI_MARKER
         if fresh_ai:
             folder.mkdir(parents=True, exist_ok=True)
-            write_atomic(marker, json.dumps({"tijd": _now()}))
+            write_atomic(marker, json.dumps({"tijd": now_iso()}))
         else:
             marker.unlink(missing_ok=True)
         return {**summary, "ai_opnieuw": bool(fresh_ai)}
@@ -904,7 +892,7 @@ class DetectionService:
             "box": box,
             "masker": mask,
             "status": "geselecteerd" if any(m["status"] == "geselecteerd" for m in members) else "kandidaat",
-            "herkomst": {"model": "groep", "prompt": None, "tijdstempel": _now()},
+            "herkomst": {"model": "groep", "prompt": None, "tijdstempel": now_iso()},
             "groep": {"soort": kind, "soort_nl": kind_nl, "naam": name, "leden": members},
         }
         first = objects.index(members[0])
@@ -935,9 +923,7 @@ class DetectionService:
         """Undo a group ("Groep opheffen", 7.4): its members come back as they were;
         the group itself (with its caption, description and saved files) goes."""
         store = self._load_store(file, n)
-        group = next((o for o in store["objecten"] if o["id"] == group_id), None)
-        if group is None:
-            raise DetectionError(f"Object '{group_id}' niet gevonden.", status=404)
+        group = self._find_listed(store, group_id)
         if group.get("bron") != "groep":
             raise DetectionError("Dit object is geen groep.", status=400, code="not_a_group")
         at = store["objecten"].index(group)
@@ -966,12 +952,9 @@ class DetectionService:
             previous = obj.get("bijschrift") or None
             if previous and previous.get("tekst") == text:
                 return self.public(file, n, obj)
-            history = [h for h in obj.get("bijschrift_geschiedenis") or [] if h.get("tekst") != text]
-            if previous and previous.get("tekst"):
-                kept = {**previous, "bewaard_op": previous.get("bewaard_op") or _stamp_ms()}
-                history = [kept] + [h for h in history if h.get("tekst") != previous["tekst"]]
-            obj["bijschrift_geschiedenis"] = history[:MAX_CAPTION_HISTORY]
-            obj["bijschrift"] = {"tekst": text, "bron": "handmatig", "bewaard_op": _stamp_ms()} if text else None
+            kept = {**previous, "bewaard_op": previous.get("bewaard_op") or now_iso(ms=True)} if previous and previous.get("tekst") else None
+            versies.keep(obj, "bijschrift_geschiedenis", kept, lambda a, b: a.get("tekst") == b.get("tekst"), MAX_CAPTION_HISTORY, current={"tekst": text})
+            obj["bijschrift"] = {"tekst": text, "bron": "handmatig", "bewaard_op": now_iso(ms=True)} if text else None
         return self.public(file, n, obj)
 
     @_locked
@@ -1042,11 +1025,9 @@ class DetectionService:
     def delete_object(self, file, n, object_id):
         """Move an object to the trash (it can be restored)."""
         store = self._load_store(file, n)
-        obj = next((o for o in store["objecten"] if o["id"] == object_id), None)
-        if obj is None:
-            raise DetectionError(f"Object '{object_id}' niet gevonden.", status=404)
+        obj = self._find_listed(store, object_id)
         store["objecten"].remove(obj)
-        obj["verwijderd_op"] = _now()
+        obj["verwijderd_op"] = now_iso()
         store["prullenbak"].append(obj)
         self._write_store(file, n, store)
         return [self.public(file, n, o) for o in store["objecten"]]
@@ -1055,9 +1036,7 @@ class DetectionService:
     def restore_object(self, file, n, object_id):
         """Put an object from the trash back on its page."""
         store = self._load_store(file, n)
-        obj = next((o for o in store["prullenbak"] if o["id"] == object_id), None)
-        if obj is None:
-            raise DetectionError(f"Object '{object_id}' staat niet in de prullenbak.", status=404)
+        obj = self._find_listed(store, object_id, where="prullenbak", missing=f"Object '{object_id}' staat niet in de prullenbak.")
         if any(o["id"] == object_id for o in store["objecten"]):
             raise DetectionError(
                 f"Object '{object_id}' staat al op de pagina; verwijder het exemplaar in de prullenbak definitief als je het niet meer nodig hebt.",
@@ -1174,7 +1153,7 @@ class DetectionService:
         folder = self._file_dir(file) / f"pagina_{n}"
         for sub in ("png", "maskers", "jpg"):
             (folder / sub).mkdir(parents=True, exist_ok=True)
-        now = _now()
+        now = now_iso()
         for obj in targets:
             self._remove_files(file, obj)
             files = {"jpg": f"pagina_{n}/jpg/{obj['id']}.jpg"}
@@ -1279,6 +1258,15 @@ class DetectionService:
             yield store, self._find_in(store, object_id)
 
     @staticmethod
+    def _find_listed(store, object_id, where="objecten", missing=None):
+        """The object with this id in one list of the page ("objecten" or "prullenbak"), not in a
+        group or elsewhere (unlike _find_in); 404 with `missing` when it is not there."""
+        obj = next((o for o in store[where] if o["id"] == object_id), None)
+        if obj is None:
+            raise DetectionError(missing or f"Object '{object_id}' niet gevonden.", status=404, code="not_found")
+        return obj
+
+    @staticmethod
     def _find_in(store, object_id):
         obj = next((o for o in store["objecten"] + store["prullenbak"] if o["id"] == object_id), None)
         if obj is None:  # a member of a group (7.4): its cut-out can still be shown, e.g. when ungrouping
@@ -1358,9 +1346,7 @@ class DetectionService:
         wrong (the doll found as "boy", wish Olaf); with `restore` put it back. The entries are
         kept under "ook_weg", so a new search for the word does not merge it in again."""
         store = self._load_store(file, n)
-        obj = next((o for o in store["objecten"] if o["id"] == object_id), None)
-        if obj is None:
-            raise DetectionError(f"Object '{object_id}' staat niet op deze pagina.", status=404, code="not_found")
+        obj = self._find_listed(store, object_id, missing=f"Object '{object_id}' staat niet op deze pagina.")
         source, target = ("ook_weg", "ook") if restore else ("ook", "ook_weg")
         wanted = str(word or "").strip().lower()
         moving = [e for e in obj.get(source, []) if str(e.get("zoekterm") or "").strip().lower() == wanted]

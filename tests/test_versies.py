@@ -29,3 +29,23 @@ def test_hidden_versions_come_back_too():
     assert holder["verborgen"] == ["x"]
     versies.restore(holder, "h", same, hidden_key="verborgen")
     assert holder["verborgen"] == []
+
+
+def test_keep_puts_the_previous_version_on_top_once():
+    same = lambda a, b: a["t"] == b["t"]
+    holder = {"h": [{"t": "b"}, {"t": "a"}, {"t": "c"}]}
+    # The replaced version on top, its older copy gone, the one that becomes current not kept.
+    assert versies.keep(holder, "h", {"t": "a"}, same, 3, current={"t": "c"}) == [{"t": "a"}, {"t": "b"}]
+    # Replacing a version by itself keeps nothing new.
+    assert versies.keep(holder, "h", {"t": "x"}, same, 3, current={"t": "x"}) == [{"t": "a"}, {"t": "b"}]
+    # Without a previous version only duplicates of the current one go; the limit holds.
+    assert versies.keep(holder, "h", None, same, 3, current={"t": "b"}) == [{"t": "a"}]
+    holder = {"h": [{"t": str(i)} for i in range(5)]}
+    assert len(versies.keep(holder, "h", {"t": "new"}, same, 3)) == 3
+
+
+def test_take_removes_the_version_that_becomes_current():
+    holder = {"h": [{"v": 1}, {"v": 2}, {"v": 1}]}
+    assert versies.take(holder, "h", lambda e: e["v"] == 1) == [{"v": 1}, {"v": 1}]
+    assert holder["h"] == [{"v": 2}]
+    assert "h_gewist" not in holder

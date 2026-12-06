@@ -7,6 +7,23 @@ import { del, errorText, post, put } from "./api.js";
 
 let lastId = 0;
 
+/* The words on every Undo button or link: "↶ Ongedaan maken", or "↶ " + another `label`. */
+export const undoLabel = (t, label = "") => (label && label.startsWith("↶") ? label : `↶ ${label || t("magnifier.undo")}`);
+
+/* Run an undo and say how it went, one way for every message in the app (wish Olaf 6-12-2026):
+   `report(type, text)` gets "success" with `done` (or "Ongedaan gemaakt.") or "error" with the
+   error; `onError(error)` handles an error itself instead. Used by useUndoMessage below and by the
+   notices of the main page (CutterApp.vue). */
+export async function runUndo(run, t, report, done = "", onError = null) {
+  try {
+    await run();
+    report("success", done || t("feedback.undone"));
+  } catch (error) {
+    if (onError) onError(error);
+    else report("error", errorText(t, error));
+  }
+}
+
 /* The message of one place: show(type, text, undo, {label, done}) replaces the previous one.
    `undo` (optional) is an async function; undo() runs it, then shows `done` (or "Ongedaan gemaakt.")
    in green, or the error in red. `label` replaces "↶ Ongedaan maken" on the button. */
@@ -21,14 +38,8 @@ export function useUndoMessage(t) {
       const shown = note.message;
       if (!shown?.undo || note.busy) return;
       note.busy = true;
-      try {
-        await shown.undo();
-        note.show("success", shown.done || t("feedback.undone"));
-      } catch (error) {
-        note.show("error", errorText(t, error));
-      } finally {
-        note.busy = false;
-      }
+      await runUndo(shown.undo, t, (type, text) => note.show(type, text), shown.done);
+      note.busy = false;
     },
     clear() {
       note.message = null;

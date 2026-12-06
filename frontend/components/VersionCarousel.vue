@@ -4,9 +4,13 @@
   version comes from the slot, so the same carousel serves every list of versions; its
   actions are the same everywhere: Use (emits "use") and the bin (emits "delete"), both
   with the version shown. ← and → step through the versions while it has focus.
+  With a `title` it sits folded under that title (wish Olaf 6-12-2026: earlier versions take room and
+  attention; open them when you want them); v-model:open opens it, e.g. right after a change.
 -->
 <template>
-  <div v-if="items.length" class="cc-versies" role="group" :aria-label="label" tabindex="0" @keydown.left.stop.prevent="go(index - 1)" @keydown.right.stop.prevent="go(index + 1)">
+  <component :is="title ? CdxAccordion : 'div'" v-if="items.length" v-bind="title ? { modelValue: open, 'onUpdate:modelValue': (value) => (open = value) } : {}" :class="title ? 'cc-versies-uitklap' : 'cc-versies-los'">
+  <template v-if="title" #title>{{ title }}</template>
+  <div class="cc-versies" role="group" :aria-label="label" tabindex="0" @keydown.left.stop.prevent="go(index - 1)" @keydown.right.stop.prevent="go(index + 1)">
     <div class="cc-versies-balk">
       <cdx-button weight="quiet" size="small" :disabled="index === 0" :aria-label="t('version.previous')" :title="t('version.previous')" @click="go(index - 1)">
         <cdx-icon :icon="cdxIconPrevious" />
@@ -48,11 +52,12 @@
       </cdx-button>
     </div>
   </div>
+  </component>
 </template>
 
 <script setup>
 import { computed, ref, watch } from "vue";
-import { CdxButton, CdxIcon } from "@wikimedia/codex";
+import { CdxAccordion, CdxButton, CdxIcon } from "@wikimedia/codex";
 import { cdxIconNext, cdxIconPrevious, cdxIconTrash } from "@wikimedia/codex-icons";
 import { useT } from "../i18n.js";
 
@@ -65,7 +70,10 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   // From this many versions on, a button "Delete all n" (emits "delete-all"); 0: never (wish Olaf 2-12-2026: from five).
   deleteAllFrom: { type: Number, default: 0 },
+  // With a title: folded under it (closed unless v-model:open says otherwise).
+  title: { type: String, default: "" },
 });
+const open = defineModel("open", { type: Boolean, default: false });
 const emit = defineEmits(["use", "delete", "delete-all"]);
 const t = useT();
 const index = ref(0);

@@ -65,6 +65,7 @@
 </template>
 
 <script setup>
+import { useDebounce } from "../timing.js";
 import { LIMITS } from "../limits.js";
 import { computed, ref, watch } from "vue";
 import { CdxAccordion, CdxDialog, CdxField, CdxMessage, CdxRadio, CdxTextInput } from "@wikimedia/codex";
@@ -164,11 +165,10 @@ watch(
   }
 );
 // The cost follows the words, a moment after typing stops.
-let timer = null;
+const later = useDebounce(400);
 watch(searchPrompt, (prompt) => {
   if (!terms.value.length || !prompt.trim()) return;
-  clearTimeout(timer);
-  timer = setTimeout(() => estimateNow(prompt), 400);
+  later(() => estimateNow(prompt));
 });
 
 function go() {

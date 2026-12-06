@@ -38,6 +38,20 @@ def test_parse_answer_unreadable():
     assert answer["beschrijving"] == "Ik zie een wapen." and answer["wikidata_suggesties"] == []
 
 
+def test_kinds_have_items_glosses_and_translations():
+    # The revised list (5-12-2026): every kind has a Wikidata item (except "anders"), a gloss in
+    # the prompt and a name in both interface languages; old kinds outside the list become "anders".
+    root = Path(__file__).resolve().parent.parent
+    texts = {lang: json.loads((root / "frontend" / "i18n" / f"{lang}.json").read_text(encoding="utf-8")) for lang in ("nl", "en")}
+    for kind, (q, gloss) in beschrijving.KIND_INFO.items():
+        assert (q is None) == (kind == "anders") and (q is None or q.startswith("Q"))
+        assert f"{kind} ({gloss})" in beschrijving.KINDS_PROMPT
+        assert all(f"kind.{kind}" in texts[lang] for lang in texts)
+    assert "portret" in beschrijving.KINDS and "persoon" not in beschrijving.KINDS and "gebouw" not in beschrijving.KINDS
+    answer = parse_answer('{"soort": "gebouw", "onderwerp": "kerk", "beschrijving": "Een kerk.", "zekerheid": "hoog"}')
+    assert answer["soort"] == "anders"
+
+
 def file_with(labels, public_domain):
     return {"rechten": {"labels": labels, "publiek_domein": public_domain}}
 

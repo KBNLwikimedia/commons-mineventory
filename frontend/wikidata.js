@@ -13,8 +13,19 @@ export function menuItem(hit) {
   return { value: hit.q, label: hit.label, description: [hit.q, hit.beschrijving].filter(Boolean).join(" · "), hit };
 }
 
+/* Whether a value is a Q-id of a Wikidata item (Q144), as cutter/ids.py checks it. */
+export const isQid = (value) => /^Q[1-9]\d*$/.test(String(value || ""));
+
+/* The page of a Wikidata item (Q144) or property (P180, as Property:P180). One place for every
+   link to Wikidata (wish Olaf 6-12-2026). */
+export const wikidataUrl = (id) => `https://www.wikidata.org/wiki/${/^P\d+$/.test(id || "") ? "Property:" : ""}${id}`;
+
 /* The image (P18) of a Wikidata item, through our own server. */
 export const itemImage = (q, width = 120) => `${API}/wikidata/${q}/afbeelding?w=${width}`;
+/* For @error on the image of an item: an item without an image shows nothing, not a broken icon. */
+export const hideImage = (event) => (event.target.style.visibility = "hidden");
+/* The logo (P154) of a Wikidata item (a collection, a place), through our own server. */
+export const itemLogo = (q, width = 64) => `${API}/wikidata/${q}/logo?w=${width}`;
 
 // A Wikidata label or description ({nl, en, mul?, andere?: {taal, waarde}}) in the language of the
 // interface; without one the other of nl/en, then the multilingual label, then another language

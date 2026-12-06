@@ -12,12 +12,12 @@ per term (GET /wikidata/zoek, cached), so the window opens at once.
 """
 
 import re
-from datetime import datetime, timezone
 
 from .concept import MAX_CAPTION
 from .detectie.basis import DetectionError
 from .opslag import read_json, write_json
 from .sdc import QID
+from .tijd import now_iso
 
 CAPTION_MAX = MAX_CAPTION
 # A caption can be in any language (wish Olaf 13-11-2026): a language code as Wikibase
@@ -199,7 +199,7 @@ def save_draft(service, file, n, body):
         "positie_bij_bestaande": clean_positions,
         "verborgen": list(dict.fromkeys(hidden)),  # rows you do not want to see (the bin)
         "captions": clean_captions,
-        "bewaard_op": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "bewaard_op": now_iso(),
     }
     path = draft_path(service, file, n)
     write_json(path, draft)

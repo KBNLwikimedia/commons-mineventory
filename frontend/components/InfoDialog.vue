@@ -9,15 +9,15 @@
     weight="quiet"
     size="small"
     class="cc-info-knop"
-    :aria-label="label"
-    :title="label"
+    :aria-label="shownLabel"
+    :title="shownLabel"
     @click.stop.prevent="open = true"
   >
-    <cdx-icon :icon="cdxIconInfo" size="small" /><template v-if="text"> {{ text }}</template>
+    <cdx-icon v-if="!(text && noIcon)" :icon="cdxIconInfo" size="small" /><template v-if="text"> {{ text }}</template>
   </cdx-button>
   <cdx-dialog
     v-model:open="open"
-    class="cc-info-uitleg"
+    :class="['cc-info-uitleg', { 'cc-info-breed': wide }]"
     :title="title"
     :use-close-button="true"
     :close-button-label="t('actions.close')"
@@ -41,25 +41,37 @@
         </li>
       </ul>
     </template>
+    <!-- More than text, e.g. a list with links (KindsInfo.vue), after the paragraphs. -->
+    <slot />
   </cdx-dialog>
 </template>
 
 <script setup>
 import EmText from "./EmText.vue";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { CdxButton, CdxDialog, CdxIcon } from "@wikimedia/codex";
 import { cdxIconInfo } from "@wikimedia/codex-icons";
 import { useT } from "../i18n.js";
+import { plainText } from "../emphasis.js";
 
 const props = defineProps({
   title: { type: String, required: true },
-  label: { type: String, required: true },
+  // The name of the (i) for screen readers and the tooltip; without one "Uitleg over <title>".
+  label: { type: String, default: "" },
   paragraphs: { type: Array, default: () => [] },
   // Optional visible text beside the (i), where the symbol alone does not say what it is about.
   text: { type: String, default: "" },
+  // A wider window, for a list in columns (KindsInfo.vue).
+  wide: { type: Boolean, default: false },
+  // Only the text, without the (i): a link in a sentence (KindsInfo.vue, wish Olaf 6-12-2026).
+  noIcon: { type: Boolean, default: false },
 });
+const emit = defineEmits(["opened"]);
 const t = useT();
 const open = ref(false);
+const shownLabel = computed(() => props.label || t("panel.info_label", { section: plainText(props.title) }));
+// Lets the content fetch what it needs only when someone opens the window (KindsInfo.vue).
+watch(open, (value) => value && emit("opened"));
 
 // Each paragraph: its text, and the "- " lines as list items.
 const blocks = computed(() =>

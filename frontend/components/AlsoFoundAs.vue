@@ -19,14 +19,15 @@
     </template>
     <span v-if="dropped && undo" class="cc-ook-ongedaan">
       {{ t("objects.also_dropped", { word: dropped }) }}
-      <button type="button" class="cc-link" :disabled="working" @click.stop.prevent="restore">↶ {{ t("magnifier.undo") }}</button>
+      <undo-link :disabled="working" @click.stop.prevent="restore" />
     </span>
   </span>
 </template>
 
 <script setup>
+import UndoLink from "./UndoLink.vue";
 import { computed, ref, watch } from "vue";
-import { del, objectPath, post } from "../api.js";
+import { del, objectPath, post, withBusy } from "../api.js";
 import { useT } from "../i18n.js";
 import { isPlaceholderTerm } from "../class-colors.js";
 
@@ -73,17 +74,14 @@ watch(
 // Undo is announced before the change goes up: the magnifier keeps its row around it only when it
 // knows in time (Olaf: the row with Undo vanished when the last word went).
 async function change(request, word) {
-  working.value = true;
-  try {
+  await withBusy(working, async () => {
     const result = await request();
     dropped.value = word;
     emit("pending", Boolean(word && props.undo));
     emit("changed", result.object);
-  } catch (e) {
+  }, (e) => {
     emit("error", e);
-  } finally {
-    working.value = false;
-  }
+  });
 }
 const drop = (word) => change(() => del(`${objectPath(props.mid, props.n, props.object.id)}/ook/${encodeURIComponent(word)}`), word);
 const restore = () => change(() => post(`${objectPath(props.mid, props.n, props.object.id)}/ook`, { woord: dropped.value }), "");

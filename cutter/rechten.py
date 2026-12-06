@@ -23,7 +23,7 @@ TRADEMARK = {"trademarked", "trademark", "insignia"}
 
 # Kinds from "Wat staat hierop?" (beschrijving.KINDS) that point at a trademark or a person.
 TRADEMARK_KINDS = {"logo", "advertentie"}
-PERSON_KINDS = {"portret", "persoon"}
+PERSON_KINDS = {"portret", "persoon"}  # "persoon": only in descriptions from before 6-12-2026
 PERSON_LABELS = {"person", "portrait", "human figure", "man", "woman", "child", "saint"}
 
 

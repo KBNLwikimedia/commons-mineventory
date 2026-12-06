@@ -1,3 +1,5 @@
+import { formatDate } from "./i18n.js";
+
 // The state of the start page lives in its URL (functional design 10.2: every
 // state keeps its own URL): ?mid=…&pagina=…&object=…, or ?url=… / ?titel=….
 export function readStart(search) {
@@ -192,7 +194,7 @@ export function savedLabel(obj, t, language = "nl", now = Date.now()) {
   if (!saved.verloopt) return { text: t("objects.saved"), title: "" };
   const expires = new Date(saved.verloopt);
   const days = Math.max(0, Math.ceil((expires.getTime() - now) / 86400000));
-  const date = expires.toLocaleDateString(language === "en" ? "en-GB" : "nl-NL", { day: "numeric", month: "long", year: "numeric" });
+  const date = formatDate(expires, language, { day: "numeric", month: "long", year: "numeric" });
   return {
     text: t("objects.saved"),
     // The period left, shown apart (italic) so it stands out.
@@ -204,7 +206,8 @@ export function savedLabel(obj, t, language = "nl", now = Date.now()) {
 
 // The page of a file on Commons, e.g. with anchor "P180" at its depicts statements.
 export function commonsFileUrl(title, anchor = "") {
-  return `https://commons.wikimedia.org/wiki/${encodeURIComponent(String(title || "").replace(/ /g, "_"))}${anchor ? `#${anchor}` : ""}`;
+  // The colon of a namespace (File:, Category:, Template:) stays readable in the address.
+  return `https://commons.wikimedia.org/wiki/${encodeURIComponent(String(title || "").replace(/ /g, "_")).replace(/%3A/gi, ":")}${anchor ? `#${anchor}` : ""}`;
 }
 
 /* The objects per search term ({term, name, n}), groups left out, named as in the list (the Dutch

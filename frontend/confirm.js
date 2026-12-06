@@ -50,7 +50,7 @@ function session() {
 export function textParts(text, links = {}) {
   return text.split(/(\{\w+\})/).filter(Boolean).map((part) => {
     const name = part.match(/^\{(\w+)\}$/)?.[1];
-    return name && links[name] ? { link: links[name] } : { text: part };
+    return name && links[name] ? { link: links[name], name } : { text: part };
   });
 }
 

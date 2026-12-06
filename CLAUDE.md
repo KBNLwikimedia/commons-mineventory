@@ -12,7 +12,7 @@ Tot en met 0.31.0 heette de app Commons Cutter; daarom heet het Python-package `
 - Werk na elke afgeronde taak CHANGELOG.md bij (Keep a Changelog, semver).
 
 ## Fasering (strikt)
-- Fase 1 = lokaal, zonder kosten: Commons-adapter, Codex-UI, DummyDetector, opslaan/export, Commons-concept zonder upload, REST-API. Klaar (stand 0.55.0); zie BACKLOG.md voor wat nog open staat.
+- Fase 1 = lokaal, zonder kosten: Commons-adapter, Codex-UI, DummyDetector, opslaan/export, Commons-concept zonder upload, REST-API. Klaar (stand 0.56.0); zie BACKLOG.md voor wat nog open staat.
 - GEEN live aanroepen naar de Meta Model API zonder expliciete opdracht van Olaf. MetaSamDetector en de beschrijving alleen testen met fixtures. Olaf draait zelf lokaal in live-modus (`DETECTIE_MODUS=live` in zijn .env); test in de browser dus nooit een knop die betaalt (Zoeken, Aanwijzen, Beschrijf deze afbeelding, Opnieuw vragen) zonder zijn opdracht.
 - Commons alleen lezen (ook `action=parse` voor de proefweergave is een leesverzoek). Bewerkingen op Commons, ook SDC of regio's op het origineel, pas in fase 2 en alleen na een klik en bevestiging van de gebruiker.
 - Uploaden naar Commons alleen na een klik en een bevestiging van de gebruiker. Eerst op een testwiki; de eerste echte upload doet Olaf zelf.
@@ -39,10 +39,15 @@ Tot en met 0.31.0 heette de app Commons Cutter; daarom heet het Python-package `
 - Tekst die AI maakte (SAM, Muse Spark) krijgt een AI-merkje (`AiBadge.vue`) met uitleg; AI-teksten zijn met de hand aan te passen, met Ongedaan maken.
 - Werk met de data van Olaf voorzichtig: maak testobjecten zelf aan en ruim ze op; zet zijn teksten na een test terug.
 - Gedeelde bouwstenen, geen eigen varianten (wens Olaf 2-12-2026):
-  - Eerdere versies van iets (beschrijving, prompt, AI-aangevulde versie, bijschrift): server `cutter/versies.py` (`forget`, `restore`), app `removeVersions` (`undo.js`), `confirmDeleteAllVersions` (`confirm.js`) en `VersionCarousel.vue` (*Deze gebruiken*, *Deze verwijderen*, vanaf 5 *Alle n versies verwijderen*). Elke verwijdering is ongedaan te maken; vraag en melding noemen welke versie (tijd, omschrijving).
+  - Eerdere versies van iets (beschrijving, prompt, AI-aangevulde versie, bijschrift, soort): server `cutter/versies.py` (`keep` bij elke nieuwe versie, `forget`, `restore`), app `removeVersions` (`undo.js`), `confirmDeleteAllVersions` (`confirm.js`) en `VersionCarousel.vue` (*Deze gebruiken*, *Deze verwijderen*, vanaf 5 *Alle n versies verwijderen*). Elke verwijdering is ongedaan te maken; vraag en melding noemen welke versie (tijd, omschrijving).
   - Een link die naar een deel van de pagina springt: `pointTo` (`frontend/point-to.js`) klapt open, scrolt en zet even een blauw kader.
   - Twee beelden naast elkaar in het uitsnedevenster: `SidePanes.vue` (rechts in te schuiven, koppen op één rij).
   - Een tabblad van het uitsnedevenster heeft een eigen adres (`magnifierAddress` in `state.js`).
+  - Ingeklapte eerdere versies: `VersionCarousel.vue` met `title` (en `v-model:open`).
+  - Een Wikidata-item zoeken: `WikidataLookup.vue` (overal hetzelfde veld, met of zonder plaatjes). Voorstellen voor *Beeldt af*: `proposals.js`. Links en id's: `wikidataUrl`, `isQid`, `itemImage`, `itemLogo`, `hideImage`, `inLanguage`/`pickLanguage` (`wikidata.js`), `commonsFileUrl` (`state.js`), `pageImage` (`api.js`); server `cutter/ids.py` (`QID`, `require_qid`, `require_mid`).
+  - Tekst met links: `LinkedText.vue`. *Ongedaan maken*: `UndoMessage.vue`/`useUndoMessage`, als losse link `UndoLink.vue`; uitvoeren met `runUndo`, woorden `undoLabel` (`undo.js`).
+  - Bedrag of gratis: `priceLabel`; datums: `formatDate`/`formatStamp`/`locale` (`i18n.js`). Een schuif met waarde: `DetailSlider.vue`. Bezig en fout: `withBusy` (`api.js`). Uitstellen tot de gebruiker stopt: `useDebounce` (`timing.js`). Een eigen prompt bewaren/gebruiken/verwijderen: `usePromptActions` (`prompt.js`).
+  - Server: tijden `cutter/tijd.py` (`now_iso`); een object wijzigen `editing()`/`editing_store()`, zoeken in één lijst `_find_listed`; AI-verbruik `verbruik.register_ai`; JSON uit een AI-antwoord `json_object`, kopiëren `copied` (`beschrijving.py`); routes voor eerdere versies van een object `_object_history_routes` (`api.py`).
 
 ## Taal
 - Interface: tweetalig, Nederlands en Engels, via vertaalbestanden (frontend/i18n/nl.json en en.json); geen tekst hard in de code.

@@ -22,7 +22,7 @@
               <rights-label v-for="label in item.rechten.labels" :key="label" :label="label" />
               <span class="cc-klein">{{ item.formaat.toUpperCase() }} · {{ item.object.opgeslagen.breedte }} × {{ item.object.opgeslagen.hoogte }} px</span>
             </p>
-            <p class="cc-klein">{{ item.caption[language] || item.caption.nl || item.caption.en }}</p>
+            <p class="cc-klein">{{ inLanguage(item.caption, language) }}</p>
             <ul v-if="check[item.id]" class="cc-controle">
               <li v-if="check[item.id].in_orde" class="goed">{{ t("upload.check_ok") }}</li>
               <li v-for="warning in check[item.id].waarschuwingen" :key="warning.code" class="fout">{{ t(`check.${warning.code}`) }} — {{ t(`check.${warning.code}_text`, { detail: warning.detail ?? "" }) }}</li>
@@ -56,8 +56,9 @@
 import { computed, inject, onMounted, ref } from "vue";
 import { CdxButton, CdxCheckbox, CdxIcon, CdxMessage, CdxToggleSwitch } from "@wikimedia/codex";
 import { cdxIconDownload, cdxIconUpload } from "@wikimedia/codex-icons";
-import { errorText, filePath, get, objectPath, patch, post, query } from "../api.js";
+import { errorText, filePath, get, objectPath, patch, post, query, withBusy } from "../api.js";
 import { useT } from "../i18n.js";
+import { inLanguage } from "../wikidata.js";
 import RightsLabel from "./RightsLabel.vue";
 
 const props = defineProps({ mid: { type: String, default: "" } });
@@ -89,29 +90,23 @@ async function choose(item, value) {
 }
 
 async function runCheck() {
-  busy.value = true;
   error.value = "";
-  try {
+  await withBusy(busy, async () => {
     const objecten = chosen.value.map((item) => `${item.pagina}:${item.id}`).join(",");
     check.value = (await get(`${filePath(props.mid)}/commons/controle${query({ objecten })}`)).controle;
-  } catch (e) {
+  }, (e) => {
     error.value = errorText(t, e);
-  } finally {
-    busy.value = false;
-  }
+  });
 }
 
 async function upload() {
   if (busy.value) return; // one upload at a time, never twice from one double click
-  busy.value = true;
   error.value = "";
-  try {
+  await withBusy(busy, async () => {
     await post(`${filePath(props.mid)}/commons/uploads`, { bevestigd: true, objecten: chosen.value.map((i) => ({ pagina: i.pagina, id: i.id })) });
-  } catch (e) {
+  }, (e) => {
     error.value = errorText(t, e);
-  } finally {
-    busy.value = false;
-  }
+  });
 }
 
 function downloadZip() {

@@ -1194,3 +1194,47 @@ def test_caption_history(http):
     wiped = http.delete(url + "/bijschrift/geschiedenis").get_json()
     assert wiped["gewist"] == 2 and wiped["object"]["bijschrift_geschiedenis"] == []
     assert http.post(url + "/bijschrift/geschiedenis", json={"terugzetten": True}).status_code == 200
+
+
+def test_own_kinds_add_remove_and_undo(app, http, monkeypatch):
+    """Kinds of image added as Wikidata items (wish Olaf 5-12-2026): names from Wikidata, no
+    duplicates or fixed kinds, removing can be undone, and the AI gets them in its question."""
+    monkeypatch.setattr(app.extensions["commons"], "item_info", lambda ids: {q: {"label": {"nl": "ex libris", "en": "bookplate"}} for q in ids})
+    listing = http.get("/api/v1/soorten").get_json()
+    assert {"soort": "gravure", "q": "Q11835431"} in listing["vast"] and listing["eigen"] == []
+    added = http.post("/api/v1/soorten", json={"q": "Q1056001"})
+    assert added.status_code == 201
+    assert added.get_json()["eigen"][0] | {"toegevoegd_op": None} == {"soort": "Q1056001", "q": "Q1056001", "nl": "ex libris", "en": "bookplate", "toegevoegd_op": None}
+    assert http.post("/api/v1/soorten", json={"q": "Q1056001"}).status_code == 409
+    assert http.post("/api/v1/soorten", json={"q": "Q11835431"}).get_json()["code"] == "kind_exists"
+    assert http.post("/api/v1/soorten", json={"q": "gravure"}).status_code == 400
+    kinds, text = app.extensions["beschrijvingsdienst"]._kind_choices()
+    assert kinds[-2:] == ["Q1056001", "anders"] and "Q1056001 (bookplate)" in text
+    assert http.delete("/api/v1/soorten/Q1056001").get_json()["eigen"] == []
+    assert [k["q"] for k in http.post("/api/v1/soorten", json={"terugzetten": True}).get_json()["eigen"]] == ["Q1056001"]
+    assert http.delete("/api/v1/soorten/Q999").status_code == 404
+
+
+def test_choose_kind_with_history(app, http, monkeypatch):
+    """Choosing the kind of a cut-out yourself keeps the kinds before (the last 5), each once; one
+    or all can go, and back with Undo."""
+    monkeypatch.setattr(app.extensions["commons"], "item_info", lambda ids: {q: {"label": {"en": "bookplate"}} for q in ids})
+    http.post("/api/v1/soorten", json={"q": "Q1056001"})
+    obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
+    url = f"{PAGE}/objecten/{obj['id']}"
+    assert http.put(url + "/soort", json={"soort": "gravure"}).get_json()["code"] == "no_description"
+    first = http.post(url + "/beschrijving", json={}).get_json()["object"]["beschrijving"]["soort"]
+    for kind in ("gravure", "prent", "Q1056001", "kaart", "wapen", "titelpagina", "prent"):
+        result = http.put(url + "/soort", json={"soort": kind}).get_json()["object"]
+    assert result["beschrijving"]["soort"] == "prent" and result["beschrijving"]["soort_door"] == "gebruiker"
+    assert [h["soort"] for h in result["soort_geschiedenis"]] == ["titelpagina", "wapen", "kaart", "Q1056001", "gravure"]
+    assert http.put(url + "/soort", json={"soort": "gebouw"}).get_json()["code"] == "unknown_kind"
+    one = result["soort_geschiedenis"][0]["bewaard_op"]
+    after = http.delete(f"{url}/soort/geschiedenis/{quote(one, safe='')}").get_json()["object"]
+    assert [h["soort"] for h in after["soort_geschiedenis"]] == ["wapen", "kaart", "Q1056001", "gravure"]
+    back = http.post(url + "/soort/geschiedenis", json={"terugzetten": True}).get_json()["object"]
+    assert back["soort_geschiedenis"][0]["soort"] == "titelpagina"
+    wiped = http.delete(url + "/soort/geschiedenis").get_json()
+    assert wiped["gewist"] == 5 and wiped["object"]["soort_geschiedenis"] == []
+    assert http.post(url + "/soort/geschiedenis", json={"terugzetten": True}).status_code == 200
+    assert first  # the AI chose a kind first

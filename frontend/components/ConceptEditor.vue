@@ -79,7 +79,7 @@
             <strong>{{ t("concept.categories") }}:</strong>
             <template v-for="(category, i) in draft.categorieen" :key="category.naam + i">
               <span v-if="category.gekozen" class="cc-categorie">
-                <a :href="`https://commons.wikimedia.org/wiki/Category:${encodeURIComponent(category.naam.replace(/ /g, '_'))}`" target="_blank" rel="noopener">{{ category.naam }}</a>
+                <a :href="commonsFileUrl(`Category:${category.naam}`)" target="_blank" rel="noopener">{{ category.naam }}</a>
                 <button type="button" class="cc-categorie-weg" :aria-label="`${t('actions.remove')}: ${category.naam}`" :title="t('actions.remove')" @click="category.gekozen = false">×</button>
               </span>
             </template>
@@ -90,7 +90,7 @@
             <span v-if="draft.categorieen.some((c) => !c.gekozen)" class="cc-klein cc-categorie-uit">
               {{ t("concept.categories_removed") }}
               <template v-for="(category, i) in draft.categorieen.filter((c) => !c.gekozen)" :key="'uit' + i">
-                <button type="button" class="cc-link" :title="t('concept.category_back')" @click="category.gekozen = true">↶ {{ category.naam }}</button>{{ " " }}
+                <undo-link :title="t('concept.category_back')" @click="category.gekozen = true">{{ category.naam }}</undo-link>{{ " " }}
               </template>
             </span>
           </div>
@@ -116,16 +116,7 @@
             @save-statement="saveStatement"
           >
             <template #depicts-add>
-              <cdx-lookup clearable
-                v-model:selected="lookupSelected"
-                v-model:input-value="lookupText"
-                :menu-items="lookupItems"
-                :placeholder="t('concept.depicts_search')"
-                :start-icon="cdxIconSearch"
-                class="cc-sdc-erbij"
-                @input="lookup"
-                @update:selected="pickLookup"
-              />
+              <wikidata-lookup class="cc-sdc-erbij" :placeholder="t('concept.depicts_search')" :label="t('concept.depicts_search')" @select="(hit) => addDepicts({ q: hit.q, label: hit.label }, false)" />
             </template>
           </sdc-preview>
           <pre v-else class="cc-wikitekst">{{ JSON.stringify(concept.sdc, null, 2) }}</pre>
@@ -142,11 +133,11 @@
       <template v-else>
         <p class="cc-klein"><em-text :text="t('concept.original_regions_help')" /></p>
         <ul v-if="concept.origineel.regios.some((r) => r.aanwezig)" class="cc-klein">
-          <li v-for="r in concept.origineel.regios.filter((x) => x.aanwezig)" :key="r.q">{{ t("concept.original_region_present", { item: concept.sdc_labels?.[r.q]?.[language] || r.q }) }}</li>
+          <li v-for="r in concept.origineel.regios.filter((x) => x.aanwezig)" :key="r.q">{{ t("concept.original_region_present", { item: inLanguage(concept.sdc_labels?.[r.q], language) || r.q }) }}</li>
         </ul>
         <!-- Rule 1 of 9.7: one list of planned changes per original; what the window has too. -->
         <p v-if="concept.in_venster?.length" class="cc-klein">
-          {{ t("concept.in_window", { items: concept.in_venster.map((q) => concept.sdc_labels?.[q]?.[language] || q).join(", ") }) }}
+          {{ t("concept.in_window", { items: concept.in_venster.map((q) => inLanguage(concept.sdc_labels?.[q], language) || q).join(", ") }) }}
         </p>
         <template v-if="concept.origineel.sdc.claims.length">
           <sdc-preview v-if="originalView === 'weergave'" :sdc="concept.origineel.sdc" :labels="concept.sdc_labels || {}" :captions-shown="false" />
@@ -172,7 +163,7 @@
           <cdx-field v-for="lang in ['nl', 'en']" :key="`${field}.${lang}`">
             <template #label>{{ t(field === "caption" ? "concept.caption" : "concept.description") }} ({{ lang }})</template>
             <template v-if="canUndo(field, lang, editDraft)" #help-text>
-              <button type="button" class="cc-link" @click="undoFill(field, lang, editDraft)">↶ {{ t("magnifier.undo") }}</button>
+              <undo-link @click="undoFill(field, lang, editDraft)" />
             </template>
             <div class="cc-veld-met-menu">
               <template v-if="field === 'caption'"><cdx-text-input v-model="editDraft[field][lang]" :maxlength="LIMITS.caption" /><char-count :text="editDraft[field][lang]" :max="LIMITS.caption" /></template>
@@ -211,22 +202,26 @@
 </template>
 
 <script setup>
+import { useDebounce } from "../timing.js";
+import { commonsFileUrl } from "../state.js";
+import UndoLink from "./UndoLink.vue";
 import EmText from "./EmText.vue";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
 import {
-  CdxButton, CdxCheckbox, CdxDialog, CdxField, CdxIcon, CdxLookup, CdxMenuButton, CdxMessage, CdxTab, CdxTabs, CdxToggleButtonGroup, CdxTextArea, CdxTextInput,
+  CdxButton, CdxCheckbox, CdxDialog, CdxField, CdxIcon, CdxMenuButton, CdxMessage, CdxTab, CdxTabs, CdxToggleButtonGroup, CdxTextArea, CdxTextInput,
 } from "@wikimedia/codex";
-import { cdxIconCopy, cdxIconEllipsis, cdxIconSearch } from "@wikimedia/codex-icons";
-import { API, errorText, get, objectPath, patch, query } from "../api.js";
+import { cdxIconCopy, cdxIconEllipsis } from "@wikimedia/codex-icons";
+import { API, errorText, get, objectPath, patch, query, withBusy } from "../api.js";
 import { makeCollapsible } from "../collapsible.js";
 import { askConfirm } from "../confirm.js";
 import { useT } from "../i18n.js";
-import { wikidataSearcher } from "../wikidata.js";
+import { inLanguage } from "../wikidata.js";
 import CutoutPreview from "./CutoutPreview.vue";
 import RightsLabel from "./RightsLabel.vue";
 import SdcPreview from "./SdcPreview.vue";
+import WikidataLookup from "./WikidataLookup.vue";
 import SourceNote from "./SourceNote.vue";
 import UndoMessage from "./UndoMessage.vue";
 import { useUndoMessage } from "../undo.js";
@@ -246,9 +241,6 @@ const saving = ref(false);
 const message = ref("");
 const messageType = ref("success");
 const newCategory = ref("");
-const lookupText = ref("");
-const lookupSelected = ref(null);
-const lookupItems = ref([]);
 // Preview or source, for the wikitext and the structured data.
 const views = [
   { value: "weergave", label: t("concept.view_rendered") },
@@ -404,7 +396,7 @@ async function removeDepicts(q, persist = false) {
 const depicts = computed(() => draft.value?.beeldt_af || []);
 const rendering = ref(false);
 const renderError = ref("");
-let renderTimer = null;
+const renderLater = useDebounce(800);
 let renderedText = null;
 
 // Commons renders the wikitext (a read, cached on the server); again after a
@@ -412,24 +404,20 @@ let renderedText = null;
 async function render() {
   const text = concept.value?.wikitekst;
   if (!previewOpen.value || pageTab.value !== "info" || wikitextView.value !== "weergave" || !text || text === renderedText) return;
-  rendering.value = true;
   renderError.value = "";
-  try {
+  await withBusy(rendering, async () => {
     const data = await get(`${path.value}/weergave`);
     if (concept.value?.wikitekst === text) {
       renderedHtml.value = data.html;
       renderedText = text;
     }
-  } catch (e) {
+  }, (e) => {
     renderError.value = errorText(t, e);
-  } finally {
-    rendering.value = false;
-  }
+  });
 }
 
 watch([() => concept.value?.wikitekst, wikitextView, previewOpen, () => pageTab.value], () => {
-  clearTimeout(renderTimer);
-  renderTimer = setTimeout(render, renderedText === null ? 0 : 800);
+  renderLater(render, renderedText === null ? 0 : 800);
 });
 
 const formats = [
@@ -482,7 +470,6 @@ watch(
 onBeforeUnmount(() => {
   if (saveTimer && draft.value && JSON.stringify(bodyOf(draft.value)) !== lastSaved) save();
   clearTimeout(saveTimer);
-  clearTimeout(renderTimer);
 });
 
 async function reload() {
@@ -635,20 +622,6 @@ function addCategory() {
   newCategory.value = "";
 }
 
-const depictsSearcher = wikidataSearcher(language);
-onBeforeUnmount(() => depictsSearcher.stop());
-function lookup(text) {
-  depictsSearcher.search(text, (items) => {
-    if (items) lookupItems.value = items;
-  });
-}
-
-function pickLookup(q) {
-  const hit = lookupItems.value.find((item) => item.value === q);
-  if (hit) addDepicts({ q, label: hit.label }, false);
-  lookupSelected.value = null;
-  lookupText.value = "";
-}
 
 async function addDepicts(item, persist = true) {
   if (!draft.value) await reload();

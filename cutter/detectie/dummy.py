@@ -7,10 +7,10 @@ UI, selection and export can be tested without the Meta Model API.
 
 import hashlib
 import random
-from datetime import datetime, timezone
 
 from .. import __version__
 from .basis import DetectedObject, Detector
+from ..tijd import now_iso
 
 MASK_RESOLUTION = 64  # raster width of the elliptical dummy masks
 
@@ -71,7 +71,7 @@ class DummyDetector(Detector):
             herkomst={
                 "model": self.model,
                 "prompt": prompt,
-                "tijdstempel": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "tijdstempel": now_iso(),
                 "appversie": __version__,
             },
         )

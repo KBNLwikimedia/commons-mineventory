@@ -20,7 +20,11 @@
     />
     <!-- Right behind the slider, e.g. the Commons-caption switch of the page description. -->
     <slot name="after" />
-    <span class="cc-schuif-waarde">{{ t(`${prefix}.${modelValue}`) }}</span>
+    <!-- The chosen stop beside the slider (wish Olaf 6-12-2026), as wide as the longest stop: all stops
+         in one grid cell, only the chosen one visible, so nothing moves when the slider does. -->
+    <span class="cc-schuif-waarde">
+      <span v-for="level in levels" :key="level" :class="{ 'cc-schuif-waarde-verborgen': level !== modelValue }" :aria-hidden="level !== modelValue ? 'true' : undefined">{{ t(`${prefix}.${level}`) }}</span>
+    </span>
     <!-- Compact (above the search terms): the explanation is the tooltip instead. -->
     <p v-if="!compact" class="cc-uitleg"><em-text :text="t(`${prefix}.help`)" /></p>
   </div>

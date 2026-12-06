@@ -49,7 +49,7 @@
           <div class="cc-sdc-blok-kop">
             <div>
               <div class="cc-sdc-blok-titel">{{ t("original.sdc_depicts_title") }}</div>
-              <a class="cc-sdc-eigenschap" href="https://www.wikidata.org/wiki/Property:P180" target="_blank" rel="noopener">{{ t("original.sdc_depicts_property") }}</a>
+              <a class="cc-sdc-eigenschap" :href="wikidataUrl('P180')" target="_blank" rel="noopener">{{ t("original.sdc_depicts_property") }}</a>
             </div>
           </div>
           <p class="cc-uitleg">{{ t("original.existing_counts", { found: foundItems.length, total: commonsItems.length }) }} {{ foundItems.length ? t("original.add_position_help") : "" }}</p>
@@ -77,7 +77,7 @@
             <li v-for="item in existingRows" :key="item.q" class="cc-sdc-item" :class="{ 'cc-sdc-item-blijft': !item.canAddPosition }">
               <div class="cc-sdc-rij cc-sdc-rij-bestaand">
                 <img class="cc-item-beeld" :src="itemImage(item.q)" alt="" loading="lazy" @mouseenter="showZoom($event, item.q)" @mouseleave="hideZoom" @error="hideImage" />
-                <a class="cc-sdc-label" :href="`https://www.wikidata.org/wiki/${item.q}`" target="_blank" rel="noopener">{{ item.label }}</a><language-mark :lang="item.labelTaal" />
+                <a class="cc-sdc-label" :href="wikidataUrl(item.q)" target="_blank" rel="noopener">{{ item.label }}</a><language-mark :lang="item.labelTaal" />
                 <span class="cc-klein cc-sdc-q"><qid-link :q="item.q" /></span>
                 <!-- The item's description on Wikidata, in the language of the interface only (wish Olaf). -->
                 <span class="cc-klein cc-sdc-beschrijving">{{ item.description }}<language-mark :lang="item.descriptionTaal" /></span>
@@ -152,20 +152,13 @@
         <div class="cc-sdc-blok">
           <div class="cc-sdc-blok-kop">
             <div>
-              <div class="cc-sdc-blok-titel"><em-text :text="t('original.proposals')" /> <ai-badge kind="beeldtaf" /> <info-dialog :title="plainText(t('original.proposals'))" :label="t('panel.info_label', { section: plainText(t('original.proposals')) })" :paragraphs="proposalsInfo" /></div>
-              <a class="cc-sdc-eigenschap" href="https://www.wikidata.org/wiki/Property:P180" target="_blank" rel="noopener">{{ t("original.sdc_depicts_property") }}</a>
+              <div class="cc-sdc-blok-titel"><em-text :text="t('original.proposals')" /> <ai-badge kind="beeldtaf" /> <info-dialog :title="plainText(t('original.proposals'))" :paragraphs="proposalsInfo" /></div>
+              <a class="cc-sdc-eigenschap" :href="wikidataUrl('P180')" target="_blank" rel="noopener">{{ t("original.sdc_depicts_property") }}</a>
             </div>
           </div>
           <!-- Another item, for what the AI did not find: on top, as "Search to add items" on Commons. -->
           <div class="cc-origineel-zoek cc-sdc-zoek">
-            <cdx-text-input clearable id="cc-origineel-eigen" v-model="ownText" :maxlength="LIMITS.short" :start-icon="cdxIconSearch" :placeholder="t('original.add_item_placeholder')" :aria-label="t('original.add_item')" @update:model-value="searchOwn" />
-            <ul v-if="ownHits.length" class="cc-origineel-treffers">
-              <li v-for="hit in ownHits" :key="hit.q">
-                <img class="cc-item-beeld cc-item-beeld-klein" :src="itemImage(hit.q, 60)" alt="" loading="lazy" @mouseenter="showZoom($event, hit.q)" @mouseleave="hideZoom" @error="hideImage" />
-                <button type="button" class="cc-link" @click="addOwn(hit)">{{ hit.label }}</button>
-                <span class="cc-klein"> (<qid-link :q="hit.q" />) {{ hit.beschrijving }}</span>
-              </li>
-            </ul>
+            <wikidata-lookup id="cc-origineel-eigen" images :placeholder="t('original.add_item_placeholder')" :label="t('original.add_item')" @select="addOwn" @zoom="showZoom" @unzoom="hideZoom" />
           </div>
           <busy-note v-if="resolving" :message="t('original.resolving')" />
           <p v-if="!proposalRows.length && !emptyRows.length && !resolving" class="cc-uitleg">{{ t("original.proposals_none") }}</p>
@@ -212,10 +205,9 @@
                   <input v-model="row.met_positie" type="checkbox" />
                   {{ t("original.with_location_short") }}
                 </label>
-                (<a href="https://www.wikidata.org/wiki/Property:P2677" target="_blank" rel="noopener">P2677</a>)
+                (<a :href="wikidataUrl('P2677')" target="_blank" rel="noopener">P2677</a>)
                 <info-dialog
                   :title="t('original.with_position_title')"
-                  :label="t('panel.info_label', { section: t('original.with_position_title') })"
                   :paragraphs="[
                     t('original.with_position_on', { item: row.label, n: row.objecten.length }),
                     t('original.with_position_off', { item: row.label }),
@@ -357,7 +349,7 @@
         <p class="cc-klein cc-origineel-concept-regel">
           <em-text :text="t('original.summary', { depicts: chosenRows.length + positionChanges.length, captions: captionChanges.length })" />
           <!-- What a draft is, where it is kept and how you get it back (wish Olaf 13-11-2026). -->
-          · <info-dialog :title="t('original.draft_info_title')" :label="t('panel.info_label', { section: t('original.draft_info_title') })" :text="t('original.draft_info_title')" :paragraphs="draftInfo" />
+          · <info-dialog :title="t('original.draft_info_title')" :text="t('original.draft_info_title')" :paragraphs="draftInfo" />
           <template v-if="data?.concept">
             · {{ t("original.draft_saved_at", { when: formatStamp(data.concept.bewaard_op, config.taal) }) }}
             · <button type="button" class="cc-link" @click="downloadDraft">{{ t("original.draft_download") }}</button>
@@ -389,11 +381,11 @@ import { pointTo } from "../point-to.js";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
-import { CdxButton, CdxCombobox, CdxDialog, CdxMessage, CdxRadio, CdxTextArea, CdxTextInput } from "@wikimedia/codex";
-import { cdxIconSearch } from "@wikimedia/codex-icons";
-import { errorText, get, objectPath, pagePath, put } from "../api.js";
+import { CdxButton, CdxCombobox, CdxDialog, CdxMessage, CdxRadio, CdxTextArea } from "@wikimedia/codex";
+import { errorText, get, objectPath, pagePath, put, withBusy } from "../api.js";
 import { formatStamp, useT } from "../i18n.js";
-import { bestHit, itemImage, itemInfo, pickLanguage, searchItems, statementName } from "../wikidata.js";
+import { hideImage, itemImage, pickLanguage, statementName, wikidataUrl } from "../wikidata.js";
+import { describeRows, mergeByItem, resolveTerms } from "../proposals.js";
 import LanguageMark from "./LanguageMark.vue";
 import QidLink from "./QidLink.vue";
 import { useItemZoom } from "../zoom.js";
@@ -403,6 +395,7 @@ import { commonsFileUrl } from "../state.js";
 import { COMMON_LANGUAGES, editSummary, languageFromInput, languageName } from "../original.js";
 import AiBadge from "./AiBadge.vue";
 import OriginalRow from "./OriginalRow.vue";
+import WikidataLookup from "./WikidataLookup.vue";
 import StepBar from "./StepBar.vue";
 import TickLinks from "./TickLinks.vue";
 import InfoDialog from "./InfoDialog.vue";
@@ -445,8 +438,6 @@ const captionLangs = ref([]);
 // before load() runs (the watch on "open" is immediate).
 const draftState = ref("");
 const keptDraft = ref(null);
-// The image (P18) of a Wikidata item (itemImage); hidden when there is none.
-const hideImage = (event) => (event.target.style.visibility = "hidden");
 // A larger view beside a thumbnail (zoom.js; `src` can be the cut-out of an object, wish Olaf).
 const { zoom, showZoom, hideZoom } = useItemZoom();
 const commonsUrl = computed(() => commonsFileUrl(props.file.titel, "P180"));
@@ -497,12 +488,11 @@ watch(
 onBeforeUnmount(() => mover.disable());
 
 async function load() {
-  loading.value = true;
   error.value = "";
   savedAt.value = "";
   draftState.value = "";
   step.value = "bestaand";
-  try {
+  await withBusy(loading, async () => {
     data.value = await get(`${pagePath(props.file.mid, props.page.n)}/origineel`);
     buildCaptions();
     await buildRows();
@@ -510,11 +500,9 @@ async function load() {
     if (keptDraft.value) draftState.value = "loaded";
     // Nothing on Commons yet: start with the new depicts.
     if (!data.value.op_commons.beeldt_af.length) step.value = "nieuw";
-  } catch (e) {
+  }, (e) => {
     error.value = errorText(t, e);
-  } finally {
-    loading.value = false;
-  }
+  });
 }
 
 function newRow(fields) {
@@ -531,21 +519,9 @@ async function buildRows() {
   for (const entry of d.concept?.beeldt_af || []) {
     if (entry.bron === "eigen") list.push(newRow({ key: `e:${entry.q}`, q: entry.q, label: entry.label, bronnen: ["eigen"], checked: true, met_positie: false }));
   }
-  // The AI terms are looked up on Wikidata (free, cached), a few at a time: the best hit.
+  // The AI terms are looked up on Wikidata (free, cached; proposals.js): the best hit.
   resolving.value = true;
-  const open = list.filter((row) => row.search);
-  for (let i = 0; i < open.length; i += 3) {
-    await Promise.all(
-      open.slice(i, i + 3).map(async (row) => {
-        try {
-          const hit = bestHit(await searchItems(row.search, "en"), row.search);
-          if (hit) Object.assign(row, { q: hit.q, label: hit.label, beschrijving: hit.beschrijving || "" });
-        } catch {
-          // No answer from Wikidata: the row stays without an item (not shown).
-        }
-      })
-    );
-  }
+  await resolveTerms(list);
   resolving.value = false;
   // The draft: what was chosen, with another item where the user picked one.
   const draft = d.concept?.beeldt_af;
@@ -560,7 +536,7 @@ async function buildRows() {
   rows.value = list.filter((row) => row.q);
   // The description of the item each row has now, in the language of the interface: the item
   // from the draft can differ from the search hit, and AI terms are looked up in English (wish Olaf).
-  await describeRows(rows.value);
+  await describeRows(rows.value, config.taal);
   // Boxes for existing statements from the draft; a bare Q-id (older drafts) is all its objects.
   addPosition.value = {};
   for (const entry of d.concept?.positie_bij_bestaande || []) {
@@ -574,23 +550,10 @@ async function buildRows() {
 }
 
 // The rows per item: the same item from several sources is one row (9.7).
-const merged = computed(() => {
-  const byQ = new Map();
-  for (const row of rows.value) {
-    const one = byQ.get(row.q);
-    if (!one) {
-      byQ.set(row.q, { ...row, members: [row], bronnen: [...row.bronnen], terms: [...row.terms], objecten: [...row.objecten] });
-      continue;
-    }
-    one.members.push(row);
-    for (const b of row.bronnen) if (!one.bronnen.includes(b)) one.bronnen.push(b);
-    for (const term of row.terms) if (!one.terms.includes(term)) one.terms.push(term);
-    for (const o of row.objecten) if (!one.objecten.some((x) => x.id === o.id)) one.objecten.push(o);
-    one.ai = one.ai && row.ai;
-  }
-  // A checkbox of a merged row speaks for all its members.
-  return [...byQ.values()].map((one) => reactiveRow(one));
-});
+const merged = computed(() =>
+  // A checkbox of a merged row speaks for all its members (proposals.js keeps them).
+  mergeByItem(rows.value, { lists: ["bronnen", "terms", "objecten"], members: true }).map((one) => reactiveRow(one))
+);
 function reactiveRow(one) {
   return {
     ...one,
@@ -672,26 +635,10 @@ const chosenRows = computed(() => [...proposalRows.value, ...emptyRows.value].fi
 // -- Another item for a row, or an item of your own ---------------------------------------
 
 const otherFor = ref(null);
-const otherText = ref("");
-const otherHits = ref([]);
-let otherAsked = 0;
-function startOther(row) {
-  otherFor.value = row.key;
-  otherText.value = row.terms[0] || row.label;
-  searchOther(otherText.value);
-}
-async function searchOther(text) {
-  const mine = ++otherAsked;
-  if ((text || "").trim().length < 2) return (otherHits.value = []);
-  const hits = await searchItems(text.trim(), config.taal).catch(() => []);
-  if (mine === otherAsked) otherHits.value = hits;
-}
 // What a row (OriginalRow.vue) shows of the search for another item, and what it can ask.
-const rowProps = (row) => ({ row, searching: otherFor.value === row.key, text: otherText.value, hits: otherHits.value });
+const rowProps = (row) => ({ row, searching: otherFor.value === row.key });
 const rowEvents = (row) => ({
-  other: () => startOther(row),
-  "update:text": (text) => (otherText.value = text),
-  search: searchOther,
+  other: () => (otherFor.value = row.key),
   choose: (hit) => chooseOther(row, hit),
   cancel: () => (otherFor.value = null),
   hide: () => hideRow(row),
@@ -701,44 +648,15 @@ const rowEvents = (row) => ({
 function chooseOther(row, hit) {
   for (const member of row.members) Object.assign(member, { q: hit.q, label: hit.label, beschrijving: hit.beschrijving || "", checked: true });
   otherFor.value = null;
-  otherHits.value = [];
-  describeRows(row.members);
-}
-// Label and description of the rows' items from Wikidata (free, cached), in the language of the
-// interface; with no answer the rows keep what they have.
-async function describeRows(list) {
-  try {
-    const info = await itemInfo(list.map((row) => row.q));
-    for (const row of list) {
-      const one = info[row.q];
-      if (!one) continue;
-      const description = pickLanguage(one.beschrijving, config.taal);
-      const name = pickLanguage(one.label, config.taal);
-      Object.assign(row, { beschrijving: description.text, beschrijvingTaal: description.lang });
-      if (name.text) Object.assign(row, { label: name.text, labelTaal: name.lang });
-    }
-  } catch {
-    // Wikidata not reachable: keep the texts the rows have.
-  }
-}
-const ownText = ref("");
-const ownHits = ref([]);
-let ownAsked = 0;
-async function searchOwn(text) {
-  const mine = ++ownAsked;
-  if ((text || "").trim().length < 2) return (ownHits.value = []);
-  const hits = await searchItems(text.trim(), config.taal).catch(() => []);
-  if (mine === ownAsked) ownHits.value = hits;
+  describeRows(row.members, config.taal);
 }
 function addOwn(hit) {
   if (!rows.value.some((row) => row.q === hit.q)) {
     rows.value.push(newRow({ key: `e:${hit.q}`, q: hit.q, label: hit.label, beschrijving: hit.beschrijving || "", bronnen: ["eigen"], checked: true, met_positie: false }));
-    describeRows([rows.value.at(-1)]);
+    describeRows([rows.value.at(-1)], config.taal);
   } else {
     rows.value.filter((row) => row.q === hit.q).forEach((row) => (row.checked = true));
   }
-  ownText.value = "";
-  ownHits.value = [];
 }
 
 // -- Captions -------------------------------------------------------------------------------

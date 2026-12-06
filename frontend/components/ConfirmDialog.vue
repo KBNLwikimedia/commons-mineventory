@@ -54,17 +54,11 @@
       <strong v-if="block.heading" class="cc-bevestig-kop"><em-text :text="block.heading" /></strong>
       <ul v-if="block.items">
         <li v-for="(item, k) in block.items" :key="k">
-          <template v-for="(part, i) in parts(item)" :key="i">
-            <a v-if="part.link" :href="part.link.href" :class="part.link.class" :target="part.link.sameTab ? undefined : '_blank'" :rel="part.link.sameTab ? undefined : 'noopener'">{{ part.link.label }}</a>
-            <em-text v-else :text="part.text" />
-          </template>
+          <linked-text :text="item" :links="state.links" />
         </li>
       </ul>
       <p v-else-if="block.text">
-        <template v-for="(part, i) in parts(block.text)" :key="i">
-          <a v-if="part.link" :href="part.link.href" :class="part.link.class" :target="part.link.sameTab ? undefined : '_blank'" :rel="part.link.sameTab ? undefined : 'noopener'">{{ part.link.label }}</a>
-          <em-text v-else :text="part.text" />
-        </template>
+        <linked-text :text="block.text" :links="state.links" />
       </p>
     </div>
     </template>
@@ -88,11 +82,12 @@
 </template>
 
 <script setup>
+import LinkedText from "./LinkedText.vue";
 import EmText from "./EmText.vue";
 import { LIMITS } from "../limits.js";
 import { computed } from "vue";
 import { CdxCheckbox, CdxDialog, CdxField, CdxRadio, CdxTextInput } from "@wikimedia/codex";
-import { answerConfirm, confirmState as state, textParts } from "../confirm.js";
+import { answerConfirm, confirmState as state } from "../confirm.js";
 import { useT } from "../i18n.js";
 import TickLinks from "./TickLinks.vue";
 
@@ -124,6 +119,4 @@ const pickedCount = computed(() => (state.picked || []).filter(Boolean).length);
 const pickAll = () => (state.picked = state.objects.map(() => true));
 const pickNone = () => (state.picked = state.objects.map(() => false));
 const pickInvert = () => (state.picked = state.picked.map((on) => !on));
-// Links ({name} placeholders) inside a line; **bold** and *italic* are left to EmText.vue.
-const parts = (text) => textParts(text, state.links);
 </script>

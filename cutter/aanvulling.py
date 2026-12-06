@@ -13,7 +13,6 @@ import base64
 import hashlib
 import io
 from contextlib import nullcontext
-from datetime import datetime, timezone
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -25,6 +24,13 @@ from .export import encode
 from .commons import CommonsError, open_image
 from .opruimen import cached_bytes, mark_used, sharded
 from .opslag import write_atomic
+from .tijd import now_iso
+
+
+def _same_note(a, b):
+    """Whether two AI-completed versions are the same (their key)."""
+    return a.get("sleutel") == b.get("sleutel")
+
 
 MODEL = "muse-image-1.0"
 PRICE_USD = 0.01  # per generated image, whatever the prompt or tools (Meta's price list)
@@ -218,11 +224,7 @@ class CompletionService:
                 result = self.editor.edit(MODEL, prompt, sent, size)
                 if paid:
                     cost = PRICE_USD
-                    self.objects.verbruik.register(
-                        {"soort": "aanvulling", "bestand": file["mid"], "titel": file["titel"], "pagina": n, "term": f"AI-aangevulde versie ({MODEL})", "model": MODEL},
-                        cost=PRICE_USD,
-                        user=user,
-                    )
+                    self.objects.verbruik.register_ai("aanvulling", file, n, f"AI-aangevulde versie ({MODEL})", MODEL, PRICE_USD, user)
             # Always a PNG, whatever came back; bytes that are no image are a clear error.
             try:
                 image = open_image(result)
@@ -241,7 +243,7 @@ class CompletionService:
             "afmetingen": dimensions,
             "kosten_usd": cost,
             "uit_cache": cached,
-            "tijdstempel": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "tijdstempel": now_iso(ms=True),
             "appversie": __version__,
         }
         return {"object": self._set_current(file, n, object_id, note), "uit_cache": cached, "budget": self.objects.verbruik.status(user)}
@@ -250,13 +252,8 @@ class CompletionService:
         """Make `note` the current version (None: none); the one before goes on top of
         the history, each version once, at most MAX_HISTORY."""
         with self.objects.editing(file, n, object_id) as (_store, obj):
-            previous = obj.get("aangevuld")
-            keep = {note["sleutel"]} if note else set()
-            history = [h for h in obj.get("aangevuld_geschiedenis") or [] if h.get("sleutel") not in keep]
-            if previous and previous.get("sleutel") not in keep:
-                history = [previous] + [h for h in history if h.get("sleutel") != previous.get("sleutel")]
+            versies.keep(obj, "aangevuld_geschiedenis", obj.get("aangevuld"), _same_note, MAX_HISTORY, current=note)
             obj["aangevuld"] = note
-            obj["aangevuld_geschiedenis"] = history[:MAX_HISTORY]
         return self.objects.public(file, n, obj)
 
     def _version(self, file, n, object_id, key):
@@ -274,18 +271,14 @@ class CompletionService:
             raise DetectionError("Het beeld van deze versie is niet meer bewaard (bewaartermijn); vraag opnieuw.", status=410, code="expired")
         return self._set_current(file, n, object_id, {**note, "uit_cache": True})
 
-    def delete_version(self, file, n, object_id, key):
-        """Remove an earlier version from the history (the image stays in the cache)."""
-        self._version(file, n, object_id, key)
+    def forget_versions(self, file, n, object_id, key=None):
+        """Remove one earlier version (its "sleutel") or, without `key`, all of them; the images stay
+        in the cache and the current version stays. Kept once for Undo (restore_versions). Returns
+        the object and how many went, as for captions and kinds (api._object_history_routes). Free."""
+        if key is not None:
+            self._version(file, n, object_id, key)  # 404 when it is not there
         with self.objects.editing(file, n, object_id) as (_store, obj):
-            versies.forget(obj, "aangevuld_geschiedenis", lambda h: h.get("sleutel") == key)  # kept for Undo
-        return self.objects.public(file, n, obj)
-
-    def delete_all_versions(self, file, n, object_id):
-        """Remove all earlier versions at once (the images stay in the cache); the current one
-        stays. Undo with restore_versions. Free (wish Olaf 2-12-2026)."""
-        with self.objects.editing(file, n, object_id) as (_store, obj):
-            gone = versies.forget(obj, "aangevuld_geschiedenis")
+            gone = versies.forget(obj, "aangevuld_geschiedenis", None if key is None else (lambda h: h.get("sleutel") == key))
         return self.objects.public(file, n, obj), gone
 
     def restore_versions(self, file, n, object_id):

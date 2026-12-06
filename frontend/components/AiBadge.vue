@@ -29,10 +29,7 @@
     @default="open = false"
   >
     <p>
-      <template v-for="(part, i) in textParts(t(texts.what), { model: modelLink })" :key="i">
-        <a v-if="part.link" :href="part.link.href" target="_blank" rel="noopener">{{ part.link.label }}</a>
-        <template v-else>{{ part.text }}</template>
-      </template>
+      <linked-text :text="t(texts.what)" :links="{ model: modelLink }" />
       <template v-if="score != null"> {{ t("ai.score_detection", { score: Math.round(score * 100) }) }}</template>
     </p>
     <p>{{ t(texts.risk) }}</p>
@@ -42,10 +39,10 @@
 </template>
 
 <script setup>
+import LinkedText from "./LinkedText.vue";
 import { computed, ref } from "vue";
 import { CdxButton, CdxDialog, CdxIcon } from "@wikimedia/codex";
 import { cdxIconRobot } from "@wikimedia/codex-icons";
-import { textParts } from "../confirm.js";
 import { useT } from "../i18n.js";
 
 const props = defineProps({

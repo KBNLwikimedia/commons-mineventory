@@ -362,9 +362,9 @@ describe("links in a confirmation", async () => {
     });
     expect(parts).toEqual([
       { text: "Op de " },
-      { link: { href: "/objecten", label: "pagina Objecten" } },
+      { link: { href: "/objecten", label: "pagina Objecten" }, name: "objects" },
       { text: ", tabblad " },
-      { link: { href: "/objecten?tab=prullenbak", label: "Prullenbak" } },
+      { link: { href: "/objecten?tab=prullenbak", label: "Prullenbak" }, name: "trash" },
       { text: "; " },
       { text: "{onbekend}" },
       { text: " blijft." },
@@ -1014,13 +1014,17 @@ describe("small shared helpers", async () => {
   });
 
   it("shows a price in brackets when paid, else the word for free", () => {
-    const t = (key) => ({ "panel.free": "(gratis)" })[key] ?? key;
+    const t = (key) => ({ "panel.free": "(gratis)", "describe.free_short": "gratis" })[key] ?? key;
     expect(priceLabel(0.01, true, "en", t)).toBe("($0.01)");
     expect(priceLabel(0.01, false, "nl", t)).toBe("(gratis)");
+    expect(priceLabel(0.01, true, "en", t, { brackets: false, estimate: true })).toBe("± $0.01");
+    expect(priceLabel(0.01, false, "nl", t, { brackets: false })).toBe("gratis");
+    expect(priceLabel(0.01, false, "nl", t, { free: "" })).toBe("");
   });
 
   it("links to a file on Commons, optionally at an anchor", () => {
-    expect(commonsFileUrl("File:A b.jpg", "P180")).toBe("https://commons.wikimedia.org/wiki/File%3AA_b.jpg#P180");
+    expect(commonsFileUrl("File:A b.jpg", "P180")).toBe("https://commons.wikimedia.org/wiki/File:A_b.jpg#P180");
+    expect(commonsFileUrl("Category:Media by KB")).toBe("https://commons.wikimedia.org/wiki/Category:Media_by_KB");
     expect(commonsFileUrl("")).toBe("https://commons.wikimedia.org/wiki/");
   });
 });
@@ -1592,5 +1596,74 @@ describe("removeVersions (one way to remove earlier versions, with Undo)", () =>
     expect(shown).toHaveLength(2);
     expect(await removeVersions({ ask: async () => false, path: "/p", show: () => {}, note, done: "" })).toBe(false);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("kinds of image (kinds.js)", () => {
+  it("names fixed, own and old kinds, and sorts them with 'anders' last", async () => {
+    const { useKinds, kindName, kindItem, sortedKinds } = await import("./kinds.js");
+    useKinds({ soorten: { vast: [{ soort: "prent", q: "Q11060274" }, { soort: "anders", q: null }, { soort: "kaart", q: "Q4006" }], eigen: [{ soort: "Q1056001", q: "Q1056001", nl: "", en: "bookplate" }] } });
+    const t = (key) => ({ "kind.prent": "prent", "kind.kaart": "kaart", "kind.anders": "anders", "kind.gebouw": "gebouw" })[key] || key;
+    expect(kindName("gebouw", t, "nl").text).toBe("gebouw"); // a kind of the older list
+    expect(kindName("Q1056001", t, "nl")).toEqual({ text: "bookplate", lang: "en" }); // no Dutch name: English, with its language
+    expect(kindName("Q9", t, "nl").text).toBe("Q9");
+    expect(kindItem("kaart")).toBe("Q4006");
+    expect(kindItem("Q1056001")).toBe("Q1056001");
+    expect(sortedKinds(t, "nl").map((k) => [k.soort, k.own])).toEqual([["Q1056001", true], ["kaart", false], ["prent", false], ["anders", false]]);
+  });
+});
+
+describe("proposals.js", () => {
+  it("merges rows per item, joining sources, terms and objects without doubles", async () => {
+    const { mergeByItem } = await import("./proposals.js");
+    const rows = [
+      { key: "a", q: "Q1", bronnen: ["titel"], terms: ["bird"], objecten: [{ id: 1 }], ai: false },
+      { key: "b", q: "Q1", bronnen: ["suggestie"], terms: ["bird", "vogel"], objecten: [{ id: 1 }, { id: 2 }], ai: true },
+      { key: "c", q: null, bronnen: ["suggestie"], terms: ["x"], objecten: [] },
+    ];
+    const merged = mergeByItem(rows, { lists: ["bronnen", "terms", "objecten"], members: true });
+    expect(merged).toHaveLength(1);
+    expect(merged[0].key).toBe("a");
+    expect(merged[0].bronnen).toEqual(["titel", "suggestie"]);
+    expect(merged[0].terms).toEqual(["bird", "vogel"]);
+    expect(merged[0].objecten.map((o) => o.id)).toEqual([1, 2]);
+    expect(merged[0].members).toHaveLength(2);
+    expect(merged[0].ai).toBe(false);
+  });
+});
+
+describe("timing.js", () => {
+  it("runs only the last call, after the wait, and can be cancelled", async () => {
+    vi.useFakeTimers();
+    const { useDebounce } = await import("./timing.js");
+    const later = useDebounce(100);
+    const seen = [];
+    later(() => seen.push(1));
+    later(() => seen.push(2));
+    expect(later.pending).toBe(true);
+    vi.advanceTimersByTime(100);
+    expect(seen).toEqual([2]);
+    later(() => seen.push(3));
+    later.cancel();
+    vi.advanceTimersByTime(100);
+    expect(seen).toEqual([2]);
+    expect(later.pending).toBe(false);
+    vi.useRealTimers();
+  });
+});
+
+describe("withBusy", () => {
+  it("keeps the flag on while working and off after, also after an error", async () => {
+    const { withBusy } = await import("./api.js");
+    const flag = { value: false };
+    let during = null;
+    expect(await withBusy(flag, async () => ((during = flag.value), 7))).toBe(7);
+    expect(during).toBe(true);
+    expect(flag.value).toBe(false);
+    const seen = [];
+    await withBusy(flag, async () => { throw new Error("x"); }, (e) => seen.push(e.message));
+    expect(seen).toEqual(["x"]);
+    expect(flag.value).toBe(false);
+    await expect(withBusy(flag, async () => { throw new Error("y"); })).rejects.toThrow("y");
   });
 });

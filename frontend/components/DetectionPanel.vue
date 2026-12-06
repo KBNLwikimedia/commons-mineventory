@@ -7,10 +7,7 @@
   <div class="cc-paneel">
     <p class="cc-modus" :class="{ betaald: config.betaald }">
       <template v-if="config.betaald">
-        <template v-for="(part, i) in textParts(t('panel.mode_live'), modelLinks)" :key="i">
-          <a v-if="part.link" :href="part.link.href" target="_blank" rel="noopener">{{ part.link.label }}</a>
-          <template v-else>{{ part.text }}</template>
-        </template>
+        <linked-text :text="t('panel.mode_live')" :links="modelLinks" />
       </template>
       <template v-else>{{ t("panel.mode_dummy") }}</template>
     </p>
@@ -57,15 +54,18 @@
         <div class="cc-uitleg cc-termen-uitleg">
           <p>
             {{ t("panel.commons_depicts_intro_before") }}
-            (<a href="https://www.wikidata.org/wiki/Property:P180" target="_blank" rel="noopener">P180</a>)
+            (<a :href="wikidataUrl('P180')" target="_blank" rel="noopener">P180</a>)
             {{ t("panel.commons_depicts_intro_after") }}
           </p>
         </div>
-        <!-- The tick-box links above the items they tick (wish Olaf 27-11-2026). -->
-        <tick-links class="cc-termen-alles" :label="t('objects.select_label')" :keys="TERM_LINKS" :disabled="busy" @all="setExcludedItems([])" @none="setExcludedItems(commonsDepicts.map((item) => item.q))" @invert="invertItems(commonsDepicts.map((item) => item.q))" />
+        <!-- The tick-box links above the items they tick (wish Olaf 27-11-2026). With one item there is
+             nothing to choose: no tick boxes, no links and no button for all; the item itself is the
+             button, with its amount (wish Olaf 4-12-2026). -->
+        <tick-links v-if="!singleItem" class="cc-termen-alles" :label="t('objects.select_label')" :keys="TERM_LINKS" :disabled="busy" @all="setExcludedItems([])" @none="setExcludedItems(commonsDepicts.map((item) => item.q))" @invert="invertItems(commonsDepicts.map((item) => item.q))" />
         <div class="cc-knoppen">
-          <span v-for="item in commonsDepicts" :key="item.q" class="cc-term" :class="{ 'cc-term-uit': excludedItems.includes(item.q), ...resultClass(itemCount(item), itemWord(item)) }">
+          <span v-for="item in commonsDepicts" :key="item.q" class="cc-term" :class="{ 'cc-term-uit': !singleItem && excludedItems.includes(item.q), ...resultClass(itemCount(item), itemWord(item)) }">
             <input
+              v-if="!singleItem"
               type="checkbox"
               class="cc-term-mee"
               :checked="!excludedItems.includes(item.q)"
@@ -85,10 +85,11 @@
               <span v-if="item.noEnglish" class="cc-geen-engels" :title="t('panel.no_english_label')" aria-hidden="true">⚠</span>
               {{ item.label }}<language-mark :lang="item.taal" />
               <span v-if="itemCount(item) || wasSearched(itemWord(item))" class="cc-term-aantal">{{ itemCount(item) }}</span>
+              <span v-if="singleItem" class="cc-kosten">{{ itemsCost([item]) }}</span>
             </cdx-button>
           </span>
           <!-- The button for all ticked items, under the items (wish Olaf). -->
-          <div class="cc-termen-bulk">
+          <div v-if="!singleItem" class="cc-termen-bulk">
           <!-- After the first round (an item has a linked object) the label says "again" (wish Olaf). The amount
                is what it really costs: a word searched before comes from the cache, free. -->
           <cdx-button
@@ -105,11 +106,14 @@
         </div>
         <busy-note v-if="busy && where === 'commons-depicts'" :message="t('busy.sam')" />
         <result-message v-if="lastResult && resultAt === 'commons-depicts' && !busy" v-bind="resultProps(lastResult)" :busy="busy" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
-        <!-- The explanation as a short list (wish Olaf), under the items (wish Olaf 27-11-2026). -->
-        <div class="cc-uitleg cc-termen-uitleg">
+        <!-- The explanation as a short list (wish Olaf), under the items (wish Olaf 27-11-2026),
+             folded away under "More explanation" (wish Olaf 4-12-2026). -->
+        <cdx-accordion class="cc-meer-uitleg">
+          <template #title>{{ t("panel.more_explanation") }}</template>
+          <div class="cc-uitleg cc-termen-uitleg">
           <ul class="cc-uitleg-lijst">
             <li><strong>{{ t("panel.commons_depicts_single") }}</strong> <em-text :text="t('panel.commons_depicts_click')" /></li>
-            <li><strong>{{ t("panel.commons_depicts_bulk") }}</strong> {{ t("panel.commons_depicts_untick") }}</li>
+            <li v-if="!singleItem"><strong>{{ t("panel.commons_depicts_bulk") }}</strong> {{ t("panel.commons_depicts_untick") }}</li>
             <li><strong>{{ t("panel.commons_depicts_results") }}</strong> {{ t("panel.terms_colours") }}</li>
             <!-- Something new for depicts: the three ways, as links to their sections (wish Olaf). -->
             <li>
@@ -121,7 +125,8 @@
               </ul>
             </li>
           </ul>
-        </div>
+          </div>
+        </cdx-accordion>
       </cdx-accordion>
     </cdx-accordion>
 
@@ -371,6 +376,8 @@
 </template>
 
 <script setup>
+import { useDebounce } from "../timing.js";
+import LinkedText from "./LinkedText.vue";
 import { plainText } from "../emphasis.js";
 import { pointTo } from "../point-to.js";
 import EmText from "./EmText.vue";
@@ -382,7 +389,6 @@ import { cdxIconTrash } from "@wikimedia/codex-icons";
 import SectionLock from "./SectionLock.vue";
 import TickLinks from "./TickLinks.vue";
 import ResultMessage from "./ResultMessage.vue";
-import { textParts } from "../confirm.js";
 import { priceLabel, useT } from "../i18n.js";
 import { START_SUGGESTIONS, commonsFileUrl } from "../state.js";
 import { readStored, removeStored, useStoredList, writeStored } from "../storage.js";
@@ -391,7 +397,7 @@ import { objectsWithTerm } from "../facets.js";
 import { cleanText } from "../text.js";
 import AiBadge from "./AiBadge.vue";
 import LanguageMark from "./LanguageMark.vue";
-import { statementName } from "../wikidata.js";
+import { statementName, wikidataUrl } from "../wikidata.js";
 import BusyNote from "./BusyNote.vue";
 import PageDescription from "./PageDescription.vue";
 import InfoDialog from "./InfoDialog.vue";
@@ -604,6 +610,7 @@ function itemTitle(item) {
 // Items left out of "Detect all", like the terms (per file, this browser only).
 const { list: excludedItems, set: setExcludedItems, toggle: toggleItem, invert: invertItems } = useStoredList(computed(() => `cc-items-uit:${props.file.mid}`));
 const includedItems = computed(() => commonsDepicts.value.filter((item) => !excludedItems.value.includes(item.q)));
+const singleItem = computed(() => commonsDepicts.value.length === 1);
 // The first round or a later one: does an item have a linked object on the image already?
 const locatedItems = computed(() => commonsDepicts.value.filter((item) => itemCount(item)));
 const depictsLabel = computed(() => {
@@ -631,13 +638,13 @@ const itemsCost = (items) => {
   const key = estimateKey(props.file.mid, props.page.n, itemsRequest(items).prompt);
   return cost(key in paidCalls.value ? paidCalls.value[key] : items.length);
 };
-let estimateTimer = null;
+const estimateLater = useDebounce(400);
 watch(
-  () => [props.file.mid, props.page.n, props.objects.length, itemsRequest(includedItems.value).prompt],
+  () => [props.file.mid, props.page.n, props.objects.length, itemsRequest(singleItem.value ? commonsDepicts.value : includedItems.value).prompt],
   ([mid, n, , ...prompts]) => {
-    clearTimeout(estimateTimer);
+    estimateLater.cancel();
     if (!config.betaald) return;
-    estimateTimer = setTimeout(async () => {
+    estimateLater(async () => {
       for (const prompt of new Set(prompts.filter(Boolean))) {
         try {
           const estimate = await get(`${pagePath(mid, n)}/detecties/raming?modus=prompt&prompt=${encodeURIComponent(prompt)}`);
@@ -646,7 +653,7 @@ watch(
           // No estimate: the button keeps the full amount; the confirmation asks again.
         }
       }
-    }, 400);
+    });
   },
   { immediate: true }
 );

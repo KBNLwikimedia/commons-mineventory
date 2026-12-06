@@ -225,6 +225,14 @@ class Verbruik:
         """The logged calls of one day ('YYYY-MM-DD'), oldest first."""
         return [e for e in self.entries() if e["tijd"][:10] == date]
 
+    def register_ai(self, kind, file, n, term, model, cost, user=None, **extra):
+        """Log a paid call to an AI model (a description, search terms, an AI-completed version),
+        one shape for all of them (wish Olaf 6-12-2026): `kind` ("beschrijving", "inventaris",
+        "aanvulling"), the file and page, what was asked (`term`) and the model; `extra` adds
+        fields such as object, redeneren, tokens or deel."""
+        entry = {"soort": kind, "bestand": file["mid"], "titel": file["titel"], "pagina": n, "term": term, "model": model, **extra}
+        self.register(entry, cost=cost, user=user)
+
     def register(self, entry, images=1, cost=None, user=None):
         """Log a paid call. `cost` (USD) overrides the SAM price per image, e.g.
         for token-priced descriptions; `user` is the Commons user name (phase 2)."""

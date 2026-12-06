@@ -24,7 +24,7 @@ from .commons import CommonsError, public as public_file
 from .config import ROOT_DIR
 from .detectie.basis import DetectionError
 from .openapi import openapi_spec
-from .sdc import QID
+from .ids import QID, require_mid, require_qid
 from .slot import LockTimeout
 from .verbruik import kind_of
 
@@ -84,8 +84,7 @@ def _optional_text(body, *keys):
 
 
 def _check_mid(mid):
-    if not MID.fullmatch(mid):
-        raise DetectionError(f"'{mid}' is geen M-id.", status=400, code="invalid_mid")
+    require_mid(mid)
 
 
 def _require_paid_access(paid):
@@ -114,10 +113,7 @@ def _require_trusted_user():
 
 
 def _file(mid):
-    match = re.fullmatch(r"[Mm](\d{1,12})", mid or "")
-    if not match:
-        raise CommonsError(f"'{mid}' is geen M-id (bijv. M28830642).", status=400, code="bad_mid")
-    return _client().load_file({"pageid": int(match.group(1))})
+    return _client().load_file({"pageid": require_mid(mid)})
 
 
 def _page_file(mid, n):
@@ -166,7 +162,6 @@ def _same_site_only():
     return None
 
 
-MID = re.compile(r"M\d{1,12}")
 
 
 # -- Errors -------------------------------------------------------------------------------
@@ -770,47 +765,6 @@ def completion_use(mid, n, object_id):
     return jsonify({"object": _completions().use_version(_page_file(mid, n), n, object_id, key)})
 
 
-@api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/bijschrift/geschiedenis")
-def caption_delete_all_versions(mid, n, object_id):
-    """Remove all earlier captions of this object at once; the current one stays. Free."""
-    obj, gone = _service().forget_caption_versions(_page_file(mid, n), n, object_id)
-    return jsonify({"object": obj, "gewist": gone})
-
-
-@api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/bijschrift/geschiedenis/<versie>")
-def caption_delete_version(mid, n, object_id, versie):
-    """Remove one earlier caption (its "bewaard_op"). Free."""
-    obj, _gone = _service().forget_caption_versions(_page_file(mid, n), n, object_id, versie)
-    return jsonify({"object": obj})
-
-
-@api.post("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/bijschrift/geschiedenis")
-def caption_restore_versions(mid, n, object_id):
-    """{"terugzetten": true}: undo the last delete of earlier captions. Free."""
-    _want_restore()
-    return jsonify({"object": _service().restore_caption_versions(_page_file(mid, n), n, object_id)})
-
-
-@api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/aanvulling/geschiedenis")
-def completion_delete_all_versions(mid, n, object_id):
-    """Remove all earlier AI-completed versions at once; the current one stays. Free."""
-    obj, gone = _completions().delete_all_versions(_page_file(mid, n), n, object_id)
-    return jsonify({"object": obj, "gewist": gone})
-
-
-@api.post("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/aanvulling/geschiedenis")
-def completion_restore_versions(mid, n, object_id):
-    """{"terugzetten": true}: undo the last delete of earlier AI-completed versions. Free."""
-    _want_restore()
-    return jsonify({"object": _completions().restore_versions(_page_file(mid, n), n, object_id)})
-
-
-@api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/aanvulling/geschiedenis/<sleutel>")
-def completion_delete_version(mid, n, object_id, sleutel):
-    """Remove an earlier AI-completed version from the history. Free."""
-    return jsonify({"object": _completions().delete_version(_page_file(mid, n), n, object_id, sleutel)})
-
-
 @api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/vorm")
 def shape_remove(mid, n, object_id):
     """Remove the shape SAM gave a rectangle (a region from Commons or a drawn one):
@@ -908,6 +862,41 @@ def _want_restore():
     """The body of an Undo after "delete all": {"terugzetten": true}."""
     if _body().get("terugzetten") is not True:
         raise DetectionError("Geef {\"terugzetten\": true} om terug te zetten wat gewist is.", status=400, code="invalid_body")
+
+
+# -- Earlier versions of an object: one set of routes for each history ----------------------
+# (wish Olaf 6-12-2026: no copies). For a history under OBJECT/<part>/geschiedenis:
+#   DELETE …/geschiedenis          all earlier versions (the current one stays) → {"object", "gewist"}
+#   DELETE …/geschiedenis/<versie> one earlier version                         → {"object"}
+#   POST   …/geschiedenis          {"terugzetten": true}: undo the last delete   → {"object"}
+# `forget(file, n, object_id, version=None)` returns (object, how many went); `restore` the object.
+# `version`: the name of the path part for one version ("versie", or "sleutel" for AI-completed ones).
+# All free. Descriptions and prompts answer with their list of versions and keep their own routes.
+
+
+def _object_history_routes(part, name, forget, restore, version="versie"):
+    base = f"/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/{part}/geschiedenis"
+
+    def delete_all(mid, n, object_id):
+        obj, gone = forget()(_page_file(mid, n), n, object_id)
+        return jsonify({"object": obj, "gewist": gone})
+
+    def delete_one(mid, n, object_id, **which):
+        obj, _gone = forget()(_page_file(mid, n), n, object_id, which[version])
+        return jsonify({"object": obj})
+
+    def restore_all(mid, n, object_id):
+        _want_restore()
+        return jsonify({"object": restore()(_page_file(mid, n), n, object_id)})
+
+    api.add_url_rule(base, f"{name}_delete_all_versions", delete_all, methods=["DELETE"])
+    api.add_url_rule(f"{base}/<{version}>", f"{name}_delete_version", delete_one, methods=["DELETE"])
+    api.add_url_rule(base, f"{name}_restore_versions", restore_all, methods=["POST"])
+
+
+_object_history_routes("bijschrift", "caption", lambda: _service().forget_caption_versions, lambda: _service().restore_caption_versions)
+_object_history_routes("aanvulling", "completion", lambda: _completions().forget_versions, lambda: _completions().restore_versions, version="sleutel")
+_object_history_routes("soort", "kind", lambda: _descriptions().forget_kind_versions, lambda: _descriptions().restore_kind_versions)
 
 
 @api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/beschrijving/geschiedenis")
@@ -1015,6 +1004,48 @@ def edit_description(mid, n, object_id):
     return jsonify(_descriptions().edit(_page_file(mid, n), n, object_id, _body()))
 
 
+# -- Kinds of image (soorten.py, wish Olaf 5-12-2026) -----------------------------------------
+
+
+def _kinds():
+    return current_app.extensions["soorten"]
+
+
+@api.get("/soorten")
+def kinds_list():
+    """The kinds the AI chooses from for a cut-out: the fixed list with their Wikidata item, and the
+    kinds users added as Wikidata items ("eigen"). Free."""
+    return jsonify(_kinds().listing())
+
+
+@api.post("/soorten")
+def kinds_add():
+    """Add a Wikidata item as an own kind: {"q": "Q…"}; its names (nl, en) come from Wikidata.
+    {"terugzetten": true} undoes the last removal. Free."""
+    body = _body()
+    if body.get("terugzetten") is True:
+        return jsonify(_kinds().restore())
+    q = require_qid(_text_field(body, "q", "Geef 'q', het Q-id van een Wikidata-item."))
+    label = (_client().item_info([q]).get(q) or {}).get("label") or {}
+    if not (label.get("nl") or label.get("en")):
+        raise DetectionError("Dit Wikidata-item heeft geen naam in het Nederlands of Engels.", status=400, code="invalid_body")
+    return jsonify(_kinds().add(q, label.get("nl") or "", label.get("en") or "")), 201
+
+
+@api.delete("/soorten/<q>")
+def kinds_remove(q):
+    """Remove an own kind (descriptions that have it keep it); undo with POST {"terugzetten": true}. Free."""
+    return jsonify(_kinds().remove(q))
+
+
+@api.put("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/soort")
+def kind_set(mid, n, object_id):
+    """Choose the kind of a described cut-out yourself: {"soort": "gravure"} or an own kind's Q-id.
+    The kind before goes to "soort_geschiedenis" (the last 5). Free."""
+    kind = _text_field(_body(), "soort", "Geef 'soort'.")
+    return jsonify({"object": _descriptions().set_kind(_page_file(mid, n), n, object_id, kind)})
+
+
 @api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/beschrijving")
 def delete_description(mid, n, object_id):
     return jsonify(_descriptions().remove(_page_file(mid, n), n, object_id))
@@ -1038,8 +1069,7 @@ def item_logo(q):
 def _item_image(q, prop, widths, default_width, missing, svg=False):
     """The image in `prop` of a Wikidata item through the server, at the width ?w= picks
     from `widths`; 404 with `missing` without one. With `svg` an SVG passes as SVG."""
-    if not QID.fullmatch(q or ""):
-        raise CommonsError("Geef een Q-id, bijv. Q144.", status=400, code="bad_qid")
+    require_qid(q)
     width = widths.get(request.args.get("w", ""), default_width)
     data = _client().item_thumbnail(q, width, prop=prop)
     if not data:

@@ -4,7 +4,7 @@
 
 import re
 
-QID = re.compile(r"Q\d+")  # a Wikidata item id; use with fullmatch
+from .ids import QID  # a Wikidata item id (ids.py); use with fullmatch
 PUBLIC_DOMAIN = "Q19652"  # P6216 copyright status: public domain
 
 PROPERTIES = {
@@ -124,7 +124,7 @@ def item_ids(parsed):
             if statement["soort"] == "item":
                 ids.append(statement["waarde"])
             for values in statement["kwalificatoren"].values():
-                ids += [v for v in values if isinstance(v, str) and v.startswith("Q") and v[1:].isdigit()]
+                ids += [v for v in values if isinstance(v, str) and QID.fullmatch(v)]
     return list(dict.fromkeys(ids))
 
 
