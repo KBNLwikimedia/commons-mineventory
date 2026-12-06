@@ -10,7 +10,7 @@
     :class="{ vast: locked }"
     :aria-pressed="locked"
     :aria-label="label"
-    :title="label"
+    v-tooltip="label"
     @click.stop.prevent="emit('toggle')"
   >
     <cdx-icon :icon="locked ? cdxIconLock : cdxIconUnLock" size="small" />

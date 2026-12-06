@@ -10,7 +10,7 @@
     class="cc-info-knop"
     :aria-label="label"
     :aria-expanded="open ? 'true' : 'false'"
-    :title="label"
+    v-tooltip="label"
     @click="emit('update:open', !open)"
   >
     <cdx-icon :icon="cdxIconInfo" size="small" />

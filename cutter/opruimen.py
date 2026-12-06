@@ -82,6 +82,7 @@ class Cleanup:
         self.days = {"originelen": days_originals, "uitsneden": days_cutouts, "cache": days_cache}
         self.now = now if now is not None else time.time()
         self.report = {kind: {"bestanden": 0, "bytes": 0} for kind in self.days}
+        self.report["dubbel"] = {"versies": 0}  # earlier descriptions with the same text (prune_history)
         self.apply = False
         self.lock = store_lock(self.output_dir)
 
@@ -160,6 +161,14 @@ class Cleanup:
         # Every file an object refers to, before any object forgets its own.
         known = {page.parent / v for o in objects for k, v in (o.get("opgeslagen") or {}).items() if k in ("jpg", "png", "masker")}
         changed = False
+        from .beschrijving import prune_history  # here: beschrijving.py imports this module
+
+        for obj in objects:
+            # Earlier descriptions with the same description text, from before the subject and the kind
+            # had versions of their own (wish Olaf 6-12-2026): each text once.
+            gone = prune_history(obj)
+            self.report["dubbel"]["versies"] += gone
+            changed = changed or bool(gone)
         for obj in objects:
             saved = obj.get("opgeslagen")
             if not saved or any(obj.get(k) for k in UPLOADED_KEYS):
@@ -197,4 +206,5 @@ def summary(report):
     for kind, name in names.items():
         item = report[kind]
         lines.append(f"- {name} (na {report['dagen'][kind]} dagen): {item['bestanden']} bestanden, {item['bytes'] / 1e6:.1f} MB")
+    lines.append(f"- dubbele eerdere beschrijvingen (dezelfde tekst): {report.get('dubbel', {}).get('versies', 0)} versies")
     return "\n".join(lines)

@@ -98,10 +98,10 @@
                     <span class="cc-sdc-vink-uitleg">{{ boxesFor(item).length ? boxesText(item) : t("original.found_here", { n: item.found }) }}</span>
                   </template>
                   <template v-else>
-                    <span :title="t('original.not_found_title')">{{ t("original.not_found_stays") }}</span>
+                    <span v-tooltip="t('original.not_found_title')">{{ t("original.not_found_stays") }}</span>
                     <!-- An invitation to locate it after all (wish Olaf 15-11-2026): keeps the choices
                          as a draft, closes this window and opens "From Commons > Depicts". -->
-                    <button type="button" class="cc-link cc-sdc-vink-uitleg-link" :title="plainText(t('original.locate_now_title', { item: item.label }))" :disabled="saving" @click="locateNow(item)">{{ t("original.locate_now") }}</button>
+                    <button type="button" class="cc-link cc-sdc-vink-uitleg-link" v-tooltip="plainText(t('original.locate_now_title', { item: item.label }))" :disabled="saving" @click="locateNow(item)">{{ t("original.locate_now") }}</button>
                   </template>
                 </span>
                 <!-- Which of the objects (wish Olaf 13-11-2026): an expander per item, in a column of its own. -->
@@ -365,7 +365,7 @@
             {{ t("original.step_next", { step: steps[stepIndex + 1].label }) }}
           </cdx-button>
           <!-- Saving on Commons comes in phase 2 (after logging in): disabled, not hidden. -->
-          <cdx-button v-if="lastStep" action="progressive" disabled :title="t('original.to_commons_later')">{{ t("original.to_commons") }}</cdx-button>
+          <cdx-button v-if="lastStep" action="progressive" disabled v-tooltip="t('original.to_commons_later')">{{ t("original.to_commons") }}</cdx-button>
           <cdx-button v-if="lastStep" action="progressive" weight="primary" :disabled="!data || saving || tooLong" @click="save">{{ t("original.save_draft") }}</cdx-button>
         </div>
         <p v-if="lastStep" class="cc-uitleg">{{ t("original.to_commons_later") }}</p>

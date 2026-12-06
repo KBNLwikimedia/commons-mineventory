@@ -15,7 +15,7 @@
       >
         <span class="cc-stap-nummer">{{ i + 1 }}</span>
         <span class="cc-stap-naam">{{ step.label }}</span>
-        <span v-if="step.count" class="cc-stap-aantal" :title="step.countTitle">{{ step.count }}</span>
+        <span v-if="step.count" class="cc-stap-aantal" v-tooltip="step.countTitle">{{ step.count }}</span>
       </button>
     </li>
   </ol>

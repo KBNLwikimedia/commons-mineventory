@@ -7,7 +7,7 @@
     <div class="cc-viewer-balk" role="toolbar" :aria-label="t('viewer.toolbar')">
       <cdx-button action="progressive" weight="quiet" :aria-label="t('viewer.zoom_out')" @click="viewer?.zoomStep(-1)"><cdx-icon :icon="cdxIconZoomOut" /></cdx-button>
       <!-- The current zoom; the button "Actual size" further on goes to 100%. -->
-      <span class="cc-zoom" :title="t('viewer.zoom_now')">{{ Math.round(scale * 100) }}%</span>
+      <span class="cc-zoom" v-tooltip="t('viewer.zoom_now')">{{ Math.round(scale * 100) }}%</span>
       <cdx-button action="progressive" weight="quiet" :aria-label="t('viewer.zoom_in')" @click="viewer?.zoomStep(1)"><cdx-icon :icon="cdxIconZoomIn" /></cdx-button>
       <!-- Zoom slider, logarithmic: from 2% to 300%, each step the same factor. -->
       <input
@@ -19,17 +19,17 @@
         :value="Math.log2(scale)"
         :aria-label="t('viewer.zoom_slider')"
         :aria-valuetext="`${Math.round(scale * 100)}%`"
-        :title="t('viewer.zoom_slider')"
+        v-tooltip="t('viewer.zoom_slider')"
         @input="viewer?.zoomTo(2 ** Number($event.target.value))"
       />
-      <cdx-button action="progressive" weight="quiet" :title="t('viewer.actual_size_help')" @click="viewer?.zoomTo(1)">{{ t("viewer.actual_size") }}</cdx-button>
+      <cdx-button action="progressive" weight="quiet" v-tooltip="t('viewer.actual_size_help')" @click="viewer?.zoomTo(1)">{{ t("viewer.actual_size") }}</cdx-button>
       <cdx-button action="progressive" weight="quiet" @click="viewer?.fit()">{{ t("viewer.fit") }}</cdx-button>
       <!-- What to draw on the image, as in the Delpher Uitsnijder; remembered in this browser. -->
       <span class="cc-weergave-keuze" role="group" :aria-label="t('viewer.show')">
         <!-- Nothing to show without objects: then the choices are disabled. -->
-        <cdx-checkbox v-model="show.maskers" :inline="true" :disabled="!objects.length" :title="objects.length ? '' : t('viewer.show_nothing')">{{ t("viewer.masks") }}</cdx-checkbox>
-        <cdx-checkbox v-model="show.boxen" :inline="true" :disabled="!objects.length" :title="objects.length ? '' : t('viewer.show_nothing')">{{ t("viewer.boxes") }}</cdx-checkbox>
-        <cdx-checkbox v-model="show.namen" :inline="true" :disabled="!objects.length" :title="objects.length ? '' : t('viewer.show_nothing')">{{ t("viewer.labels") }}</cdx-checkbox>
+        <cdx-checkbox v-model="show.maskers" :inline="true" :disabled="!objects.length" v-tooltip="objects.length ? '' : t('viewer.show_nothing')">{{ t("viewer.masks") }}</cdx-checkbox>
+        <cdx-checkbox v-model="show.boxen" :inline="true" :disabled="!objects.length" v-tooltip="objects.length ? '' : t('viewer.show_nothing')">{{ t("viewer.boxes") }}</cdx-checkbox>
+        <cdx-checkbox v-model="show.namen" :inline="true" :disabled="!objects.length" v-tooltip="objects.length ? '' : t('viewer.show_nothing')">{{ t("viewer.labels") }}</cdx-checkbox>
       </span>
       <span class="cc-viewer-hint">{{ drawMode ? t("viewer.hint_draw") : pointMode ? t("viewer.hint_point") : t("viewer.hint") }}</span>
       <slot name="balk" />
@@ -48,7 +48,7 @@
       <ul class="cc-legenda">
         <!-- A checkbox per status, in the colour of its frame (wish Olaf): unticked fades those objects. -->
         <li v-for="item in statusItems" :key="item">
-          <cdx-checkbox v-model="shownStatuses" :input-value="item" :inline="true" class="cc-soort-vinkje" :class="`cc-status-${item}`" :style="{ '--soort': FRAME_COLOURS[item] }" :title="t('legend.status_only')">
+          <cdx-checkbox v-model="shownStatuses" :input-value="item" :inline="true" class="cc-soort-vinkje" :class="`cc-status-${item}`" :style="{ '--soort': FRAME_COLOURS[item] }" v-tooltip="t('legend.status_only')">
             {{ t(`legend.${item}`) }} <span class="cc-soort-aantal">({{ statusCounts[item] || 0 }})</span>
           </cdx-checkbox>
         </li>
@@ -76,7 +76,7 @@
         <ul class="cc-soorten-lijst">
           <li v-for="[kind, color] in kinds" :key="kind">
             <!-- The checkbox in the colour of the kind (wish Olaf): filled when ticked, its border when not. -->
-            <cdx-checkbox v-model="shownKinds" :input-value="kind" :inline="true" class="cc-soort-vinkje" :style="{ '--soort': color }" :title="t(kind === query ? 'legend.query_only' : 'legend.kind_only', { kind })">
+            <cdx-checkbox v-model="shownKinds" :input-value="kind" :inline="true" class="cc-soort-vinkje" :style="{ '--soort': color }" v-tooltip="t(kind === query ? 'legend.query_only' : 'legend.kind_only', { kind })">
               {{ kind }} <span class="cc-soort-aantal">({{ kindCounts[kind] || 0 }})</span>
             </cdx-checkbox>
           </li>

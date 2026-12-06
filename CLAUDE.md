@@ -12,7 +12,7 @@ Tot en met 0.31.0 heette de app Commons Cutter; daarom heet het Python-package `
 - Werk na elke afgeronde taak CHANGELOG.md bij (Keep a Changelog, semver).
 
 ## Fasering (strikt)
-- Fase 1 = lokaal, zonder kosten: Commons-adapter, Codex-UI, DummyDetector, opslaan/export, Commons-concept zonder upload, REST-API. Klaar (stand 0.56.2); zie BACKLOG.md voor wat nog open staat.
+- Fase 1 = lokaal, zonder kosten: Commons-adapter, Codex-UI, DummyDetector, opslaan/export, Commons-concept zonder upload, REST-API. Klaar (stand 0.57.0); zie BACKLOG.md voor wat nog open staat.
 - GEEN live aanroepen naar de Meta Model API zonder expliciete opdracht van Olaf. MetaSamDetector en de beschrijving alleen testen met fixtures. Olaf draait zelf lokaal in live-modus (`DETECTIE_MODUS=live` in zijn .env); test in de browser dus nooit een knop die betaalt (Zoeken, Aanwijzen, Beschrijf deze afbeelding, Opnieuw vragen) zonder zijn opdracht.
 - Commons alleen lezen (ook `action=parse` voor de proefweergave is een leesverzoek). Bewerkingen op Commons, ook SDC of regio's op het origineel, pas in fase 2 en alleen na een klik en bevestiging van de gebruiker.
 - Uploaden naar Commons alleen na een klik en een bevestiging van de gebruiker. Eerst op een testwiki; de eerste echte upload doet Olaf zelf.
@@ -24,6 +24,7 @@ Tot en met 0.31.0 heette de app Commons Cutter; daarom heet het Python-package `
 - Stijl en componenten: Codex 2.x (Wikimedia-designsysteem) via npm. Geen externe CDN's (privacy op Toolforge).
 - De viewer (canvas, zoom, pan, overlays, maskers) is een gewone JS-module zonder Vue, overgenomen uit de Delpher Uitsnijder. Niet herschrijven in Vue. Geen `:class` op zijn element in `ViewerPane.vue`: Vue wist dan de classes die de viewer zelf zet.
 - Lettergroottes alleen als Codex-token (`var(--font-size-x-small, 0.75rem)`, `-small` 0.875rem, `-medium` 1rem, `-large`, `-x-large`, `-xx-large`); geen tussenmaten (besluit Olaf 6-12-2026). Zoekvelden en keuzelijsten zijn Codex-componenten (`CdxLookup`, `CdxSelect`, menu met groepen), geen eigen lijsten.
+- Uitleg bij aanwijzen is de Codex-tooltip: `v-tooltip="tekst"` (`frontend/tooltip.js`, voor elke app geregistreerd), nooit `title` op een knop, link of ander element.
 - CSS die Codex moet overschrijven, moet specifieker zijn dan de regel van Codex: op de dev-server laadt Codex na `app.css`, in de build ervoor.
 - Inloggen: OAuth 2.0 van Wikimedia (patroon uit D:\KB-OPEN\github-repos\iiif-manifest-upload-workbench).
 - Configuratie: geheimen alleen via omgevingsvariabelen (.env.example bijhouden). Nooit sleutels lezen of committen (MODEL_API_KEY, OAUTH_CLIENT_SECRET, tokens). Instellingen die een beheerder mag wijzigen (toegangslijst, limieten, bewaartermijnen) komen in fase 2 in de database van het beheerpaneel; de omgevingsvariabelen zijn dan alleen de beginwaarden.
@@ -40,7 +41,7 @@ Tot en met 0.31.0 heette de app Commons Cutter; daarom heet het Python-package `
 - Tekst die AI maakte (SAM, Muse Spark) krijgt een AI-merkje (`AiBadge.vue`) met uitleg; AI-teksten zijn met de hand aan te passen, met Ongedaan maken.
 - Werk met de data van Olaf voorzichtig: maak testobjecten zelf aan en ruim ze op; zet zijn teksten na een test terug.
 - Gedeelde bouwstenen, geen eigen varianten (wens Olaf 2-12-2026):
-  - Eerdere versies van iets (beschrijving, prompt, AI-aangevulde versie, bijschrift, soort): server `cutter/versies.py` (`keep` bij elke nieuwe versie, `forget`, `restore`), app `removeVersions` (`undo.js`), `confirmDeleteAllVersions` (`confirm.js`) en `VersionCarousel.vue` (*Deze gebruiken*, *Deze verwijderen*, vanaf 5 *Alle n versies verwijderen*). Elke verwijdering is ongedaan te maken; vraag en melding noemen welke versie (tijd, omschrijving).
+  - Eerdere versies van iets (beschrijving, onderwerp, prompt, AI-aangevulde versie, bijschrift, soort): server `cutter/versies.py` (`keep` bij elke nieuwe versie, `forget`, `restore`), app `removeVersions` (`undo.js`), `confirmDeleteAllVersions` (`confirm.js`) en `VersionCarousel.vue` (*Deze gebruiken*, *Deze verwijderen*, vanaf 5 *Alle n versies verwijderen*); wat een versie bevat `VersionValue.vue`. Eerdere versies van één tekst van een uitsnede (nu het onderwerp): `TEXT_HISTORIES`/`keep_texts` (`beschrijving.py`), in de app `partHistory` (`Magnifier.vue`). Met de hand aangepast of gekozen: het handje `HandEdited.vue`, direct achter de tekst. Een versie van de AI blijft altijd bewaard (`keep`/`kept` in `versies.py`, `kept` bij `VersionCarousel.vue`). Elke verwijdering is ongedaan te maken; vraag en melding noemen welke versie (tijd, omschrijving).
   - Een link die naar een deel van de pagina springt: `pointTo` (`frontend/point-to.js`) klapt open, scrolt en zet even een blauw kader.
   - Twee beelden naast elkaar in het uitsnedevenster: `SidePanes.vue` (rechts in te schuiven, koppen op één rij).
   - Een tabblad van het uitsnedevenster heeft een eigen adres (`magnifierAddress` in `state.js`).

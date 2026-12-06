@@ -29,7 +29,7 @@
           </template>
           <template v-if="kind.own">
             {{ " " }}<span class="cc-soort-eigen">{{ t("kinds.own_mark") }}</span>
-            <cdx-button action="destructive" weight="quiet" size="small" class="cc-soort-weg" :disabled="busy" :aria-label="t('kinds.remove', { name: kind.name })" :title="t('kinds.remove', { name: kind.name })" @click="remove(kind)">
+            <cdx-button action="destructive" weight="quiet" size="small" class="cc-soort-weg" :disabled="busy" :aria-label="t('kinds.remove', { name: kind.name })" v-tooltip="t('kinds.remove', { name: kind.name })" @click="remove(kind)">
               <cdx-icon :icon="cdxIconTrash" size="small" />
             </cdx-button>
           </template>

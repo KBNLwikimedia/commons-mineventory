@@ -36,10 +36,10 @@
         <p v-if="!shown.length" class="cc-leeg">{{ t("objects.none_found") }}</p>
         <objects-table v-if="view === 'lijst' && shown.length" :objects="shown" :name="name" :saved-url="savedUrl" link-images v-model:sort="sortParam" @sorted="sortedObjects = $event" @show-in-folder="showInFolder">
           <template #actions="{ object: obj }">
-            <a class="cc-kaart-oog" :href="magnifierUrl(obj)" @click="openHere($event, obj)" :aria-label="t(augmentedEye(obj) ? 'objects.open_augmented' : 'objects.open_magnifier')" :title="t(augmentedEye(obj) ? 'objects.open_augmented' : 'objects.open_magnifier')">
+            <a class="cc-kaart-oog" :href="magnifierUrl(obj)" @click="openHere($event, obj)" :aria-label="t(augmentedEye(obj) ? 'objects.open_augmented' : 'objects.open_magnifier')" v-tooltip="t(augmentedEye(obj) ? 'objects.open_augmented' : 'objects.open_magnifier')">
               <cdx-icon :icon="cdxIconEye" size="small" />
             </a>
-            <cdx-button action="destructive" weight="quiet" size="small" :disabled="busy" :aria-label="t('objects.trash')" :title="t('objects.trash')" @click="trashOne(obj)">
+            <cdx-button action="destructive" weight="quiet" size="small" :disabled="busy" :aria-label="t('objects.trash')" v-tooltip="t('objects.trash')" @click="trashOne(obj)">
               <cdx-icon :icon="cdxIconTrash" size="small" />
             </cdx-button>
           </template>
@@ -52,10 +52,10 @@
             <!-- Name with a small trash button beside it. -->
             <span class="cc-kaart-kop">
               <strong>{{ name(obj) }}</strong>
-              <a class="cc-kaart-oog" :href="magnifierUrl(obj)" @click="openHere($event, obj)" :aria-label="t(augmentedEye(obj) ? 'objects.open_augmented' : 'objects.open_magnifier')" :title="t(augmentedEye(obj) ? 'objects.open_augmented' : 'objects.open_magnifier')">
+              <a class="cc-kaart-oog" :href="magnifierUrl(obj)" @click="openHere($event, obj)" :aria-label="t(augmentedEye(obj) ? 'objects.open_augmented' : 'objects.open_magnifier')" v-tooltip="t(augmentedEye(obj) ? 'objects.open_augmented' : 'objects.open_magnifier')">
                 <cdx-icon :icon="cdxIconEye" size="small" />
               </a>
-              <cdx-button action="destructive" weight="quiet" size="small" :disabled="busy" :aria-label="t('objects.trash')" :title="t('objects.trash')" @click="trashOne(obj)">
+              <cdx-button action="destructive" weight="quiet" size="small" :disabled="busy" :aria-label="t('objects.trash')" v-tooltip="t('objects.trash')" @click="trashOne(obj)">
                 <cdx-icon :icon="cdxIconTrash" size="small" />
               </cdx-button>
             </span>
@@ -64,10 +64,10 @@
             <small v-if="obj.opgeslagen" class="cc-kaart-bestand">
               <a :href="savedUrl(obj)" target="_blank" rel="noopener">{{ t("objects.file_open_cutout") }}</a>
               <span aria-hidden="true"> · </span><a :href="`${savedUrl(obj)}?download=1`">{{ t("objects.file_download") }}</a>
-              <template v-if="config.lokaal"><span aria-hidden="true"> · </span><button type="button" class="cc-link" :title="t('objects.show_in_folder_help')" @click="showInFolder(obj)">{{ t("objects.show_in_folder") }}</button></template>
+              <template v-if="config.lokaal"><span aria-hidden="true"> · </span><button type="button" class="cc-link" v-tooltip="t('objects.show_in_folder_help')" @click="showInFolder(obj)">{{ t("objects.show_in_folder") }}</button></template>
             </small>
             <!-- The original the object comes from, linked to its page on Commons. -->
-            <small class="cc-afkappen" :title="obj.bestand_titel">
+            <small class="cc-afkappen" v-tooltip="obj.bestand_titel">
               {{ t("objects.source_file") }}
               <a v-if="obj.bestand_url" :href="obj.bestand_url" target="_blank" rel="noopener">{{ fileName(obj.bestand_titel) }}</a>
               <template v-else>{{ fileName(obj.bestand_titel) }}</template>
@@ -103,7 +103,7 @@
           <p v-if="!shownTrash.length" class="cc-leeg">{{ t("objects.none_found") }}</p>
           <objects-table v-if="view === 'lijst' && shownTrash.length" :objects="shownTrash" :name="name" :saved-url="savedUrl" v-model:sort="sortParam" @sorted="sortedTrash = $event" @show-in-folder="showInFolder">
             <template #actions="{ object: obj }">
-              <button type="button" class="cc-kaart-oog" :aria-label="t('objects.open_magnifier')" :title="t('objects.open_magnifier')" @click="openTrashed(obj)">
+              <button type="button" class="cc-kaart-oog" :aria-label="t('objects.open_magnifier')" v-tooltip="t('objects.open_magnifier')" @click="openTrashed(obj)">
                 <cdx-icon :icon="cdxIconEye" size="small" />
               </button>
               <cdx-button action="progressive" size="small" @click="restore(obj)"><cdx-icon :icon="cdxIconRestore" /> {{ t("objects.restore") }}</cdx-button>
@@ -116,7 +116,7 @@
               <!-- The eye: the magnifier, also for a trashed object (wish Olaf). -->
               <span class="cc-kaart-kop">
                 <strong>{{ name(obj) }}</strong>
-                <button type="button" class="cc-kaart-oog" :aria-label="t('objects.open_magnifier')" :title="t('objects.open_magnifier')" @click="openTrashed(obj)">
+                <button type="button" class="cc-kaart-oog" :aria-label="t('objects.open_magnifier')" v-tooltip="t('objects.open_magnifier')" @click="openTrashed(obj)">
                   <cdx-icon :icon="cdxIconEye" size="small" />
                 </button>
               </span>
@@ -126,9 +126,9 @@
               <small v-if="obj.opgeslagen" class="cc-kaart-bestand">
                 <a :href="savedUrl(obj)" target="_blank" rel="noopener">{{ t("objects.file_open_cutout") }}</a>
                 <span aria-hidden="true"> · </span><a :href="`${savedUrl(obj)}?download=1`">{{ t("objects.file_download") }}</a>
-                <template v-if="config.lokaal"><span aria-hidden="true"> · </span><button type="button" class="cc-link" :title="t('objects.show_in_folder_help')" @click="showInFolder(obj)">{{ t("objects.show_in_folder") }}</button></template>
+                <template v-if="config.lokaal"><span aria-hidden="true"> · </span><button type="button" class="cc-link" v-tooltip="t('objects.show_in_folder_help')" @click="showInFolder(obj)">{{ t("objects.show_in_folder") }}</button></template>
               </small>
-              <small class="cc-afkappen" :title="obj.bestand_titel">
+              <small class="cc-afkappen" v-tooltip="obj.bestand_titel">
                 {{ t("objects.source_file") }}
                 <a v-if="obj.bestand_url" :href="obj.bestand_url" target="_blank" rel="noopener">{{ fileName(obj.bestand_titel) }}</a>
                 <template v-else>{{ fileName(obj.bestand_titel) }}</template>

@@ -12,7 +12,7 @@
     role="button"
     tabindex="0"
     :aria-expanded="open ? 'true' : 'false'"
-    :title="open ? '' : title"
+    v-tooltip="open ? '' : title"
     @click="emit('update:open', !open)"
     @keydown.enter.space.prevent="emit('update:open', !open)"
   >

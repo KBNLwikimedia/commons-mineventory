@@ -9,7 +9,7 @@
   <detail-slider :model-value="modelValue" :disabled="disabled" :levels="LEVELS" :prefix="prefix" compact @update:model-value="emit('update:modelValue', $event)">
     <!-- Without a text of its own: the slider already names the length (wish Olaf 13-11-2026). -->
     <template #after>
-      <span class="cc-caption-schakelaar" :title="t('descdetail.caption_help')">
+      <span class="cc-caption-schakelaar" v-tooltip="t('descdetail.caption_help')">
         <cdx-toggle-switch :model-value="modelValue === 'caption'" :disabled="disabled" :aria-label="t('descdetail.caption_switch')" @update:model-value="setCaption" />
         <commons-logo colour />
       </span>

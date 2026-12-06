@@ -180,7 +180,7 @@
               clearable
               :placeholder="t('objects.search_placeholder')"
               :aria-label="t('objects.search_label')"
-              :title="t('objects.search_help')"
+              v-tooltip="t('objects.search_help')"
             />
             <info-dialog
               :title="t('objects.search_info_title')"
@@ -213,7 +213,7 @@
             <cdx-tabs v-model:active="bulkTab" :framed="true">
               <cdx-tab name="beschrijven" :label="t('bulk.tab_describe', { n: toDescribe })">
                 <div class="cc-bulk-knoppen">
-                  <cdx-button action="progressive" :disabled="busy || !toDescribe" :title="t('objects.describe_help')" @click="describeAll('selectie')">
+                  <cdx-button action="progressive" :disabled="busy || !toDescribe" v-tooltip="t('objects.describe_help')" @click="describeAll('selectie')">
                     {{ t("bulk.describe_selected", { n: toDescribe }) }} <span v-if="toDescribe" class="cc-kosten">{{ describeCost }}</span>
                   </cdx-button>
                   <cdx-button action="progressive" weight="quiet" :disabled="busy || !toDescribeAll" @click="describeAll('alle')">
@@ -238,7 +238,7 @@
               </cdx-tab>
               <cdx-tab name="groeperen" :label="t('bulk.tab_group', { n: selectedCount })">
                 <div class="cc-bulk-knoppen">
-                  <cdx-button action="progressive" :disabled="busy || selectedCount < 2" :title="t('objects.group_help')" @click="groupSelected">
+                  <cdx-button action="progressive" :disabled="busy || selectedCount < 2" v-tooltip="t('objects.group_help')" @click="groupSelected">
                     {{ t("bulk.group_selected", { n: selectedCount }) }}
                   </cdx-button>
                   <cdx-button action="progressive" weight="quiet" :disabled="busy || visibleObjects.length < 2" @click="groupAllVisible">

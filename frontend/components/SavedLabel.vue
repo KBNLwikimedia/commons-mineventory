@@ -3,7 +3,7 @@
   12.1): the period in italics, orange in the last week, the date in the tooltip.
 -->
 <template>
-  <span v-if="info" class="cc-opgeslagen-label" :title="info.title">
+  <span v-if="info" class="cc-opgeslagen-label" v-tooltip="info.title">
     {{ info.text }}<template v-if="info.left">, <em class="cc-verloopt" :class="{ 'cc-verloopt-bijna': info.soon }">{{ info.left }}</em></template>
   </span>
 </template>

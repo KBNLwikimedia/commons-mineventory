@@ -5,6 +5,29 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-06
+
+### Toegevoegd
+
+- **Eerdere onderwerpen** (wens Olaf 6-12-2026): het onderwerp van een uitsnede heeft eigen eerdere versies, ingeklapt direct onder het onderwerp (*Eerdere onderwerpen (n)*), net als de soort: elk met wie het maakte (AI of met de hand) en wanneer het vervangen werd, met *Deze gebruiken*, *Deze verwijderen* en vanaf 5 *Alle n verwijderen*, elk met *Ongedaan maken*. Een onderwerp komt erin zodra een nieuw AI-antwoord, een aanpassing met de hand of een eerdere beschrijving het vervangt. Server: `TEXT_HISTORIES`/`keep_texts` in `beschrijving.py` (via `versies.py`), routes `…/objecten/{id}/onderwerp/geschiedenis` (zelfde vorm als bij de soort).
+- Namen van knoppen en instellingen in een uitleg zijn links die naar die plek wijzen, met een blauw kader (`pointTo`, wens Olaf): *Beschrijf deze afbeelding opnieuw* in de melding over de vier lengtes (wijst naar het blok *Opnieuw laten beschrijven*), en *Aanwijzing*, *Ruimte rond de uitsnede* en *Beschrijf deze afbeelding opnieuw* in de uitleg van dat blok; bij de hele afbeelding *Beschrijving opnieuw laten maken*.
+
+### Gewijzigd
+
+- **Met de hand aangepast per tekst** (wens Olaf 6-12-2026): in plaats van één pil onderaan de kaart staat direct achter elke tekst die met de hand is aangepast een klein grijs handje (Codex-icoon `hand`); wijs je het aan, dan zegt het wat, bijvoorbeeld *Met de hand aangepast: onderwerp* of *Met de hand gekozen: soort* (`HandEdited.vue`, Codex-tooltip). Bij de soort vervangt het de woorden *door de gebruiker gekozen*. Terug naar de AI-tekst gaat via de eerdere versies onder de tekst; bij de beschrijving van de hele afbeelding (die geen eerdere versies per tekst heeft) staat *Terug naar de AI-tekst* naast het handje. De melding *Tekst opgeslagen* met *Ongedaan maken* staat onder de tekst die je aanpaste.
+- **De AI-versie blijft altijd bewaard** (wens Olaf 6-12-2026): bij de eerdere soorten, onderwerpen en beschrijvingen staat de versie van het AI-antwoord waar de huidige tekst op gebaseerd is vooraan, met de chip *AI-versie (standaard)* (Codex-`InfoChip` met het robot-icoon) en de uitleg dat ze altijd bewaard blijft; *Deze verwijderen* is daar uitgeschakeld. Zo kun je altijd terug naar wat de AI gaf. Oudere AI-antwoorden (sindsdien opnieuw gevraagd) en versies die met de hand zijn gemaakt, kun je wel verwijderen. Het verwijderen van alles heet nu *Alle n verwijderen* zonder die ene, met een tooltip dat de AI-versie blijft; vraag en melding noemen hetzelfde aantal. Een volle lijst laat eerst de andere vallen. De server weigert zo'n verwijdering met 409 `ai_version_kept` (`current_ai`/`_ai_answer` in `beschrijving.py`, `keep`/`kept` in `versies.py`). Een onderwerp dat al vóór deze versie met de hand was aangepast, toont zijn AI-tekst ook in de lijst.
+- *Eerdere beschrijvingen* staat nu ingeklapt direct onder de beschrijving in plaats van onderaan bij *Achtergrond*, en toont het onderwerp niet meer (dat heeft eigen versies).
+- De eerdere soorten, onderwerpen en beschrijvingen zien er hetzelfde uit (`VersionValue.vue`): de waarde in een wit vakje (zo springt ze eruit), in gewone letters met het Engels cursief eronder, en daaronder een kleine grijze regel met wie hem maakte en wanneer hij vervangen werd; geen vet en geen extra kopje meer.
+- **Eerdere beschrijvingen zonder dubbelen** (wens Olaf 6-12-2026): een beschrijvingstekst staat er één keer in, en niet als hij gelijk is aan de huidige. Versies die alleen in onderwerp of soort verschilden (van toen die nog geen eigen versies hadden), worden niet meer getoond en niet meer bewaard: na elke wijziging ruimt de server ze op, en `flask --app app opruimen --echt` haalt ze uit de bestaande data (zonder `--echt` telt het ze). Een aanpassing van alleen het onderwerp maakt geen nieuwe versie van de beschrijving meer. *Deze gebruiken* bij een eerdere beschrijving zet alleen de beschrijving terug; onderwerp en soort blijven zoals ze zijn.
+- Het potlood en het handje bij de beschrijving staan direct achter de tekst, net als bij het onderwerp.
+- **Overal de Codex-tooltip** (wens Olaf 6-12-2026): alle uitleg bij het aanwijzen van knoppen, links en andere elementen in de Vue-onderdelen (ongeveer 120 plekken die `title` gebruikten) is nu de tooltip van Codex (`v-tooltip`, donker met witte letters, ook bij toetsenbordfocus) in plaats van de witte tooltip van de browser. Eén gedeelde directive, één keer geregistreerd voor elke app (`frontend/tooltip.js`, in `mount.js`): rond Codex' `CdxTooltip`, zodat een lege tekst geen leeg zwart vakje geeft. Alleen de kop van de pagina (Jinja: Commons-logo, *Inloggen*) houdt de tooltip van de browser.
+- **Hele beschrijving wissen** zegt nu duidelijk wat er weggaat (wens Olaf 6-12-2026): soort, onderwerp en beschrijving samen, niet één ervan, elk met wat er nu staat (en de naam en de gelezen tekst als die er zijn). Wie maar één tekst kwijt wil, past die aan met het potloodje; met *Ongedaan maken* komt alles terug.
+
+### Opgelost
+
+- Het handje stond niet achter een met de hand aangepaste beschrijving van vóór de vier lengtes.
+- In de uitleg vóór de eerste beschrijving stond weer een lege plek waar de link *lijst van soorten* hoort (sinds 0.56.0): `LinkedText.vue` gaf de slot een eigenschap `name` mee, en die hernoemde de slot zelf.
+
 ## [0.56.2] - 2026-12-06
 
 ### Gewijzigd

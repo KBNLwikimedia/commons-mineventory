@@ -21,7 +21,7 @@
       <p class="cc-uitleg"><em-text :text="t('panel.from_commons_intro')" /> <a :href="sdcLink" target="_blank" rel="noopener"><em-text :text="t('panel.commons_edit_link')" /></a></p>
       <!-- What the app read is kept a day: read again after adding something on Commons. -->
       <p class="cc-uitleg">
-        <button type="button" class="cc-link" :disabled="busy" :title="plainText(t('panel.commons_read_again_help'))" @click="act('commons-lezen', 'read-again')">{{ t("panel.commons_read_again") }}</button>
+        <button type="button" class="cc-link" :disabled="busy" v-tooltip="plainText(t('panel.commons_read_again_help'))" @click="act('commons-lezen', 'read-again')">{{ t("panel.commons_read_again") }}</button>
       </p>
       <busy-note v-if="busy && !busyElsewhere && where === 'commons-lezen'" :message="t('busy.general')" />
       <!-- The outcome right under the link (wish Olaf), not at the top of the page. -->
@@ -71,7 +71,7 @@
               :checked="!excludedItems.includes(item.q)"
               :disabled="busy"
               :aria-label="t('panel.term_include', { term: item.label })"
-              :title="t('panel.term_include', { term: item.label })"
+              v-tooltip="t('panel.term_include', { term: item.label })"
               @change="toggleItem(item.q)"
             />
             <!-- Read only (wish Olaf, 11-11-2026): no pencil; another word goes under Search. -->
@@ -79,10 +79,10 @@
               action="progressive"
               size="small"
               :disabled="busy"
-              :title="itemTitle(item)"
+              v-tooltip="itemTitle(item)"
               @click="locateItems([item])"
             >
-              <span v-if="item.noEnglish" class="cc-geen-engels" :title="t('panel.no_english_label')" aria-hidden="true">⚠</span>
+              <span v-if="item.noEnglish" class="cc-geen-engels" v-tooltip="t('panel.no_english_label')" aria-hidden="true">⚠</span>
               {{ item.label }}<language-mark :lang="item.taal" />
               <span v-if="itemCount(item) || wasSearched(itemWord(item))" class="cc-term-aantal">{{ itemCount(item) }}</span>
               <span v-if="singleItem" class="cc-kosten">{{ itemsCost([item]) }}</span>
@@ -198,7 +198,7 @@
         <div class="cc-termen-bron">
           <!-- Always side by side, under the slider: ask anew, and remove all. -->
           <div class="cc-termen-knoppen">
-          <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy" :title="`${t('panel.part_again_help_zoektermen')} ${t('panel.parts_help')}`" @click="act('zoektermen', 'inventory', { deel: 'zoektermen', detailniveau: detail })">
+          <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy" v-tooltip="`${t('panel.part_again_help_zoektermen')} ${t('panel.parts_help')}`" @click="act('zoektermen', 'inventory', { deel: 'zoektermen', detailniveau: detail })">
             {{ t(inventory.zoektermen?.length ? "panel.part_again_zoektermen" : "panel.part_ask_zoektermen") }} <span class="cc-kosten">{{ museCost(pageUsd ?? config.muse.pagina_usd) }}</span>
           </cdx-button>
           <cdx-button v-if="inventory.zoektermen?.length" action="destructive" weight="quiet" size="small" :disabled="busy" @click="act('zoektermen', 'forget-inventory', { deel: 'zoektermen' })">
@@ -217,7 +217,7 @@
             <div class="cc-knoppen">
               <!-- The name of the item on Commons ("stairs"), not the AI's word ("staircase"): one thing per chip (wish Olaf). -->
               <span v-for="term in commonsTerms" :key="term.en" class="cc-term cc-term-vast" :class="{ 'cc-term-gevonden': commonsTermCount(term) > 0 }">
-                <cdx-button size="small" disabled :title="plainText(t('panel.term_on_commons_help_ai', { term: termLabel(term) }))">
+                <cdx-button size="small" disabled v-tooltip="plainText(t('panel.term_on_commons_help_ai', { term: termLabel(term) }))">
                   {{ commonsLabel(term).text }}<language-mark :lang="commonsLabel(term).lang" />
                   <span v-if="commonsTermCount(term)" class="cc-term-aantal">{{ commonsTermCount(term) }}</span>
                 </cdx-button>
@@ -239,7 +239,7 @@
                 :checked="!excluded.includes(term.en)"
                 :disabled="busy"
                 :aria-label="t('panel.term_include', { term: termLabel(term) })"
-                :title="t('panel.term_include', { term: termLabel(term) })"
+                v-tooltip="t('panel.term_include', { term: termLabel(term) })"
                 @change="toggleTerm(term.en)"
               />
               <!-- The AI's term as it is: no pencil (wish Olaf, 12-11-2026). Wrong? Remove the object
@@ -248,7 +248,7 @@
                 action="progressive"
                 size="small"
                 :disabled="busy"
-                :title="termTitle(term)"
+                v-tooltip="termTitle(term)"
                 @click="act('suggestions', 'detect', { modus: 'prompt', prompt: term.en, labels: termLabels([term]) })"
               >
                 {{ termLabel(term) }}
@@ -352,7 +352,7 @@
            the data belongs to the whole file. -->
       <div class="cc-origineel-knop">
         <!-- Only once there is something to add (wish Olaf): objects or AI suggestions. -->
-        <cdx-button action="progressive" :disabled="busy || file.paginas > 1 || !somethingToAdd" :title="plainText(file.paginas > 1 ? t('original.button_pages') : somethingToAdd ? t('original.button_help') : t('original.button_nothing'))" @click="originalOpen = true">
+        <cdx-button action="progressive" :disabled="busy || file.paginas > 1 || !somethingToAdd" v-tooltip="plainText(file.paginas > 1 ? t('original.button_pages') : somethingToAdd ? t('original.button_help') : t('original.button_nothing'))" @click="originalOpen = true">
           {{ t("original.button") }}
         </cdx-button>
         <p v-if="file.paginas > 1" class="cc-uitleg">{{ t("original.button_pages") }}</p>

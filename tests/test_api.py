@@ -203,9 +203,9 @@ def test_description_with_dummy(http):
     assert any(h.get("aanwijzing") == "alleen de rand" for h in history)
     assert http.put(url, json={"versie": "nooit"}).status_code == 404
     assert http.put(url, json={}).status_code == 400
-    # One version of the history has a path of its own.
-    gone = http.delete(f"{url}/geschiedenis/{quote(history[0]['versie'], safe='')}").get_json()["geschiedenis"]
-    assert len(gone) == len(history) - 1
+    # One version of the history has a path of its own; an AI answer always stays (wish Olaf 6-12-2026).
+    refused = http.delete(f"{url}/geschiedenis/{quote(history[0]['versie'], safe='')}")
+    assert refused.status_code == 409 and refused.get_json()["code"] == "ai_version_kept"
     preview = http.get(url + "/invoer.jpg?marge=0.5")
     assert preview.status_code == 200 and preview.mimetype == "image/jpeg"
     # A larger version for the lightbox (never larger than the original piece; at most 4000 px).
@@ -1090,16 +1090,21 @@ def test_own_prompt_label_over_the_api(http):
 
 
 def test_delete_all_description_versions_and_undo(http):
-    """All earlier versions at once (wish Olaf 2-12-2026), and back with Undo; the current one stays."""
+    """All earlier versions changed by hand at once (wish Olaf 2-12-2026), and back with Undo; the
+    current one and the AI answers stay (wish Olaf 6-12-2026)."""
     obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
     url = f"{PAGE}/objecten/{obj['id']}/beschrijving"
-    for hint in ("", "alleen het schild", "alleen de leeuw"):
+    for hint in ("", "alleen het schild"):
         assert http.post(url, json={"opnieuw": True, "aanwijzing": hint}).status_code == 200
+    for text in ("Een.", "Twee.", "Drie."):
+        http.patch(url, json={"beschrijving": text})
     before = http.get(url + "/geschiedenis").get_json()["geschiedenis"]
-    assert len(before) >= 2
+    current = http.get(url).get_json()["beschrijving"]
+    # Only the AI answer the current text is based on stays; an older AI answer (asked again since) goes too.
+    base = [e["versie"] for e in before if not e.get("bewerkt") and e["tijdstempel"] == current["tijdstempel"]]
+    assert base and len(before) - len(base) >= 2
     wiped = http.delete(url + "/geschiedenis").get_json()
-    assert wiped["geschiedenis"] == [] and wiped["gewist"] == len(before)
-    assert http.get(url + "/geschiedenis").get_json()["geschiedenis"] == []
+    assert [e["versie"] for e in wiped["geschiedenis"]] == base and wiped["gewist"] == len(before) - len(base)
     assert http.post(url + "/geschiedenis", json={}).status_code == 400
     back = http.post(url + "/geschiedenis", json={"terugzetten": True}).get_json()["geschiedenis"]
     assert [e["versie"] for e in back] == [e["versie"] for e in before]
@@ -1130,8 +1135,10 @@ def test_one_deleted_version_comes_back_with_undo(http):
     url = f"{PAGE}/objecten/{obj['id']}/beschrijving"
     for hint in ("", "alleen het schild"):
         http.post(url, json={"opnieuw": True, "aanwijzing": hint})
+    http.patch(url, json={"beschrijving": "Een."})
+    http.patch(url, json={"beschrijving": "Twee."})
     before = http.get(url + "/geschiedenis").get_json()["geschiedenis"]
-    gone = before[0]["versie"]
+    gone = next(e["versie"] for e in before if e.get("bewerkt"))
     after = http.delete(f"{url}/geschiedenis/{quote(gone, safe='')}").get_json()["geschiedenis"]
     assert gone not in [e["versie"] for e in after]
     back = http.post(url + "/geschiedenis", json={"terugzetten": True}).get_json()["geschiedenis"]
@@ -1238,3 +1245,28 @@ def test_choose_kind_with_history(app, http, monkeypatch):
     assert wiped["gewist"] == 5 and wiped["object"]["soort_geschiedenis"] == []
     assert http.post(url + "/soort/geschiedenis", json={"terugzetten": True}).status_code == 200
     assert first  # the AI chose a kind first
+
+
+def test_subject_history(http):
+    """The subject of a cut-out keeps its earlier versions (wish Olaf 6-12-2026): a hand edit puts
+    the AI subject on top, going back to it takes it out again; one or all can go, and back with Undo."""
+    obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
+    url = f"{PAGE}/objecten/{obj['id']}"
+    ai = http.post(url + "/beschrijving", json={}).get_json()["object"]["beschrijving"]["onderwerp"]
+    edited = http.patch(url + "/beschrijving", json={"onderwerp": "zonnetje"}).get_json()
+    assert [(h["onderwerp"], h["door"]) for h in edited["onderwerp_geschiedenis"]] == [(ai, "ai")]
+    again = http.patch(url + "/beschrijving", json={"onderwerp": "zon"}).get_json()
+    assert [(h["onderwerp"], h["door"]) for h in again["onderwerp_geschiedenis"]] == [("zonnetje", "gebruiker"), (ai, "ai")]
+    # The text of the AI always stays (wish Olaf 6-12-2026): not one by one, not with all at once.
+    kept = again["onderwerp_geschiedenis"][1]["bewaard_op"]
+    assert http.delete(f"{url}/onderwerp/geschiedenis/{quote(kept, safe='')}").get_json()["code"] == "ai_version_kept"
+    back = http.patch(url + "/beschrijving", json={"onderwerp": ai}).get_json()
+    assert [h["onderwerp"] for h in back["onderwerp_geschiedenis"]] == ["zon", "zonnetje"]
+    assert "ai_origineel" not in back["beschrijving"]
+    one = back["onderwerp_geschiedenis"][0]["bewaard_op"]
+    after = http.delete(f"{url}/onderwerp/geschiedenis/{quote(one, safe='')}").get_json()["object"]
+    assert [h["onderwerp"] for h in after["onderwerp_geschiedenis"]] == ["zonnetje"]
+    restored = http.post(url + "/onderwerp/geschiedenis", json={"terugzetten": True}).get_json()["object"]
+    assert [h["onderwerp"] for h in restored["onderwerp_geschiedenis"]] == ["zon", "zonnetje"]
+    wiped = http.delete(url + "/onderwerp/geschiedenis").get_json()
+    assert wiped["gewist"] == 2 and wiped["object"]["onderwerp_geschiedenis"] == []

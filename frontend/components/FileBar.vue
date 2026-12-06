@@ -46,11 +46,11 @@
                quiet Codex buttons. -->
           <nav class="cc-bestand-hulpmiddelen" :aria-label="t('file.tools')">
             <span v-if="cropTool" class="cc-bestand-hulpmiddel">
-              <a :href="cropTool" target="_blank" rel="noopener" :title="t('file.croptool_help')" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconCut" size="small" />{{ t("file.croptool") }}</a>
+              <a :href="cropTool" target="_blank" rel="noopener" v-tooltip="t('file.croptool_help')" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconCut" size="small" />{{ t("file.croptool") }}</a>
               <info-dialog :title="t('file.croptool')" :paragraphs="[1, 2, 3].map((n) => t(`file.info_croptool_${n}`))" />
             </span>
-            <a :href="usageLink" target="_blank" rel="noopener" :title="t('file.usage_help')" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconGlobe" size="small" />{{ t("file.usage") }}</a>
-            <a :href="historyLink" target="_blank" rel="noopener" :title="plainText(t('file.history_help'))" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconHistory" size="small" />{{ t("file.history") }}</a>
+            <a :href="usageLink" target="_blank" rel="noopener" v-tooltip="t('file.usage_help')" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconGlobe" size="small" />{{ t("file.usage") }}</a>
+            <a :href="historyLink" target="_blank" rel="noopener" v-tooltip="plainText(t('file.history_help'))" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconHistory" size="small" />{{ t("file.history") }}</a>
           </nav>
         </div>
         <!-- One grey line with the ids: the M-id to the file's structured data on Commons, the work on
@@ -58,8 +58,8 @@
         <!-- The ids, and on the same line the licence and rights as chips (wish Olaf 3-12-2026). -->
         <div class="cc-bestand-feitenrij">
         <p class="cc-bestand-feiten">
-          <a :href="`https://commons.wikimedia.org/wiki/Special:EntityPage/${file.mid}`" target="_blank" rel="noopener" :title="t('file.mid_link')">{{ file.mid }}</a>
-          <template v-if="file.werk?.wikidata"> · <a :href="wikidataUrl(file.werk.wikidata)" target="_blank" rel="noopener" :title="t('file.qid_link', { name: workName })"><wikidata-logo />{{ file.werk.wikidata }}</a></template>
+          <a :href="`https://commons.wikimedia.org/wiki/Special:EntityPage/${file.mid}`" target="_blank" rel="noopener" v-tooltip="t('file.mid_link')">{{ file.mid }}</a>
+          <template v-if="file.werk?.wikidata"> · <a :href="wikidataUrl(file.werk.wikidata)" target="_blank" rel="noopener" v-tooltip="t('file.qid_link', { name: workName })"><wikidata-logo />{{ file.werk.wikidata }}</a></template>
           <template v-if="file.paginas > 1"> · {{ t("file.pages", { n: file.paginas }) }}</template>
         </p>
         <p class="cc-bestand-chips">

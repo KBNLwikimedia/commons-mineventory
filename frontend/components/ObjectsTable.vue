@@ -18,7 +18,7 @@
         <small class="cc-lijst-regel">
           <a :href="savedUrl(obj)" target="_blank" rel="noopener">{{ t("objects.file_open_cutout") }}</a>
           <span aria-hidden="true"> · </span><a :href="`${savedUrl(obj)}?download=1`">{{ t("objects.file_download") }}</a>
-          <template v-if="config.lokaal"><span aria-hidden="true"> · </span><button type="button" class="cc-link" :title="t('objects.show_in_folder_help')" @click="emit('show-in-folder', obj)">{{ t("objects.show_in_folder") }}</button></template>
+          <template v-if="config.lokaal"><span aria-hidden="true"> · </span><button type="button" class="cc-link" v-tooltip="t('objects.show_in_folder_help')" @click="emit('show-in-folder', obj)">{{ t("objects.show_in_folder") }}</button></template>
         </small>
       </template>
     </template>

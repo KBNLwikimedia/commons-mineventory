@@ -12,6 +12,7 @@ import json
 import math
 import re
 from datetime import date
+from functools import partial
 from urllib.parse import quote
 
 from flask import Blueprint, Response, current_app, g, jsonify, request, session
@@ -897,6 +898,8 @@ def _object_history_routes(part, name, forget, restore, version="versie"):
 _object_history_routes("bijschrift", "caption", lambda: _service().forget_caption_versions, lambda: _service().restore_caption_versions)
 _object_history_routes("aanvulling", "completion", lambda: _completions().forget_versions, lambda: _completions().restore_versions, version="sleutel")
 _object_history_routes("soort", "kind", lambda: _descriptions().forget_kind_versions, lambda: _descriptions().restore_kind_versions)
+for _part in ("onderwerp",):  # texts with earlier versions of their own (TEXT_HISTORIES)
+    _object_history_routes(_part, f"text_{_part}", lambda part=_part: partial(_descriptions().forget_text_versions, part), lambda part=_part: partial(_descriptions().restore_text_versions, part))
 
 
 @api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/beschrijving/geschiedenis")

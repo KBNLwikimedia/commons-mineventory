@@ -6,6 +6,7 @@ import { readConfig } from "./config.js";
 import { createI18n } from "./i18n.js";
 import { movableDialogs } from "./movable.js";
 import { installSafetyNet } from "./safety.js";
+import { installTooltip } from "./tooltip.js";
 
 export function mount(component, selector, props = {}) {
   const element = document.querySelector(selector);
@@ -18,6 +19,7 @@ export function mount(component, selector, props = {}) {
   const app = createApp(component, given);
   const i18n = createI18n(config.teksten || {}, config.taal);
   app.use(i18n);
+  installTooltip(app); // v-tooltip everywhere: the Codex tooltip (tooltip.js)
   // An error nobody caught shows one red message instead of a blank page (and stays in the console).
   installSafetyNet(app, i18n.t);
   app.provide("config", config);

@@ -5,11 +5,11 @@
   - sameTab: opens in this tab (else a new one, with rel="noopener");
   - onClick: a click inside the app (the href stays, for a new tab or copying the address);
   - em: the label in italics; class: a class on the link.
-  Slot "link" ({ link, name }): something else in place of a link, e.g. a window that opens.
+  Slot "link" ({ link, placeholder }; not "name": a bound name would rename the slot itself): something else in place of a link, e.g. a window that opens.
 -->
 <template>
   <template v-for="(part, i) in textParts(text, links)" :key="i">
-    <slot v-if="part.link" name="link" :link="part.link" :name="part.name">
+    <slot v-if="part.link" name="link" :link="part.link" :placeholder="part.name">
       <a
         :href="part.link.href"
         :class="part.link.class"

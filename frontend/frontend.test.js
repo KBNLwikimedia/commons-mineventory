@@ -1,5 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
+
+// The Codex tooltip (tooltip.js) is an element beside the one it explains: its text, and the text
+// of a part without the tooltips in it (they are hidden until you point at something).
+function tooltipText(wrapper) {
+  const id = wrapper.attributes("aria-describedby");
+  const root = wrapper.element.parentElement;
+  return id && root ? root.querySelector(`[id="${id}"]`)?.textContent : undefined;
+}
+function shownText(wrapper) {
+  const copy = wrapper.element.cloneNode(true);
+  copy.querySelectorAll(".cdx-tooltip").forEach((tip) => tip.remove());
+  return copy.textContent.replace(/\s+/g, " ").trim();
+}
 import en from "./i18n/en.json";
 import nl from "./i18n/nl.json";
 import { ApiError, errorText, objectPath, query, request } from "./api.js";
@@ -641,7 +654,7 @@ describe("facets and search on the list pages", () => {
   it("shows each word an object was also found with once, with a ×, without clicks and rectangles", () => {
     const object = { id: "a", ook: [{ id: "x", zoekterm: "boy" }, { id: "y", zoekterm: "child" }, { id: "z", zoekterm: "boy" }, { id: "k", zoekterm: "klik" }] };
     const wrapper = mount(AlsoFoundAs, { props: { object, mid: "M1", n: 1 }, global: { provide: { t: (key) => key, language: "nl" } } });
-    expect(wrapper.findAll(".cc-ook-woord").map((w) => w.text().replace("×", "").trim())).toEqual(["boy", "child"]);
+    expect(wrapper.findAll(".cc-ook-woord").map((w) => shownText(w).replace("×", "").trim())).toEqual(["boy", "child"]);
     expect(wrapper.findAll(".cc-ook-weg")).toHaveLength(2);
     expect(wrapper.text()).toContain("objects.also_found_as");
     expect(mount(AlsoFoundAs, { props: { object, mid: "M1", n: 1, label: false }, global: { provide: { t: (key) => key } } }).text()).not.toContain("objects.also_found_as");
@@ -671,7 +684,7 @@ describe("facets and search on the list pages", () => {
       ook: ["boy", "box", "boyish", "doll", "cars"].map((w, i) => ({ id: `e${i}`, zoekterm: w })),
     };
     const wrapper = mount(AlsoFoundAs, { props: { object, mid: "M1", n: 1 }, global: { provide: { t: (key) => key } } });
-    const removable = wrapper.findAll(".cc-ook-woord").filter((w) => w.find(".cc-ook-weg").exists()).map((w) => w.text().replace("×", "").trim());
+    const removable = wrapper.findAll(".cc-ook-woord").filter((w) => w.find(".cc-ook-weg").exists()).map((w) => shownText(w).replace("×", "").trim());
     expect(removable).toEqual(["boyish", "doll", "cars"]);
     const named = mount(AlsoFoundAs, { props: { object: { id: "b", naam: "Two cars", ook: [{ id: "x", zoekterm: "car" }] }, mid: "M1", n: 1 }, global: { provide: { t: (key) => key } } });
     expect(named.find(".cc-ook-weg").exists()).toBe(false);
@@ -1088,9 +1101,9 @@ describe("tick boxes", () => {
       props: { label: "Kies:", keys: { all: "x.all", none: "x.none", invert: "x.invert" }, disabledNone: true, titles: { all: "help" } },
       global: { provide: { t: (key) => key } },
     });
-    expect(wrapper.text()).toBe("Kies: x.all · x.none · x.invert");
+    expect(shownText(wrapper)).toBe("Kies: x.all · x.none · x.invert");
     const [all, none, invert] = wrapper.findAll("button");
-    expect(all.attributes("title")).toBe("help");
+    expect(tooltipText(all)).toBe("help");
     expect(none.attributes("disabled")).toBeDefined();
     await all.trigger("click");
     await invert.trigger("click");
@@ -1431,8 +1444,8 @@ it("shows the language icon only for a fallback, with the language in the mouse-
   expect(mount(LanguageMark, { props: { lang: "nl" }, global }).find(".cc-taal-vervanger").exists()).toBe(false);
   const mark = mount(LanguageMark, { props: { lang: "en" }, global }).find(".cc-taal-vervanger");
   expect(mark.exists()).toBe(true);
-  expect(mark.attributes("title")).toContain("language.fallback");
-  expect(mark.attributes("title")).toContain('"code":"en"');
+  expect(tooltipText(mark)).toContain("language.fallback");
+  expect(tooltipText(mark)).toContain('"code":"en"');
 });
 
 // Every Q-id is a link to its item on Wikidata (QidLink.vue, wish Olaf 19-11-2026).
@@ -1685,4 +1698,28 @@ describe("withBusy", () => {
     expect(flag.value).toBe(false);
     await expect(withBusy(flag, async () => { throw new Error("y"); })).rejects.toThrow("y");
   });
+});
+
+it("LinkedText puts the slot in place of a link (wish Olaf 6-12-2026: the list of kinds had gone)", async () => {
+  const { h } = await import("vue");
+  const LinkedText = (await import("./components/LinkedText.vue")).default;
+  const wrapper = mount(LinkedText, { props: { text: "a {list} b", links: { list: true } }, slots: { link: () => h("b", "list") } });
+  expect(wrapper.html()).toContain("<b>list</b>");
+  expect(wrapper.find("a").exists()).toBe(false);
+});
+
+it("shows the Codex tooltip only with a text, and updates or removes it (tooltip.js)", async () => {
+  const { defineComponent, h, ref, withDirectives, resolveDirective, nextTick } = await import("vue");
+  const text = ref("Uitleg");
+  const Box = defineComponent({ setup: () => () => h("div", [withDirectives(h("button", "x"), [[resolveDirective("tooltip"), text.value]])]) });
+  const wrapper = mount(Box);
+  const button = wrapper.find("button");
+  expect(tooltipText(button)).toBe("Uitleg");
+  text.value = "Andere uitleg";
+  await nextTick();
+  expect(tooltipText(button)).toBe("Andere uitleg");
+  text.value = "";
+  await nextTick();
+  expect(button.attributes("aria-describedby")).toBeUndefined();
+  expect(wrapper.find(".cdx-tooltip").exists()).toBe(false);
 });

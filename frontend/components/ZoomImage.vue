@@ -9,7 +9,7 @@
   <div class="cc-zoombeeld">
     <div class="cc-viewer-balk" role="toolbar" :aria-label="t('viewer.toolbar')">
       <cdx-button action="progressive" weight="quiet" :aria-label="t('viewer.zoom_out')" @click="viewer?.zoomStep(-1)"><cdx-icon :icon="cdxIconZoomOut" /></cdx-button>
-      <span class="cc-zoom" :title="t('viewer.zoom_now')">{{ Math.round(scale * 100) }}%</span>
+      <span class="cc-zoom" v-tooltip="t('viewer.zoom_now')">{{ Math.round(scale * 100) }}%</span>
       <cdx-button action="progressive" weight="quiet" :aria-label="t('viewer.zoom_in')" @click="viewer?.zoomStep(1)"><cdx-icon :icon="cdxIconZoomIn" /></cdx-button>
       <input
         class="cc-zoom-schuif"
@@ -20,10 +20,10 @@
         :value="Math.log2(scale)"
         :aria-label="t('viewer.zoom_slider')"
         :aria-valuetext="`${Math.round(scale * 100)}%`"
-        :title="t('viewer.zoom_slider')"
+        v-tooltip="t('viewer.zoom_slider')"
         @input="viewer?.zoomTo(2 ** Number($event.target.value))"
       />
-      <cdx-button action="progressive" weight="quiet" :title="t('viewer.actual_size_help')" @click="viewer?.zoomTo(1)">{{ t("viewer.actual_size") }}</cdx-button>
+      <cdx-button action="progressive" weight="quiet" v-tooltip="t('viewer.actual_size_help')" @click="viewer?.zoomTo(1)">{{ t("viewer.actual_size") }}</cdx-button>
       <cdx-button action="progressive" weight="quiet" @click="viewer?.fit()">{{ t("viewer.fit") }}</cdx-button>
     </div>
     <div ref="host" class="viewer cc-zoombeeld-vlak" :aria-label="alt" role="img"></div>

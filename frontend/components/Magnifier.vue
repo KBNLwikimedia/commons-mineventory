@@ -26,11 +26,11 @@
       </div>
       <!-- Previous and next object, in the order of the list "Gevonden objecten (uitsneden)" (also ← and →). -->
       <span v-if="position.total > 1" class="cc-vergroter-nav" role="group" :aria-label="t('magnifier.nav')">
-        <cdx-button weight="quiet" type="button" :disabled="position.index <= 1" :aria-label="t('magnifier.previous')" :title="t('magnifier.previous')" @click="step(-1)">
+        <cdx-button weight="quiet" type="button" :disabled="position.index <= 1" :aria-label="t('magnifier.previous')" v-tooltip="t('magnifier.previous')" @click="step(-1)">
           <cdx-icon :icon="cdxIconPrevious" />
         </cdx-button>
         <span class="cc-klein">{{ t("magnifier.position", { n: position.index, total: position.total }) }}</span>
-        <cdx-button weight="quiet" type="button" :disabled="position.index >= position.total" :aria-label="t('magnifier.next')" :title="t('magnifier.next')" @click="step(1)">
+        <cdx-button weight="quiet" type="button" :disabled="position.index >= position.total" :aria-label="t('magnifier.next')" v-tooltip="t('magnifier.next')" @click="step(1)">
           <cdx-icon :icon="cdxIconNext" />
         </cdx-button>
       </span>
@@ -126,7 +126,7 @@
                 :maxlength="LIMITS.caption"
                 :aria-label="t('magnifier.caption')"
                 :placeholder="removedCaption ? t('magnifier.caption_removed', { text: removedCaption }) : t('magnifier.caption_placeholder')"
-                :title="plainText(t('magnifier.caption_help', { describe_tab: t('describe.title') }))"
+                v-tooltip="plainText(t('magnifier.caption_help', { describe_tab: t('describe.title') }))"
               /><char-count :text="caption" :max="LIMITS.caption" />
               <cdx-button
                 v-if="removedCaption && !caption"
@@ -145,7 +145,7 @@
                 size="small"
                 action="destructive"
                 :aria-label="t('magnifier.caption_remove')"
-                :title="t('magnifier.caption_remove')"
+                v-tooltip="t('magnifier.caption_remove')"
                 @click="removeCaption"
               >
                 <cdx-icon :icon="cdxIconTrash" size="small" />
@@ -198,12 +198,12 @@
             <span class="cc-uitsnede-actie-label">{{ t("magnifier.actions_ai") }}</span>
             <span class="cc-uitsnede-actie-knoppen">
             <!-- No shape yet (a rectangle): the AI image detection finds the outline, for a transparent PNG. -->
-            <cdx-button action="progressive" v-if="!object.masker" :disabled="refineBusy" :title="t('magnifier.refine_mask_help')" @click="emit('refine', object)">
+            <cdx-button action="progressive" v-if="!object.masker" :disabled="refineBusy" v-tooltip="t('magnifier.refine_mask_help')" @click="emit('refine', object)">
               {{ t("magnifier.refine_mask", { cost: priceLabel(config.sam_usd, config.betaald, config.taal, t, { brackets: false }) }) }}
             </cdx-button>
             <!-- Fill in what is missing (Muse Image): invented by AI, kept apart from the cut-out (7.7). -->
             <!-- Only the first time; asking again is on the AI-completed tab (wish Olaf). -->
-            <cdx-button v-if="!object.aangevuld && !completionHistory.length" action="progressive" :disabled="completing" :title="t('completion.help')" @click="complete">
+            <cdx-button v-if="!object.aangevuld && !completionHistory.length" action="progressive" :disabled="completing" v-tooltip="t('completion.help')" @click="complete">
               {{ t("completion.make") }} <span class="cc-kosten">{{ completionCost }}</span>
             </cdx-button>
             </span>
@@ -224,7 +224,7 @@
         <section class="cc-aanvulling">
           <template v-if="!object.aangevuld">
             <p class="cc-uitleg">{{ t("completion.none_current") }}</p>
-            <cdx-button action="progressive" :disabled="completing" :title="t('completion.help')" @click="complete">
+            <cdx-button action="progressive" :disabled="completing" v-tooltip="t('completion.help')" @click="complete">
               {{ t("completion.again") }} <span class="cc-kosten">{{ completionCost }}</span>
             </cdx-button>
           </template>
@@ -364,22 +364,20 @@
                       </div>
                       <template v-else>
                         {{ kindLabel(description.soort).text }}<language-mark v-if="kindLabel(description.soort).lang" :lang="kindLabel(description.soort).lang" />
+                        <!-- Chosen by hand: the same small hand as after a text changed by hand (wish Olaf 6-12-2026). -->
+                        <hand-edited v-if="description.soort_door === 'gebruiker'" :what="t('describe.kind').toLocaleLowerCase(language)" words="describe.chosen_what" />
                         <qid-link v-if="kindItem(description.soort)" class="cc-soort-q" :q="kindItem(description.soort)" />
                         <edit-pencil :label="t('describe.kind')" :disabled="busy" @click="editKind" />
                         <!-- In words, not an (i): the kind comes from the list of kinds (wish Olaf 6-12-2026). -->
                         {{ " · " }}<kinds-info :text="t('kinds.from_list')" />
-                        <template v-if="description.soort_door === 'gebruiker'"> · <span class="cc-uitleg">{{ t("kinds.chosen_by_user") }}</span></template>
-                        <template v-else> · {{ t("describe.certainty") }}: {{ fixedValue("certainty", description.zekerheid) }}</template>
+                        <template v-if="description.soort_door !== 'gebruiker'"> · {{ t("describe.certainty") }}: {{ fixedValue("certainty", description.zekerheid) }}</template>
                       </template>
                       <undo-message :note="kindNote" />
                       <!-- Folded (wish Olaf 6-12-2026); open right after you chose another kind. -->
                       <template v-if="kindHistory.length">
-                        <version-carousel v-model:open="kindHistoryOpen" :title="t('kinds.history', { n: kindHistory.length })" :items="kindHistory" item-key="bewaard_op" :label="t('kinds.history_short')" :delete-all-from="5" :disabled="busy" @use="(entry) => chooseKind(entry.soort)" @delete="deleteKindVersion" @delete-all="deleteAllKindVersions">
+                        <version-carousel v-model:open="kindHistoryOpen" :title="t('kinds.history', { n: kindHistory.length })" :items="kindHistory" item-key="bewaard_op" :label="t('kinds.history_short')" :delete-all-from="5" :disabled="busy" @use="(entry) => chooseKind(entry.soort)" :kept="keptText" @delete="(entry) => partHistory.deleteOne(kindPart, entry)" @delete-all="partHistory.deleteAll(kindPart)">
                           <template #default="{ item }">
-                            <p class="cc-klein">
-                              <strong>{{ kindLabel(item.soort).text }}</strong>
-                              · {{ t(item.door === "gebruiker" ? "kinds.by_user" : "kinds.by_ai") }} · {{ t("kinds.replaced_at", { time: formatTime(item.bewaard_op) }) }}
-                            </p>
+                            <version-value :text="kindLabel(item.soort).text" :meta="replacedMeta(item, 'kinds.by_user', 'kinds.by_ai')" />
                           </template>
                         </version-carousel>
                       </template>
@@ -412,13 +410,14 @@
                           </div>
                           <!-- The description, all of it: no scroll bar, the box grows with the length (wish Olaf 1-12-2026). -->
                           <div v-if="group.key === 'beschrijving'" class="cc-lengte-tekst"><!-- A length that is not
-                               there: said inside the box, so nothing moves (wish Olaf 17-11-2026). --><span v-if="lengthMissing" class="cc-uitleg cc-lengte-ontbreekt">{{ lengthMissingText }}<br /></span><!--
+                               there: said inside the box, so nothing moves (wish Olaf 17-11-2026). --><span v-if="lengthMissing" class="cc-uitleg cc-lengte-ontbreekt"><linked-text :text="lengthMissingText" :links="{ again: againLink(false) }" /><br /></span><!--
                                All lengths at once in one grid cell, only the chosen one visible: the box is as high as the
-                               longest, so moving the slider changes the text at once, without jumping (wish Olaf 2-12-2026). --><span class="cc-lengtes"><span v-for="item in lengthTexts" :key="item.level" class="cc-lengte" :class="{ 'cc-lengte-verborgen': item.level !== shownLevel }" :aria-hidden="item.level !== shownLevel ? 'true' : undefined">{{ item.nl }}<br /><i>{{ item.en }}</i></span></span></div>
+                               longest, so moving the slider changes the text at once, without jumping (wish Olaf 2-12-2026). --><span class="cc-lengtes"><span v-for="item in lengthTexts" :key="item.level" class="cc-lengte" :class="{ 'cc-lengte-verborgen': item.level !== shownLevel }" :aria-hidden="item.level !== shownLevel ? 'true' : undefined">{{ item.nl }}<br /><i>{{ item.en }}</i><!--
+                               The pencil and the hand right after the text shown, as with the subject (wish Olaf 6-12-2026). --><template v-if="item.level === shownLevel"><edit-pencil :label="t(group.label)" :disabled="busy" @click="startEditing(group)" /><hand-edited v-if="groupEdited(group)" :what="editedWhat(group)" /></template></span></span></div>
                           <template v-else-if="group.fields.length === 2">{{ description[group.fields[0]] }}<br /><i>{{ description[group.fields[1]] }}</i></template>
                           <template v-else>{{ description[group.fields[0]] }}</template>
-                          <!-- The pencil after the text: edit this field in place. -->
-                          <edit-pencil :label="t(group.label)" :disabled="busy" @click="startEditing(group)" />
+                          <!-- The pencil after the text: edit this field in place (the description has it inside its text). -->
+                          <edit-pencil v-if="group.key !== 'beschrijving'" :label="t(group.label)" :disabled="busy" @click="startEditing(group)" />
                           <!-- Legible text read by the AI can also be removed with the bin. -->
                           <cdx-button
                             v-if="group.read"
@@ -427,24 +426,54 @@
                             action="destructive"
                             :disabled="busy"
                             :aria-label="t('describe.remove_text')"
-                            :title="t('describe.remove_text')"
-                            @click="saveTexts({ [group.fields[0]]: '' })"
+                            v-tooltip="t('describe.remove_text')"
+                            @click="saveTexts({ [group.fields[0]]: '' }, group.key)"
                           >
                             <cdx-icon :icon="cdxIconTrash" size="small" />
                           </cdx-button>
+                          <!-- Changed by hand: a small hand right after the text, its tooltip says what (wish Olaf 6-12-2026);
+                               going back to the AI text is in the earlier versions under it. -->
+                          <hand-edited v-if="group.key !== 'beschrijving' && groupEdited(group)" :what="editedWhat(group)" />
+                          <!-- What the last change of this text did, with Undo, under it (wish Olaf 6-12-2026). -->
+                          <undo-message :note="textNote(group.key)" />
+                          <!-- Earlier descriptions, folded, right under the description (wish Olaf 6-12-2026: each history
+                               under the text it is about); what deleting did, with Undo, right above the versions. -->
+                          <template v-if="group.key === 'beschrijving'">
+                            <undo-message :note="historyNote" />
+                            <version-carousel v-model:open="openHistory" :title="t('describe.history', { n: history.length })" :items="history" item-key="versie" :label="t('describe.history_short')" :disabled="busy" :delete-all-from="5" :kept="keptAnswer" @use="restoreDescription" @delete="deleteVersion" @delete-all="deleteAllVersions">
+                          <template #default="{ item: entry }">
+                            <version-entry v-model:open="expanded[entry.versie]" :title="fullText(entry)" :meta="historyMeta(entry)">
+                              <!-- The description as under the subject and the kind (VersionValue.vue): Dutch, English in
+                                   italics; without the subject, which has earlier versions of its own (wish Olaf 6-12-2026).
+                                   The text read in the image keeps its label: it is another field. -->
+                              <version-value :text="entryText(entry, 'nl')" :second="entryText(entry, 'en')" />
+                              <div v-if="entry.tekst_in_beeld" class="cc-versie-veld cc-versie-tekst">
+                                <span class="cc-versie-label">{{ t("describe.field_tekst_in_beeld") }}</span>
+                                <span class="cc-geschiedenis-beschrijving">{{ entry.tekst_in_beeld }}</span>
+                              </div>
+                              <div v-if="entry.tekst_rond_beeld" class="cc-versie-veld cc-versie-tekst">
+                                <span class="cc-versie-label">{{ t("describe.field_tekst_rond_beeld") }}</span>
+                                <span class="cc-geschiedenis-beschrijving">{{ entry.tekst_rond_beeld }}</span>
+                              </div>
+                            </version-entry>
+                          </template>
+                            </version-carousel>
+                          </template>
+                          <!-- Earlier versions of this text, folded, right under it, like the earlier kinds (wish Olaf 6-12-2026). -->
+                          <version-carousel v-if="textParts[group.key]?.list().length" v-model:open="textHistoryOpen[group.key]" :title="t(`${textParts[group.key].texts}`, { n: textParts[group.key].list().length })" :items="textParts[group.key].list()" item-key="bewaard_op" :label="t(`${textParts[group.key].texts}_short`)" :delete-all-from="5" :disabled="busy" @use="(entry) => useText(group, entry)" :kept="textParts[group.key].kept" @delete="(entry) => partHistory.deleteOne(textParts[group.key], entry)" @delete-all="partHistory.deleteAll(textParts[group.key])">
+                            <template #default="{ item }">
+                              <version-value :text="item[group.fields[0]]" :second="item[group.fields[1]]" :meta="replacedMeta(item, 'describe.text_by_hand', 'describe.text_by_ai')" />
+                            </template>
+                          </version-carousel>
                         </dd>
                       </template>
                     </template>
                   </dl>
 
-                  <!-- The foot: what you can do with this answer (go back to the AI text, remove it), and
+                  <!-- The foot: what you can do with this answer (remove it; going back to the AI text is under each text), and
                      under it what the last change did, with Undo (wish Olaf 13-11-2026). -->
                   <div class="cc-kaart-voet">
                     <div class="cc-knoppen cc-tekst-acties">
-                      <template v-if="description.bewerkt">
-                        <cdx-info-chip>{{ t("describe.edited") }}</cdx-info-chip>
-                        <button type="button" class="cc-link" @click="backToAi">{{ t("describe.back_to_ai") }}</button>
-                      </template>
                       <cdx-button class="cc-rechts-uitlijnen" size="small" weight="quiet" action="destructive" :disabled="busy" @click="removeDescription">
                         <cdx-icon :icon="cdxIconTrash" size="small" /> {{ t("describe.remove") }}
                       </cdx-button>
@@ -480,11 +509,12 @@
                     {{ t("magnifier.caption") }}: <strong>{{ object.bijschrift.tekst }}</strong> — {{ t("describe.caption_goes_along") }}
                   </p>
                 </template>
-                <p v-else class="cc-uitleg"><em-text :text="t('describe.intro_modifiers')" /></p>
+                <!-- The names in it are links: they point at that setting or at the button (wish Olaf 6-12-2026). -->
+                <p v-else class="cc-uitleg"><linked-text :text="t('describe.intro_modifiers')" :links="{ hint: steerLink('hint'), margin: steerLink('margin'), again: againLink(true) }" /></p>
                 <!-- Ask the AI first, with its steering folded under the button (wish Olaf 1-12-2026); the first time it is the main action. -->
                 <!-- The button and, beside it, what the question goes with (two columns, wish Olaf 2-12-2026). -->
                 <div class="cc-vraag-rij">
-                <div class="cc-vraag-knop">
+                <div ref="askButton" class="cc-vraag-knop">
                   <cdx-button action="progressive" :weight="description ? 'normal' : 'primary'" :disabled="busy || promptChanged" @click="describe(Boolean(description))">
                     {{ description ? t("describe.again") : t("describe.ask") }} <span class="cc-kosten">{{ costLabel }}</span>
                   </cdx-button>
@@ -497,7 +527,7 @@
                   <table class="cc-stuur-tabel">
                     <tbody>
                       <tr v-for="item in steerList" :key="item.key">
-                        <th scope="row"><button type="button" class="cc-link" :title="t('describe.steer_go')" @click="goToSteer(item.key)"><em-text :text="item.label" /></button></th>
+                        <th scope="row"><button type="button" class="cc-link" v-tooltip="t('describe.steer_go')" @click="goToSteer(item.key)"><em-text :text="item.label" /></button></th>
                         <td>{{ item.value }}</td>
                       </tr>
                     </tbody>
@@ -604,8 +634,8 @@
 
                 </div>
 
-                <!-- Block 3 of 3: background, folded: the current description's model and cost, then the earlier descriptions. -->
-                <section v-if="history.length || plan || description" class="cc-achtergrond">
+                <!-- Block 3 of 3: background, folded: the current description's model and cost (the earlier descriptions are under the description). -->
+                <section v-if="plan || description" class="cc-achtergrond">
                 <h4 class="cc-kaart-titel">{{ t("describe.block_background") }}</h4>
                 <!-- 3b. The current description first (wish Olaf 2-12-2026): which model, why, what its AI answer
                      cost, and how far to trust it; the earlier ones come after it. -->
@@ -627,39 +657,6 @@
                   <p class="cc-klein cc-waarschuwing">{{ t("describe.caution") }}</p>
                 </cdx-accordion>
 
-                <!-- 3c. Earlier descriptions of this object, to choose from again (free). -->
-                <cdx-accordion v-if="history.length" v-model="openHistory" class="cc-beschrijving-blok">
-                  <template #title>{{ t("describe.history", { n: history.length }) }}</template>
-                  <template #description>{{ t("describe.history_short") }}</template>
-                  <!-- What deleting did, with Undo: right above the versions, where the click was (wish Olaf 2-12-2026). -->
-                  <undo-message :note="historyNote" />
-                  <!-- One version at a time: Previous / Next, "2 of 5" and dots (VersionCarousel.vue). -->
-                  <version-carousel :items="history" item-key="versie" :label="t('describe.history_short')" :disabled="busy" :delete-all-from="5" @use="restoreDescription" @delete="deleteVersion" @delete-all="deleteAllVersions">
-                    <template #default="{ item: entry }">
-                      <version-entry v-model:open="expanded[entry.versie]" :title="fullText(entry)" :meta="historyMeta(entry)">
-                        <!-- Labelled fields, like the earlier versions of the page description (wish Olaf). -->
-                        <div class="cc-versie-veld">
-                          <span class="cc-versie-label">{{ t("version.subject") }}</span>
-                          <strong>{{ language === "en" ? entry.onderwerp_en || entry.onderwerp : entry.onderwerp || entry.onderwerp_en }}</strong>
-                        </div>
-                        <div class="cc-versie-veld">
-                          <span class="cc-versie-label">{{ t("version.description") }}</span>
-                          <span class="cc-geschiedenis-beschrijving">{{ entryText(entry, language === "en" ? "en" : "nl") || entryText(entry, language === "en" ? "nl" : "en") }}</span>
-                        </div>
-                        <div v-if="entry.tekst_in_beeld" class="cc-versie-veld cc-versie-tekst">
-                          <span class="cc-versie-label">{{ t("describe.field_tekst_in_beeld") }}</span>
-                          <span class="cc-geschiedenis-beschrijving">{{ entry.tekst_in_beeld }}</span>
-                        </div>
-                        <div v-if="entry.tekst_rond_beeld" class="cc-versie-veld cc-versie-tekst">
-                          <span class="cc-versie-label">{{ t("describe.field_tekst_rond_beeld") }}</span>
-                          <span class="cc-geschiedenis-beschrijving">{{ entry.tekst_rond_beeld }}</span>
-                        </div>
-                      </version-entry>
-                    </template>
-                  </version-carousel>
-                </cdx-accordion>
-                <!-- With no earlier versions left, the block is gone: the message (with Undo) stays here. -->
-                <undo-message v-if="!history.length" :note="historyNote" />
                 </section>
           </cdx-tab>
           <cdx-tab name="beeldtaf" :label="t('describe.suggestions_tab')">
@@ -719,7 +716,7 @@
                   <div class="cc-termen-bron cc-object-termen">
                     <detail-slider v-model="termLevel" :disabled="busy || termsBusy" :levels="TERM_LEVELS" prefix="objterms" compact />
                     <div class="cc-termen-knoppen">
-                      <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy || termsBusy" :title="plainText(t('describe.terms_from_text_help'))" @click="termsFromDescription">
+                      <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy || termsBusy" v-tooltip="plainText(t('describe.terms_from_text_help'))" @click="termsFromDescription">
                         {{ t("describe.terms_from_text") }} <span class="cc-kosten">{{ termsCostLabel }}</span>
                       </cdx-button>
                     </div>
@@ -753,6 +750,8 @@ import { usePromptActions } from "../prompt.js";
 import { useDebounce } from "../timing.js";
 import { wikidataUrl } from "../wikidata.js";
 import LinkedText from "./LinkedText.vue";
+import HandEdited from "./HandEdited.vue";
+import VersionValue from "./VersionValue.vue";
 import { plainText } from "../emphasis.js";
 import { pointTo } from "../point-to.js";
 import SidePanes from "./SidePanes.vue";
@@ -995,6 +994,16 @@ async function goToSteer(key) {
   await nextTick();
   pointTo(askCard.value?.querySelector(`[data-steer="${key}"]`));
 }
+// A name in a text that is a link (LinkedText): a setting of AI steering, or the button to have the
+// image described again. The button points at the whole card (from the text above it) or, from inside
+// the card, at the button itself (wish Olaf 6-12-2026: a link points with a blue frame).
+const askButton = ref(null);
+function steerLink(key) {
+  return { href: "#", label: steerList.value.find((one) => one.key === key)?.label || key, em: true, onClick: () => goToSteer(key) };
+}
+function againLink(button) {
+  return { href: "#", label: t("describe.again"), em: true, onClick: () => pointTo(button ? askButton.value : askCard.value, { focus: false }) };
+}
 // The preview follows the slider a moment after it stops moving.
 const shownMargin = ref(margin.value);
 const marginLater = useDebounce(250);
@@ -1006,7 +1015,7 @@ const describeNote = useUndoMessage(t);
 const historyNote = useUndoMessage(t); // deleting earlier versions, shown under them
 const completionNote = useUndoMessage(t);
 const promptNote = useUndoMessage(t);
-const clearNotes = () => [captionNote, describeNote, historyNote, completionNote, promptNote].forEach((note) => note.clear());
+const clearNotes = () => [captionNote, describeNote, historyNote, completionNote, promptNote, ...Object.values(textNotes)].forEach((note) => note.clear());
 
 // Move by the title bar, resize at the edges; double-click the title bar to
 // centre it again. Codex renders the dialog elsewhere in the page (teleport).
@@ -1094,24 +1103,73 @@ async function addAndChooseKind(hit) {
     kindNote.show("error", errorText(t, e));
   }
 }
-async function deleteKindVersion(entry) {
-  const name = kindLabel(entry.soort).text;
-  await removeVersions({
-    ask: () => confirmDeleteVersion(t("kinds.history_delete", { time: formatTime(entry.bewaard_op) }), t, name),
-    path: `${base.value}/soort/geschiedenis`, version: entry.bewaard_op,
-    show: (answer) => showKindObject(answer.object), note: kindNote,
-    done: t("kinds.history_deleted", { name }), onError: (e) => kindNote.show("error", errorText(t, e)),
-  });
+// Earlier versions of one part of a cut-out (its kind, its subject), each with a list on the object
+// ("<part>_geschiedenis", keyed by "bewaard_op") and the same routes (wish Olaf 6-12-2026: shared code).
+// A part: {path, list, name(entry), note, texts: prefix of its i18n keys}.
+const partHistory = {
+  async deleteOne(part, entry) {
+    const name = part.name(entry);
+    await removeVersions({
+      ask: () => confirmDeleteVersion(t(`${part.texts}_delete`, { time: formatTime(entry.bewaard_op) }), t, name),
+      path: `${base.value}/${part.path}/geschiedenis`, version: entry.bewaard_op,
+      show: (answer) => showKindObject(answer.object), note: part.note,
+      done: t(`${part.texts}_deleted`, { name }), onError: (e) => part.note.show("error", errorText(t, e)),
+    });
+  },
+  async deleteAll(part) {
+    const n = part.list().filter((entry) => !part.kept?.(entry)).length;
+    const kept = part.list().length - n;
+    await removeVersions({
+      ask: () => confirmDeleteAllVersions(t(`${part.texts}_delete_all`, { n }), t, n, kept),
+      path: `${base.value}/${part.path}/geschiedenis`,
+      show: (answer) => showKindObject(answer.object), note: part.note,
+      done: t(`${part.texts}_deleted_all`, { n }), onError: (e) => part.note.show("error", errorText(t, e)),
+    });
+  },
+};
+// The grey line under an earlier kind or subject: who made it and when it was replaced.
+const replacedMeta = (item, byUser, byAi) => `${t(item.door === "gebruiker" ? byUser : byAi)} · ${t("kinds.replaced_at", { time: formatTime(item.bewaard_op) })}`;
+const kindPart = { path: "soort", list: () => kindHistory.value, name: (entry) => kindLabel(entry.soort).text, note: kindNote, texts: "kinds.history", kept: (entry) => keptText(entry) };
+// The subject of a cut-out keeps earlier versions too (server: TEXT_HISTORIES in beschrijving.py), folded
+// under it; the description has its earlier versions as a whole (Eerdere beschrijvingen).
+// One message per text (TEXT_GROUPS), under that text; made when first asked for.
+const textNotes = {};
+const textNote = (key) => (textNotes[key] ||= useUndoMessage(t));
+const textParts = {
+  onderwerp: { path: "onderwerp", list: () => withAiText(props.object.onderwerp_geschiedenis || [], ["onderwerp", "onderwerp_en"]), name: (entry) => entry.onderwerp, note: textNote("onderwerp"), texts: "describe.subject_history", kept: (entry) => keptSubject(entry) },
+};
+// The text of the AI is always among the earlier versions while the text is changed by hand (wish Olaf
+// 6-12-2026), also for an edit from before the earlier subjects were kept: then it comes from ai_origineel.
+function withAiText(list, fields) {
+  const original = description.value?.ai_origineel || {};
+  if (!fields.some((f) => f in original)) return list;
+  const ai = Object.fromEntries(fields.map((f) => [f, f in original ? original[f] : description.value[f] || ""]));
+  if (list.some((entry) => fields.every((f) => (entry[f] || "") === (ai[f] || "")))) return list;
+  return [...list, { ...ai, door: "ai", bewaard_op: description.value.tijdstempel || "ai", tijdstempel: description.value.tijdstempel }];
 }
-async function deleteAllKindVersions() {
-  const n = kindHistory.value.length;
-  await removeVersions({
-    ask: () => confirmDeleteAllVersions(t("kinds.history_delete_all", { n }), t, n),
-    path: `${base.value}/soort/geschiedenis`,
-    show: (answer) => showKindObject(answer.object), note: kindNote,
-    done: t("kinds.history_deleted_all", { n }), onError: (e) => kindNote.show("error", errorText(t, e)),
-  });
+// Earlier versions that always stay (wish Olaf 6-12-2026): a text of the AI, an answer of the AI.
+// Only the version of the AI answer the current description is based on (wish Olaf 6-12-2026): older AI
+// answers (asked again since) can go, like versions made by hand. The same rule as current_ai and
+// _ai_answer in beschrijving.py.
+function isCurrentAi(entry, fields = []) {
+  if ((entry.door || "ai") !== "ai") return false;
+  const now = description.value || {};
+  if ("tijdstempel" in entry) return entry.tijdstempel === now.tijdstempel;
+  const original = now.ai_origineel || {};
+  return fields.every((f) => (entry[f] || "") === ((f in original ? original[f] : now[f]) || ""));
 }
+const keptText = (entry, fields = []) => (isCurrentAi(entry, fields) ? t("version.kept_ai") : "");
+const keptSubject = (entry) => keptText(entry, ["onderwerp", "onderwerp_en"]);
+// The description itself changed by hand (a subject or kind changed by hand does not count): as
+// description_edited in beschrijving.py.
+const OWN_PARTS = ["onderwerp", "onderwerp_en", "soort", "soort_door"];
+const descriptionEdited = (entry) =>
+  Object.keys(entry.ai_origineel || {}).some((k) => !OWN_PARTS.includes(k)) || Object.values(entry.beschrijvingen || {}).some((length) => length?.ai_origineel);
+const keptAnswer = (entry) => (entry.tijdstempel && entry.tijdstempel === description.value?.tijdstempel && !descriptionEdited(entry) ? t("version.kept_ai") : "");
+const textHistoryOpen = reactive({});
+watch(() => props.object.id, () => Object.keys(textHistoryOpen).forEach((key) => (textHistoryOpen[key] = false)));
+// "Deze gebruiken": the text of then becomes the text (a hand edit; the one now goes in the list).
+const useText = (group, entry) => saveTexts(Object.fromEntries(group.fields.map((f) => [f, entry[f] || ""])), group.key);
 // Whether the user changed this AI text (NL or EN) by hand.
 function aiEdited(field) {
   const original = description.value?.ai_origineel || {};
@@ -1150,7 +1208,7 @@ const costLines = computed(() => {
   else if (d.kosten_usd != null) lines.push(t("describe.paid", { amount: money(d.kosten_usd, language) }));
   if (d.tokens?.invoer != null) lines.push(t("describe.tokens", { input: d.tokens.invoer, output: d.tokens.uitvoer }));
   // The time and cost are those of the AI answer; an edit by hand afterwards is named apart (wish Olaf 2-12-2026).
-  if (handEdited(d)) lines.push(t("describe.made_edited", { time: formatTime(d.bewerkt_op) }));
+  if (editedByHand(d)) lines.push(t("describe.made_edited", { time: formatTime(d.bewerkt_op) }));
   return lines;
 });
 // The usage page opens filtered on this file (wish Olaf 2-12-2026).
@@ -1422,14 +1480,14 @@ function fullText(entry) {
 
 // Edited by hand: a time of the edit, and not (all) back to the AI text ("bewerkt" false then;
 // a version from before that mark counts by its time alone).
-const handEdited = (d) => Boolean(d?.bewerkt_op) && d.bewerkt !== false;
+const editedByHand = (d) => Boolean(d?.bewerkt_op) && d.bewerkt !== false;
 // The current description: when its AI answer was made, and when it was edited by hand.
 const currentStamp = computed(() => {
   const d = description.value;
   if (!d?.tijdstempel && !d?.bewerkt_op) return "";
   // Back to the AI text keeps the time of that change as the version id, but is no edit any more.
   const time = (value) => formatTime(value);
-  if (handEdited(d)) return t(d.tijdstempel ? "describe.current_edited_from" : "describe.current_edited", { edited: time(d.bewerkt_op), made: d.tijdstempel ? time(d.tijdstempel) : "" });
+  if (editedByHand(d)) return t(d.tijdstempel ? "describe.current_edited_from" : "describe.current_edited", { edited: time(d.bewerkt_op), made: d.tijdstempel ? time(d.tijdstempel) : "" });
   return t("describe.current_made", { made: time(d.tijdstempel) });
 });
 // When and how a version was made: by hand (the time of the edit) or by the AI (time, model, question).
@@ -1438,7 +1496,8 @@ const currentStamp = computed(() => {
 function historyMeta(entry) {
   const time = (value) => formatStamp(value, language, "short");
   const cost = entry.kosten_usd != null ? money(entry.kosten_usd, language) : "";
-  if (handEdited(entry)) {
+  // Only a description changed by hand says so; a subject or kind has versions of its own (wish Olaf 6-12-2026).
+  if (entry.tijdstempel ? descriptionEdited(entry) : editedByHand(entry)) {
     const from = entry.tijdstempel ? t(cost ? "describe.history_from_ai_paid" : "describe.history_from_ai", { when: time(entry.tijdstempel), amount: cost }) : "";
     return [t("describe.history_by_hand", { when: time(entry.bewerkt_op) }), from, entry.model].filter(Boolean).join(" · ");
   }
@@ -1446,7 +1505,6 @@ function historyMeta(entry) {
   const parts = [when, entry.model, cost && t("describe.history_cost", { amount: cost })];
   if (entry.aanwijzing) parts.push(t("describe.history_hint", { hint: entry.aanwijzing }));
   parts.push(t("describe.history_margin", { pct: Math.round((entry.marge ?? DEFAULT_MARGIN) * 100) }));
-  if (entry.bewerkt) parts.push(t("describe.edited"));
   return parts.filter(Boolean).join(" · ");
 }
 
@@ -1466,10 +1524,11 @@ async function deleteVersion(entry) {
 // Delete all earlier versions at once (more than five; wish Olaf 2-12-2026), after a question;
 // the message keeps Undo, which brings them all back.
 async function deleteAllVersions() {
-  const n = history.value.length;
+  const n = history.value.filter((entry) => !keptAnswer(entry)).length;
+  const kept = history.value.length - n;
   error.value = "";
   await removeVersions({
-    ask: () => confirmDeleteAllVersions(t("describe.history_delete_all_confirm", { n }), t, n),
+    ask: () => confirmDeleteAllVersions(t("describe.history_delete_all_confirm", { n }), t, n, kept),
     path: `${base.value}/beschrijving/geschiedenis`,
     show: (answer) => (history.value = answer.geschiedenis), note: historyNote,
     done: t("feedback.versions_deleted", { n }), onError: (e) => (error.value = errorText(t, e)),
@@ -1498,8 +1557,22 @@ function descriptionQuote(entry) {
 }
 
 // Forget the description; the answer stays in the cache, so asking again is free.
+// The question says what goes, all together, with what each holds now (wish Olaf 6-12-2026): the kind,
+// the subject, the description and whatever else the answer has.
+function removalFields(entry) {
+  const both = (nl, en) => [nl, en].filter(Boolean).join(" / ");
+  return [
+    { label: t("describe.kind"), value: entry.soort ? kindLabel(entry.soort).text : "" },
+    { label: t("describe.subject"), value: both(entry.onderwerp, entry.onderwerp_en) },
+    { label: t("describe.description"), value: both(entry.beschrijving, entry.beschrijving_en) },
+    ...(entry.bedrijf_of_naam ? [{ label: t("describe.name"), value: entry.bedrijf_of_naam }] : []),
+    ...READ_TEXTS.filter((key) => entry[key]).map((key) => ({ label: t(`describe.field_${key}`), value: entry[key] })),
+  ];
+}
 async function removeDescription() {
-  if (!(await askRemoval(t("describe.remove_confirm"), { go: t("describe.remove"), destructive: true }, descriptionQuote(description.value)))) return;
+  const [question, ...rest] = t("describe.remove_confirm").split(/\n\s*\n/);
+  const asked = { title: t("describe.remove_title"), go: t("describe.remove"), destructive: true, fields: removalFields(description.value), fieldsTitle: t("describe.remove_goes"), note: rest.join("\n\n") };
+  if (!(await askConfirm(question, asked))) return;
   const path = `${base.value}/beschrijving`;
   const removed = descriptionVersion(description.value); // it goes into the history: Undo puts it back
   try {
@@ -1548,24 +1621,34 @@ function cancelEditing() {
 }
 
 function saveEditing() {
-  if (fieldChanged.value) saveTexts({ ...fieldDraft.value });
+  if (fieldChanged.value) saveTexts({ ...fieldDraft.value }, editingGroup.value);
 }
 
 // Saved texts: a green message with Undo, which puts back the texts as they were before
-// (the version before the edit is in Eerdere beschrijvingen as well).
-async function saveTexts(texts) {
+// (the version before the edit is in Eerdere beschrijvingen as well). `key`: the text it is about,
+// whose message shows under it (else under the card).
+async function saveTexts(texts, key = "") {
   const before = currentTexts();
   const path = `${base.value}/beschrijving`;
+  const note = key ? textNote(key) : describeNote;
   try {
     showDescription(await patch(path, texts));
-    describeNote.show("success", t("describe.saved_edit"), async () => showDescription(await patch(path, before)));
+    note.show("success", t("describe.saved_edit"), async () => showDescription(await patch(path, before)));
   } catch (e) {
     error.value = errorText(t, e);
   }
 }
 
-function backToAi() {
-  saveTexts({ ...currentTexts(), ...description.value.ai_origineel });
+// Changed by hand, per text (wish Olaf 6-12-2026). The description: the length on the slider, which
+// keeps its own edits; going back works on the length the server shows (the slider saves a moment later).
+function groupEdited(group) {
+  // A description from before the four lengths has only the one it shows: its own edits count.
+  if (group.key !== "beschrijving" || oneLength.value || shownLevel.value === description.value?.beschrijvingsniveau) return group.fields.some((f) => aiEdited(f));
+  return Boolean(description.value?.beschrijvingen?.[shownLevel.value]?.ai_origineel);
+}
+function editedWhat(group) {
+  const what = t(group.label).toLocaleLowerCase(language);
+  return group.key === "beschrijving" && lengthTexts.value.length > 1 ? t("describe.edited_length", { what, level: t(`objdetail.${shownLevel.value}`) }) : what;
 }
 
 // Empty the caption and remove it from the object at once (no Opslaan needed);

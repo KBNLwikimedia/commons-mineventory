@@ -10,12 +10,11 @@
 
 <script setup>
 import { computed } from "vue";
-import { CdxInfoChip, CdxTooltip } from "@wikimedia/codex";
+import { CdxInfoChip } from "@wikimedia/codex";
 import { useT } from "../i18n.js";
 
 const props = defineProps({ label: { type: String, required: true } });
 const t = useT();
-const vTooltip = CdxTooltip;
 
 // The chip's colour follows how serious the label is.
 const STATUS = {

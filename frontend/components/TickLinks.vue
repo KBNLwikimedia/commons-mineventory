@@ -8,13 +8,13 @@
 <template>
   <component :is="tag">
     <template v-if="label">{{ `${label} ` }}</template>
-    <button type="button" class="cc-link" :disabled="disabled || disabledAll" :title="titles.all" @click="emit('all')">{{ t(keys.all) }}</button>
+    <button type="button" class="cc-link" :disabled="disabled || disabledAll" v-tooltip="titles.all" @click="emit('all')">{{ t(keys.all) }}</button>
     <span v-if="dots" class="cc-punt" aria-hidden="true">·</span>
     <template v-else> · </template>
-    <button type="button" class="cc-link" :disabled="disabled || disabledNone" :title="titles.none" @click="emit('none')">{{ t(keys.none) }}</button>
+    <button type="button" class="cc-link" :disabled="disabled || disabledNone" v-tooltip="titles.none" @click="emit('none')">{{ t(keys.none) }}</button>
     <span v-if="dots" class="cc-punt" aria-hidden="true">·</span>
     <template v-else> · </template>
-    <button type="button" class="cc-link" :disabled="disabled" :title="titles.invert" @click="emit('invert')">{{ t(keys.invert) }}</button>
+    <button type="button" class="cc-link" :disabled="disabled" v-tooltip="titles.invert" @click="emit('invert')">{{ t(keys.invert) }}</button>
   </component>
 </template>
 

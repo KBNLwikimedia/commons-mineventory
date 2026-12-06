@@ -2,7 +2,7 @@
 <template>
   <cdx-checkbox :model-value="modelValue" :input-value="option.value" :class="{ 'cc-facet-met-duim': option.image }" @update:model-value="emit('update:modelValue', $event)">
     <span v-if="option.image" class="cc-facet-duim"><img :src="option.image" alt="" loading="lazy" /></span>
-    <span :class="{ 'cc-afkappen cc-facet-bestand': option.image }" :title="option.label || option.value">{{ option.label || option.value }}</span> ({{ option.n }})
+    <span :class="{ 'cc-afkappen cc-facet-bestand': option.image }" v-tooltip="option.label || option.value">{{ option.label || option.value }}</span> ({{ option.n }})
     <span v-if="option.description" class="cc-facet-uitleg">{{ option.description }}</span>
   </cdx-checkbox>
 </template>

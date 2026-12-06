@@ -56,7 +56,7 @@
                 <strong>{{ t("bulkdescribe.all_objects", { n: objects.length }) }}</strong>
               </button>
               <!-- Back to the starting values for every object (wish Olaf). -->
-              <button type="button" class="cc-link cc-bulk-standaard" :disabled="allDefault" :title="t('bulkdescribe.reset_help')" @click="resetDefaults">{{ t("bulkdescribe.reset") }}</button>
+              <button type="button" class="cc-link cc-bulk-standaard" :disabled="allDefault" v-tooltip="t('bulkdescribe.reset_help')" @click="resetDefaults">{{ t("bulkdescribe.reset") }}</button>
             </td>
           </tr>
           <tr v-for="(obj, i) in objects" :key="i" :class="{ 'cc-gekozen': i === current, 'cc-bulk-uit': !included[i] }">
@@ -65,12 +65,12 @@
               <cdx-checkbox v-model="included[i]" :aria-label="t('bulkdescribe.include_one', { name: obj.name })" />
             </td>
             <td>
-              <button type="button" class="cc-bulk-object" :aria-pressed="i === current" :title="t('bulkdescribe.show_object', { name: obj.name })" @click="current = i">
+              <button type="button" class="cc-bulk-object" :aria-pressed="i === current" v-tooltip="t('bulkdescribe.show_object', { name: obj.name })" @click="current = i">
                 <img v-if="obj.image" :src="obj.image" alt="" loading="lazy" />
                 <span>{{ obj.name }}</span>
               </button>
             </td>
-            <td :title="perObject[i]?.hint.trim()">{{ perObject[i]?.hint.trim() || "–" }}</td>
+            <td v-tooltip="perObject[i]?.hint.trim()">{{ perObject[i]?.hint.trim() || "–" }}</td>
             <td>{{ t(`bulkdescribe.param_${perObject[i]?.level}`) }}</td>
             <td>{{ Math.round((perObject[i]?.margin || 0) * 100) }}%</td>
             <td>{{ obj.ownPrompt ? t("bulkdescribe.param_own_prompt") : t("bulkdescribe.param_app_prompt") }}</td>
@@ -101,7 +101,7 @@
       <detail-slider v-model="level" :levels="LEVELS" prefix="objdetail">
         <!-- Right behind the slider, without a text of its own (wish Olaf 13-11-2026). -->
         <template #after>
-          <span class="cc-caption-schakelaar" :title="t('descdetail.caption_help')">
+          <span class="cc-caption-schakelaar" v-tooltip="t('descdetail.caption_help')">
             <cdx-toggle-switch :model-value="level === 'caption'" :aria-label="t('descdetail.caption_switch')" @update:model-value="(on) => (level = on ? 'caption' : 'normaal')" />
             <commons-logo colour />
           </span>

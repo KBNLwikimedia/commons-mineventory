@@ -120,6 +120,130 @@ KIND_INFO = {
 KINDS = list(KIND_INFO)
 # How many kinds a user chose for a cut-out are kept to go back to (wish Olaf 5-12-2026).
 MAX_KIND_HISTORY = 5
+# Texts of a cut-out with earlier versions of their own, shown under the text (wish Olaf 6-12-2026; now the subject):
+# part (as in the route) -> (list on the object, fields). The last MAX_TEXT_HISTORY of each.
+TEXT_HISTORIES = {
+    "onderwerp": ("onderwerp_geschiedenis", ("onderwerp", "onderwerp_en")),
+}
+MAX_TEXT_HISTORY = 10
+
+
+def _text_of(description, fields):
+    return {field: (description or {}).get(field) or "" for field in fields}
+
+
+def _same_fields(fields):
+    return lambda a, b: all((a.get(field) or "") == (b.get(field) or "") for field in fields)
+
+
+# Parts of a description with versions of their own (wish Olaf 6-12-2026): an earlier description put
+# back with "Deze gebruiken" brings its description, not these.
+OWN_PARTS = ("onderwerp", "onderwerp_en", "soort", "soort_door")
+
+
+def _keep_own_parts(chosen, current):
+    """Keep the subject and kind there are now in `chosen` (with what the AI gave for the subject)."""
+    if not current:
+        return
+    for field in OWN_PARTS:
+        if field in current:
+            chosen[field] = current[field]
+        else:
+            chosen.pop(field, None)
+    original = {k: v for k, v in (chosen.get("ai_origineel") or {}).items() if k not in OWN_PARTS}
+    original.update({k: v for k, v in (current.get("ai_origineel") or {}).items() if k in OWN_PARTS})
+    if original:
+        chosen["ai_origineel"] = original
+    else:
+        chosen.pop("ai_origineel", None)
+    chosen["bewerkt"] = bool(original) if ("bewerkt" in chosen or original) else chosen.get("bewerkt")
+
+
+def current_ai(description, fields=()):
+    """Which earlier text or kind is the one of the AI answer the current description is based on
+    (wish Olaf 6-12-2026): that one always stays, so you can always go back to it; texts of older
+    AI answers (asked again since) and versions made by hand can go. An entry knows its answer by
+    "tijdstempel"; an older entry without one counts as the current AI text when its `fields` are
+    what the AI gave now (ai_origineel, else the text itself), and a kind without one always stays."""
+    description = description or {}
+    original = description.get("ai_origineel") or {}
+
+    def kept(entry):
+        if entry.get("door", "ai") != "ai":
+            return False
+        if "tijdstempel" in entry:
+            return entry["tijdstempel"] == description.get("tijdstempel")
+        return all((entry.get(f) or "") == (original.get(f, description.get(f)) or "") for f in fields)
+    return kept
+
+
+def description_edited(entry):
+    """Whether the description itself (a text of it, at any length) was changed by hand; a subject or
+    kind changed by hand does not count, they have versions of their own (wish Olaf 6-12-2026)."""
+    entry = entry or {}
+    if any(k not in OWN_PARTS for k in entry.get("ai_origineel") or {}):
+        return True
+    return any((length or {}).get("ai_origineel") for length in (entry.get("beschrijvingen") or {}).values())
+
+
+def _ai_answer(current):
+    """The earlier description that is the AI answer the current one is based on (same tijdstempel,
+    its description not changed by hand): it always stays (wish Olaf 6-12-2026)."""
+    stamp = (current or {}).get("tijdstempel")
+    return lambda entry: bool(stamp) and entry.get("tijdstempel") == stamp and not description_edited(entry)
+
+
+def description_text(description):
+    """What an earlier description holds as a description (wish Olaf 6-12-2026): its texts (all lengths),
+    the name and the text read in the image; not the subject or the kind, which have versions of their
+    own, nor when or how it was asked."""
+    d = description or {}
+    lengths = d.get("beschrijvingen") or {}
+    texts = {level: [(v or {}).get("nl") or "", (v or {}).get("en") or ""] for level, v in sorted(lengths.items())} if lengths else [d.get("beschrijving") or "", d.get("beschrijving_en") or ""]
+    return json.dumps([texts, d.get("bedrijf_of_naam") or "", d.get("tekst_in_beeld") or "", d.get("tekst_rond_beeld") or ""], ensure_ascii=False, sort_keys=True)
+
+
+def _distinct_texts(entries, current):
+    """Each description text once (newest first), and not the text there is now: versions that differ
+    only in subject or kind (from before those had versions of their own) are no other description
+    (wish Olaf 6-12-2026). Of the same text, the AI answer the current one is based on wins."""
+    kept = _ai_answer(current)
+    now = description_text(current) if current else None
+    chosen = {}
+    for entry in entries:
+        key = description_text(entry)
+        if key == now:
+            continue
+        if key not in chosen or (kept(entry) and not kept(chosen[key])):
+            chosen[key] = entry
+    picked = {id(e) for e in chosen.values()}
+    return [e for e in entries if id(e) in picked]
+
+
+def prune_history(obj):
+    """Keep each description text once among the earlier descriptions of an object, and not the text
+    there is now (wish Olaf 6-12-2026: versions that differ only in subject or kind, from before those
+    had versions of their own, are no other description). Of the same text the AI answer the current
+    one is based on stays, else the newest. Returns how many versions went."""
+    history = obj.get("beschrijving_geschiedenis") or []
+    kept = _distinct_texts(history, obj.get("beschrijving"))
+    if len(kept) != len(history):
+        obj["beschrijving_geschiedenis"] = kept
+    return len(history) - len(kept)
+
+
+def keep_texts(obj, before, after):
+    """When a new AI answer, a hand edit or an earlier version changes a text of TEXT_HISTORIES, the
+    text before goes on top of its list (each once, never the current one), with who made it ("ai"
+    or "gebruiker") and when it was replaced ("bewaard_op"). The description has its earlier versions
+    as a whole ("beschrijving_geschiedenis")."""
+    for key, fields in TEXT_HISTORIES.values():
+        old, new = _text_of(before, fields), _text_of(after, fields)
+        gone = None
+        if any(old.values()) and not _same_fields(fields)(old, new):
+            edited = any(field in ((before or {}).get("ai_origineel") or {}) for field in fields)
+            gone = {**old, "door": "gebruiker" if edited else "ai", "bewaard_op": now_iso(ms=True), "tijdstempel": (before or {}).get("tijdstempel")}
+        versies.keep(obj, key, gone, _same_fields(fields), MAX_TEXT_HISTORY, current=new, kept=current_ai(after, fields))
 
 
 def kind_choices(own=()):
@@ -1140,6 +1264,12 @@ class DummyVision:
             "zekerheid": "laag",
             "wikidata_suggesties": [label, "hat", "propeller"],
         }
+        # With an instruction from the user, another answer, as a real model would give (so earlier
+        # versions differ, also in the description, and can be tried).
+        hint = re.findall(r"<<<(.*?)>>>", prompt, re.S)[-1:] if "Instruction from the user" in prompt else []
+        if hint and hint[0].strip():
+            for key in [k for k in answer if k.startswith("beschrijving_")]:
+                answer[key] += f" ({hint[0].strip()})"
         return {"output_text": json.dumps(answer), "usage": {"input_tokens": 0, "output_tokens": 0}}
 
 
@@ -1613,26 +1743,30 @@ class DescriptionService:
         hidden = set(obj.get("beschrijving_verborgen", []))
         entries = [e for e in entries if self.version(e) not in hidden]
         # Every version, by the AI or by hand, with its own id ("versie"), newest first.
-        return sorted(({**e, "versie": self.version(e)} for e in entries), key=lambda e: e["versie"], reverse=True)
+        entries = sorted(({**e, "versie": self.version(e)} for e in entries), key=lambda e: e["versie"], reverse=True)
+        return _distinct_texts(entries, current)
 
     def forget_version(self, file, n, object_id, version):
         """Delete one earlier version from the history. An AI answer still in the
         cache is hidden for this object (the cache itself is shared and stays).
         The current description cannot be deleted this way. Free."""
-        if not any(e["versie"] == version for e in self.history(file, n, object_id)):
+        entry = next((e for e in self.history(file, n, object_id) if e["versie"] == version), None)
+        if entry is None:
             raise DetectionError("Die eerdere versie bestaat niet (meer).", status=404, code="not_found")
         with self.objects.editing(file, n, object_id) as (_store, obj):
+            versies.refuse_kept(entry, _ai_answer(obj.get("beschrijving")))
             # Kept once, so this delete can be undone too (versies.py; restore_wiped_versions).
             versies.forget(obj, "beschrijving_geschiedenis", lambda h: self.version(h) == version, "beschrijving_verborgen", [version])
         return self.history(file, n, object_id)
 
     def forget_all_versions(self, file, n, object_id):
-        """Delete every earlier version at once (wish Olaf 2-12-2026): the kept ones go, the AI
-        answers still in the cache are hidden. What went is kept once, so the last wipe can be
-        undone (restore_wiped_versions). The current description stays. Free."""
-        entries = self.history(file, n, object_id)
+        """Delete every earlier version changed by hand at once (wish Olaf 2-12-2026); the AI answers
+        always stay (wish Olaf 6-12-2026), so you can always go back to them. What went is kept once,
+        so the last wipe can be undone (restore_wiped_versions). The current description stays. Free."""
         with self.objects.editing(file, n, object_id) as (_store, obj):
-            versies.forget(obj, "beschrijving_geschiedenis", None, "beschrijving_verborgen", [e["versie"] for e in entries])
+            kept = _ai_answer(obj.get("beschrijving"))
+            entries = [e for e in self.history(file, n, object_id) if not kept(e)]
+            versies.forget(obj, "beschrijving_geschiedenis", None, "beschrijving_verborgen", [e["versie"] for e in entries], keep=kept)
         return {"geschiedenis": self.history(file, n, object_id), "gewist": len(entries)}
 
     def restore_wiped_versions(self, file, n, object_id):
@@ -1664,11 +1798,14 @@ class DescriptionService:
             shown = (obj.get("beschrijving") or {}).get("beschrijvingsniveau")
             self._keep_in_history(obj)
             chosen = copied({k: v for k, v in chosen.items() if k != "versie"})
+            _keep_own_parts(chosen, obj.get("beschrijving"))
             versies.take(obj, "beschrijving_geschiedenis", lambda h: self._same(h, chosen))
             # With all four lengths the slider stays where it was.
             if shown in (chosen.get("beschrijvingen") or {}) and shown != chosen.get("beschrijvingsniveau"):
                 show_description_length(chosen, shown, OBJECT_SHOWN)
+            keep_texts(obj, obj.get("beschrijving"), chosen)
             obj["beschrijving"] = chosen
+            prune_history(obj)
         return self.objects.public(file, n, obj)
 
     def _store(self, file, n, object_id, description, user=None):
@@ -1676,7 +1813,9 @@ class DescriptionService:
             new = {k: v for k, v in description.items() if k != "uit_cache"}
             if not self._same(obj.get("beschrijving"), new):
                 self._keep_in_history(obj)
+            keep_texts(obj, obj.get("beschrijving"), new)
             obj["beschrijving"] = new
+            prune_history(obj)
         result = self.objects.public(file, n, obj)
         return {"object": result, "uit_cache": description["uit_cache"], "budget": self.objects.verbruik.status(user)}
 
@@ -1714,9 +1853,12 @@ class DescriptionService:
             # a hand edit can be undone later, like an AI answer (Eerdere beschrijvingen).
             self._keep_in_history(obj)
             obj["beschrijving_geschiedenis"][0] = copied(obj["beschrijving_geschiedenis"][0])
+            before = description
             description = obj["beschrijving"] = copied(description)
             _apply_hand_edit(description, {field: value.strip() for field, value in changes.items()})
+            keep_texts(obj, before, description)
             sync_description_length(description, OBJECT_SHOWN)  # the edit belongs to the length shown
+            prune_history(obj)  # after the sync: a change of the subject alone is no new version of the description
             self.objects._write_store(file, n, store)
         return self.objects.public(file, n, obj)
 
@@ -1735,8 +1877,8 @@ class DescriptionService:
             previous = description.get("soort")
             if previous == kind:
                 return self.objects.public(file, n, obj)
-            gone = {"soort": previous, "door": description.get("soort_door") or "ai", "bewaard_op": now_iso(ms=True)} if previous else None
-            versies.keep(obj, "soort_geschiedenis", gone, lambda a, b: a.get("soort") == b.get("soort"), MAX_KIND_HISTORY, current={"soort": kind})
+            gone = {"soort": previous, "door": description.get("soort_door") or "ai", "bewaard_op": now_iso(ms=True), "tijdstempel": description.get("tijdstempel")} if previous else None
+            versies.keep(obj, "soort_geschiedenis", gone, lambda a, b: a.get("soort") == b.get("soort"), MAX_KIND_HISTORY, current={"soort": kind}, kept=current_ai(description))
             description = obj["beschrijving"] = copied(description)
             description["soort"] = kind
             description["soort_door"] = "gebruiker"
@@ -1747,7 +1889,7 @@ class DescriptionService:
         for Undo (versies.py). Returns the object and how many went."""
         with self.objects.editing(file, n, object_id) as (_store, obj):
             which = None if version is None else (lambda h: h.get("bewaard_op") == version)
-            gone = versies.forget(obj, "soort_geschiedenis", which, missing="Deze eerdere soort bestaat niet (meer).")
+            gone = versies.forget(obj, "soort_geschiedenis", which, missing="Deze eerdere soort bestaat niet (meer).", keep=current_ai(obj.get("beschrijving")))
         return self.objects.public(file, n, obj), gone
 
     def restore_kind_versions(self, file, n, object_id):
@@ -1758,6 +1900,24 @@ class DescriptionService:
                 obj, "soort_geschiedenis", same=lambda a, b: a.get("soort") == b.get("soort"), is_current=lambda e: e.get("soort") == current,
                 order=lambda h: h.get("bewaard_op") or "", limit=MAX_KIND_HISTORY,
             )
+        return self.objects.public(file, n, obj)
+
+    def forget_text_versions(self, part, file, n, object_id, version=None):
+        """Remove one earlier version of a text of TEXT_HISTORIES (its "bewaard_op") or, without
+        `version`, all of them; kept once for Undo (versies.py). Returns the object and how many went."""
+        key, _fields = TEXT_HISTORIES[part]
+        with self.objects.editing(file, n, object_id) as (_store, obj):
+            which = None if version is None else (lambda h: h.get("bewaard_op") == version)
+            gone = versies.forget(obj, key, which, missing="Deze eerdere versie bestaat niet (meer).", keep=current_ai(obj.get("beschrijving"), TEXT_HISTORIES[part][1]))
+        return self.objects.public(file, n, obj), gone
+
+    def restore_text_versions(self, part, file, n, object_id):
+        """Undo the last delete of earlier versions of a text (one or all), after any made since."""
+        key, fields = TEXT_HISTORIES[part]
+        same = _same_fields(fields)
+        with self.objects.editing(file, n, object_id) as (_store, obj):
+            current = _text_of(obj.get("beschrijving"), fields)
+            versies.restore(obj, key, same=same, is_current=lambda e: same(e, current), order=lambda h: h.get("bewaard_op") or "", limit=MAX_TEXT_HISTORY)
         return self.objects.public(file, n, obj)
 
     def remove(self, file, n, object_id):

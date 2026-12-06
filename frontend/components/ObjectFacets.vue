@@ -15,7 +15,7 @@
         clearable
         :placeholder="t('objects.search_placeholder')"
         :aria-label="t('objects.search_label')"
-        :title="t('objects.page_search_help')"
+        v-tooltip="t('objects.page_search_help')"
       />
       <p v-if="result" class="cc-uitleg cc-objecten-zoek-uitkomst">{{ result }}</p>
       <slot name="export" />
@@ -36,10 +36,10 @@
     <cdx-field v-if="files.length" :is-fieldset="true">
       <template #label>{{ t("objects.facet_file") }}</template>
       <cdx-checkbox v-for="f in files" :key="f.mid" v-model="filters.files" :input-value="f.mid" class="cc-facet-met-duim">
-        <button type="button" class="cc-facet-duim" :aria-label="t('objects.file_preview', { name: f.titel })" :title="t('objects.file_preview', { name: f.titel })" @click.prevent.stop="emit('preview', f)">
+        <button type="button" class="cc-facet-duim" :aria-label="t('objects.file_preview', { name: f.titel })" v-tooltip="t('objects.file_preview', { name: f.titel })" @click.prevent.stop="emit('preview', f)">
           <img :src="fileImage(f, 80)" alt="" loading="lazy" />
         </button>
-        <span class="cc-afkappen cc-facet-bestand" :title="f.titel">{{ f.titel }}</span> ({{ f.n }})
+        <span class="cc-afkappen cc-facet-bestand" v-tooltip="f.titel">{{ f.titel }}</span> ({{ f.n }})
       </cdx-checkbox>
     </cdx-field>
     <cdx-toggle-switch v-model="filters.saved">{{ t("objects.only_saved") }}</cdx-toggle-switch>

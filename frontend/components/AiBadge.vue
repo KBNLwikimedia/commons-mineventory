@@ -14,7 +14,7 @@
     action="progressive"
     class="cc-ai-merk"
     :aria-label="t('ai.badge_label')"
-    :title="t('ai.badge_label')"
+    v-tooltip="t('ai.badge_label')"
     @click.stop.prevent="open = true"
   >
     <cdx-icon :icon="cdxIconRobot" size="small" /> AI

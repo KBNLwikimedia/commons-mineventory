@@ -5,7 +5,7 @@
   interface language or has no language.
 -->
 <template>
-  <span v-if="lang && lang !== config.taal" class="cc-taal-vervanger" role="img" :aria-label="help" :title="help">
+  <span v-if="lang && lang !== config.taal" class="cc-taal-vervanger" role="img" :aria-label="help" v-tooltip="help">
     <cdx-icon :icon="cdxIconLanguage" size="x-small" />
   </span>
 </template>

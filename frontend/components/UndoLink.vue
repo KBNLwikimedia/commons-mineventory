@@ -3,7 +3,7 @@
   every Undo that is not part of a message (wish Olaf 6-12-2026). Messages use UndoMessage.vue.
 -->
 <template>
-  <button type="button" class="cc-link" :disabled="disabled" :title="title || undefined" @click="emit('click', $event)">↶ <slot>{{ t("magnifier.undo") }}</slot></button>
+  <button type="button" class="cc-link" :disabled="disabled" v-tooltip="title || undefined" @click="emit('click', $event)">↶ <slot>{{ t("magnifier.undo") }}</slot></button>
 </template>
 
 <script setup>

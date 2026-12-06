@@ -31,7 +31,7 @@
         @mouseenter="emit('hover', obj.id, true)"
         @mouseleave="emit('hover', obj.id, false)"
       >
-        <button type="button" class="cc-object-duim" :aria-label="t('objects.open')" :title="t('objects.open')" @click="emit('open', obj.id)">
+        <button type="button" class="cc-object-duim" :aria-label="t('objects.open')" v-tooltip="t('objects.open')" @click="emit('open', obj.id)">
           <img :src="thumbnail(obj)" alt="" loading="lazy" />
         </button>
         <cdx-checkbox
@@ -59,19 +59,19 @@
               v-if="classColor(classColors, obj)"
               class="cc-klasse-stip"
               :style="{ background: classColor(classColors, obj) }"
-              :title="t('objects.kind_dot', { kind: classKey(obj) })"
+              v-tooltip="t('objects.kind_dot', { kind: classKey(obj) })"
             ></span>
-            <span class="cc-object-naam" :title="t('objects.rename_help')" @click.prevent="emit('focus', obj.id)" @dblclick.prevent.stop="startRename(obj)">{{ listName(obj) }}</span>
+            <span class="cc-object-naam" v-tooltip="t('objects.rename_help')" @click.prevent="emit('focus', obj.id)" @dblclick.prevent.stop="startRename(obj)">{{ listName(obj) }}</span>
           </template>
           <template #description>
             {{ sourceLabel(obj, t) }}<template v-if="obj.score != null"> · {{ Math.round(obj.score * 100) }}%</template>
             <!-- Described: "Describe selected objects" skips it, so show it in the row. -->
-            <template v-if="obj.beschrijving"> · <span class="cc-beschreven-label" :title="t('objects.described_help')">{{ t("objects.described") }}</span></template>
+            <template v-if="obj.beschrijving"> · <span class="cc-beschreven-label" v-tooltip="t('objects.described_help')">{{ t("objects.described") }}</span></template>
             <!-- Not described yet, neither by the AI nor with a caption of your own (wish Olaf). -->
-            <template v-else-if="!obj.bijschrift?.tekst"> · <span class="cc-onbeschreven-label" :title="t('objects.not_described_help')">{{ t("objects.not_described") }}</span></template>
+            <template v-else-if="!obj.bijschrift?.tekst"> · <span class="cc-onbeschreven-label" v-tooltip="t('objects.not_described_help')">{{ t("objects.not_described") }}</span></template>
             <template v-if="obj.opgeslagen"> · <saved-label :object="obj" /></template>
             <template v-if="obj.al_uitgesneden"> · {{ t("objects.already_extracted") }}</template>
-            <span v-if="obj.bijschrift?.tekst && name(obj) !== obj.bijschrift.tekst" class="cc-object-bijschrift" :title="obj.bijschrift.tekst">“{{ obj.bijschrift.tekst }}”</span>
+            <span v-if="obj.bijschrift?.tekst && name(obj) !== obj.bijschrift.tekst" class="cc-object-bijschrift" v-tooltip="obj.bijschrift.tekst">“{{ obj.bijschrift.tekst }}”</span>
             <template v-if="obj.status === 'uitgesloten'"> · {{ t("status.uitgesloten") }}</template>
             <template v-if="obj.bron === 'groep'"> · <button type="button" class="cc-link" @click.prevent.stop="emit('ungroup', obj.id)">{{ t("objects.ungroup") }}</button></template>
             <!-- The words it was also found with, each with a × and Undo (wish Olaf). -->
@@ -79,13 +79,13 @@
           </template>
         </cdx-checkbox>
         <span class="cc-object-knoppen">
-          <cdx-button action="progressive" weight="quiet" size="small" :aria-label="`${t('objects.rename')}: ${listName(obj)}`" :title="t('objects.rename_help')" @click="startRename(obj)">
+          <cdx-button action="progressive" weight="quiet" size="small" :aria-label="`${t('objects.rename')}: ${listName(obj)}`" v-tooltip="t('objects.rename_help')" @click="startRename(obj)">
             <cdx-icon :icon="cdxIconEdit" />
           </cdx-button>
-          <cdx-button action="progressive" weight="quiet" size="small" :aria-label="`${t('objects.open')}: ${listName(obj)}`" :title="t('objects.open')" @click="emit('open', obj.id)">
+          <cdx-button action="progressive" weight="quiet" size="small" :aria-label="`${t('objects.open')}: ${listName(obj)}`" v-tooltip="t('objects.open')" @click="emit('open', obj.id)">
             <cdx-icon :icon="cdxIconEye" />
           </cdx-button>
-          <cdx-button weight="quiet" size="small" action="destructive" :aria-label="`${t('objects.trash')}: ${listName(obj)}`" :title="t('objects.trash')" @click="emit('trash', obj.id)">
+          <cdx-button weight="quiet" size="small" action="destructive" :aria-label="`${t('objects.trash')}: ${listName(obj)}`" v-tooltip="t('objects.trash')" @click="emit('trash', obj.id)">
             <cdx-icon :icon="cdxIconTrash" />
           </cdx-button>
         </span>
@@ -106,7 +106,7 @@
       tabindex="0"
       aria-orientation="horizontal"
       :aria-label="t('objects.resize_list')"
-      :title="t('objects.resize_list')"
+      v-tooltip="t('objects.resize_list')"
       @pointerdown="startResize"
       @keydown="resizeKey"
       @dblclick="resetHeight"

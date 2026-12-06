@@ -13,11 +13,11 @@
     <div class="cc-sdc-rij cc-sdc-rij-nieuw">
       <input v-model="row.checked" type="checkbox" :aria-label="t('original.include', { item: row.label })" />
       <!-- The item's own image (P18) on Wikidata, where it has one: helps to see whether it is the right item. -->
-      <span :key="row.q" class="cc-item-beeld-kader"><img class="cc-item-beeld" :src="itemImage(row.q)" :alt="t('original.item_image', { item: row.label })" :title="t('original.item_image', { item: row.label })" loading="lazy" @mouseenter="emit('zoom', $event, row.q)" @mouseleave="emit('unzoom')" @error="noImage" /><span class="cc-geen-beeld">{{ t("original.no_image") }}</span></span>
+      <span :key="row.q" class="cc-item-beeld-kader"><img class="cc-item-beeld" :src="itemImage(row.q)" :alt="t('original.item_image', { item: row.label })" v-tooltip="t('original.item_image', { item: row.label })" loading="lazy" @mouseenter="emit('zoom', $event, row.q)" @mouseleave="emit('unzoom')" @error="noImage" /><span class="cc-geen-beeld">{{ t("original.no_image") }}</span></span>
       <div class="cc-origineel-item">
         <div class="cc-sdc-itemkop">
           <a class="cc-sdc-label" :href="wikidataUrl(row.q)" target="_blank" rel="noopener">{{ row.label }}</a><language-mark :lang="row.labelTaal" />
-          <cdx-button v-if="changeable" action="progressive" weight="quiet" size="small" :aria-label="t('original.other_item')" :title="t('original.other_item')" @click="emit('other')">
+          <cdx-button v-if="changeable" action="progressive" weight="quiet" size="small" :aria-label="t('original.other_item')" v-tooltip="t('original.other_item')" @click="emit('other')">
             <cdx-icon :icon="cdxIconEdit" size="small" />
           </cdx-button>
         </div>
@@ -26,7 +26,7 @@
       <span class="cc-klein cc-sdc-q"><qid-link :q="row.q" /></span>
       <span class="cc-klein cc-sdc-beschrijving">{{ row.beschrijving }}<language-mark :lang="row.beschrijvingTaal" /></span>
       <span v-if="$slots.default" class="cc-klein cc-sdc-locatie"><slot /></span>
-      <cdx-button action="destructive" weight="quiet" size="small" :aria-label="t('original.hide_row', { item: row.label })" :title="t('original.hide_row', { item: row.label })" @click="emit('hide')">
+      <cdx-button action="destructive" weight="quiet" size="small" :aria-label="t('original.hide_row', { item: row.label })" v-tooltip="t('original.hide_row', { item: row.label })" @click="emit('hide')">
         <cdx-icon :icon="cdxIconTrash" size="small" />
       </cdx-button>
     </div>

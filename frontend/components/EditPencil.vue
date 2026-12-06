@@ -1,4 +1,5 @@
-<!-- The small pencil after a text: edit that text in place (as in the magnifier). -->
+<!-- The small pencil after a text: edit that text in place (as in the magnifier). Its tooltip is the Codex
+     tooltip, like the hand after a text changed by hand (wish Olaf 6-12-2026), not the browser's title. -->
 <template>
   <cdx-button
     class="cc-veld-potlood"
@@ -7,7 +8,7 @@
     size="small"
     :disabled="disabled"
     :aria-label="`${t('lightbox.edit')}: ${label}`"
-    :title="`${t('lightbox.edit')}: ${label}`"
+    v-tooltip="`${t('lightbox.edit')}: ${label}`"
     @click="emit('click')"
   >
     <cdx-icon :icon="cdxIconEdit" size="small" />

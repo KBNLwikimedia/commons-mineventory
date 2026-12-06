@@ -37,5 +37,6 @@ export default defineConfig(({ command }) => ({
   test: {
     environment: "jsdom",
     include: ["frontend/**/*.test.js"],
+    setupFiles: ["frontend/test-setup.js"],
   },
 }));

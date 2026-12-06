@@ -13,7 +13,7 @@
         clearable
         :placeholder="t('objects.search_placeholder')"
         :aria-label="searchLabel"
-        :title="searchHelp"
+        v-tooltip="searchHelp"
         @update:model-value="emit('update:query', $event)"
       />
       <p v-if="result" class="cc-uitleg cc-objecten-zoek-uitkomst">{{ result }}</p>

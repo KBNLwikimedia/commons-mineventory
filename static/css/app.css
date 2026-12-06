@@ -1028,9 +1028,14 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-versie-veld { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
 .cc-versie-label { font-size: var(--font-size-x-small, 0.75rem); font-weight: 700; color: var(--cc-tekst-zacht); }
 .cc-versie-veld .cc-geschiedenis-beschrijving { font-size: var(--font-size-small, 0.875rem); }
+/* What an earlier version held (VersionValue.vue): the same under the kind, the subject and the description. */
+.cc-versie-waarde { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; font-size: var(--font-size-small, 0.875rem);
+  /* The value itself in a white box, so it stands out from the grey around it (wish Olaf 6-12-2026). */
+  background: var(--background-color-base, #fff); border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: var(--border-radius-base, 2px); padding: 0.4rem 0.6rem; }
 .cc-versie-tekst { padding: 0.4rem 0.6rem; background: var(--background-color-base, #fff); border-left: 3px solid var(--cc-rand); }
 .cc-versie-tekst .cc-geschiedenis-beschrijving { white-space: pre-line; font-style: italic; }
 .cc-versies-inhoud .cc-geschiedenis-meta { padding-top: 0.4rem; border-top: 1px solid var(--cc-rand); font-size: var(--font-size-x-small, 0.75rem); }
+.cc-versies-inhoud > .cc-geschiedenis-meta { display: block; margin-top: 0.5rem; }
 .cc-versies-stippen { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; }
 .cc-versies-stip { width: 0.6rem; height: 0.6rem; padding: 0; border-radius: 50%; border: 1px solid var(--color-progressive, #36c); background: transparent; cursor: pointer; }
 .cc-versies-stip.actief { background: var(--color-progressive, #36c); }
@@ -1434,6 +1439,13 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: var(--font-size-small, 0
 .cc-beschrijving-kaart .cc-gegevens { margin: 0; padding: 0.5rem 0.75rem; }
 .cc-beschrijving-kaart .cc-kaart-voet { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.4rem 0.75rem; border-top: 1px solid var(--border-color-subtle, #c8ccd1); background: var(--background-color-interactive-subtle, #f8f9fa); }
 .cc-beschrijving-kaart .cc-kaart-voet .cc-tekst-acties { margin: 0; }
+/* Changed by hand: a status right after the text it is about (HandEdited.vue, wish Olaf 6-12-2026). */
+.cc-hand-aangepast { display: inline-flex; align-items: center; margin: 0 0.25rem; color: var(--cc-tekst-zacht); vertical-align: middle; cursor: help; }
+/* Grey like an explanation, also when Codex loads after app.css (dev server): more specific than .cdx-icon. */
+.cc-hand-aangepast .cdx-icon { color: var(--color-subtle, #54595d); }
+/* The version of the AI in a list of earlier versions: its chip on top (VersionCarousel.vue). */
+.cc-versie-ai { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; }
+.cc-hand-terug { display: flex; align-items: center; gap: 0.4rem; margin: 0.25rem 0 0; }
 .cc-beschrijving-kaart .cc-kaart-voet .cdx-message { margin: 0; }
 .cc-vraag-kaart { margin-top: 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 2px; }
 /* Background in a box of its own, like "Opnieuw laten beschrijven": the same level (wish Olaf 2-12-2026). */

@@ -11,7 +11,7 @@
     tabindex="0"
     aria-orientation="vertical"
     :aria-label="label"
-    :title="label"
+    v-tooltip="label"
     :aria-valuenow="Math.round(width)"
     :aria-valuemin="min"
     :aria-valuemax="max"

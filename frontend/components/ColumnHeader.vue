@@ -9,12 +9,12 @@
       {{ t(`layout.${column}_title`) }}
       <info-dialog :title="t(`layout.${column}_title`)" :paragraphs="paragraphs" />
       <!-- Fold the column away (to a narrow strip). -->
-      <cdx-button v-if="closable" weight="quiet" size="small" class="cc-kolom-dicht-knop" :aria-label="t('layout.column_close', { name: t(`layout.${column}_title`) })" :title="t('layout.column_close', { name: t(`layout.${column}_title`) })" @click="emit('close')">
+      <cdx-button v-if="closable" weight="quiet" size="small" class="cc-kolom-dicht-knop" :aria-label="t('layout.column_close', { name: t(`layout.${column}_title`) })" v-tooltip="t('layout.column_close', { name: t(`layout.${column}_title`) })" @click="emit('close')">
         <cdx-icon :icon="side === 'left' ? cdxIconPrevious : cdxIconNext" size="small" />
       </cdx-button>
     </h2>
     <!-- Always two lines high, so the headers of all columns end on one line (wish Olaf). -->
-    <p :title="t(`layout.${column}_intro`)">{{ t(`layout.${column}_intro`) }}</p>
+    <p v-tooltip="t(`layout.${column}_intro`)">{{ t(`layout.${column}_intro`) }}</p>
   </header>
 </template>
 

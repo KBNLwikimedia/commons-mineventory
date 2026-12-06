@@ -11,13 +11,13 @@
       :key="entry.mid"
       :class="{ huidig: entry.mid === current }"
       draggable="true"
-      :title="t('history.drag')"
+      v-tooltip="t('history.drag')"
       @dragstart="dragStart($event, entry)"
     >
       <a :href="appUrl(entry.mid, entry.pagina || 1)" draggable="false" :aria-current="entry.mid === current ? 'page' : undefined" @click="open($event, entry)">
         <img :src="pageImage(entry.mid, 120)" alt="" loading="lazy" draggable="false" />
         <span class="cc-geschiedenis-tekst">
-          <strong class="cc-afkappen" :title="entry.naam">{{ entry.naam || entry.mid }}</strong>
+          <strong class="cc-afkappen" v-tooltip="entry.naam">{{ entry.naam || entry.mid }}</strong>
           <small>
             {{ entry.mid }}<template v-if="entry.paginas > 1"> · {{ t("pages.page", { n: entry.pagina || 1 }) }}</template>
             · {{ when(entry.tijd) }}
@@ -26,15 +26,15 @@
       </a>
       <!-- Set aside: back (blue) above, off the list (red) below, so the name keeps its room. -->
       <span v-if="aside" class="cc-geschiedenis-knoppen">
-        <cdx-button action="progressive" weight="quiet" size="small" :aria-label="`${t('history.restore')}: ${entry.naam || entry.mid}`" :title="t('history.restore')" @click="emit('restore', entry.mid)">
+        <cdx-button action="progressive" weight="quiet" size="small" :aria-label="`${t('history.restore')}: ${entry.naam || entry.mid}`" v-tooltip="t('history.restore')" @click="emit('restore', entry.mid)">
           <cdx-icon :icon="cdxIconArrowUp" />
         </cdx-button>
-        <cdx-button action="destructive" weight="quiet" size="small" :aria-label="`${t('history.remove')}: ${entry.naam || entry.mid}`" :title="t('history.remove')" @click="emit('remove', entry.mid)">
+        <cdx-button action="destructive" weight="quiet" size="small" :aria-label="`${t('history.remove')}: ${entry.naam || entry.mid}`" v-tooltip="t('history.remove')" @click="emit('remove', entry.mid)">
           <cdx-icon :icon="cdxIconTrash" />
         </cdx-button>
       </span>
       <span v-else class="cc-geschiedenis-acties">
-        <cdx-button action="progressive" weight="quiet" size="small" :aria-label="`${t('history.set_aside')}: ${entry.naam || entry.mid}`" :title="t('history.set_aside')" @click="emit('aside', entry.mid)">
+        <cdx-button action="progressive" weight="quiet" size="small" :aria-label="`${t('history.set_aside')}: ${entry.naam || entry.mid}`" v-tooltip="t('history.set_aside')" @click="emit('aside', entry.mid)">
           <cdx-icon :icon="cdxIconTrash" />
         </cdx-button>
         <!-- Start the image over (wish Olaf): everything kept for it goes, after a confirmation. -->
@@ -44,7 +44,7 @@
           size="small"
           :disabled="!work[entry.mid]"
           :aria-label="`${t('history.start_over')}: ${entry.naam || entry.mid}`"
-          :title="t(work[entry.mid] ? 'history.start_over_help' : 'history.start_over_nothing')"
+          v-tooltip="t(work[entry.mid] ? 'history.start_over_help' : 'history.start_over_nothing')"
           @click="emit('start-over', entry)"
         >
           <cdx-icon :icon="cdxIconReload" />

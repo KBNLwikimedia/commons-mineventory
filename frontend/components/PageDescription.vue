@@ -16,8 +16,8 @@
       <!-- With the Commons-caption switch behind it; the same for a cut-out (DescriptionLength.vue). -->
       <!-- A description from before the four lengths has only one: the slider stays on it (wish Olaf 1-12-2026). -->
       <description-length v-model="descLevel" :disabled="busy || Boolean(editing) || oneLength" />
-      <div class="cc-termen-knoppen">
-        <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy" :title="`${t('panel.part_again_help_beschrijving')} ${t('panel.parts_help')}`" @click="emit('again', descLevel)">
+      <div ref="againButtons" class="cc-termen-knoppen">
+        <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy" v-tooltip="`${t('panel.part_again_help_beschrijving')} ${t('panel.parts_help')}`" @click="emit('again', descLevel)">
           {{ t(hasDescription ? "panel.part_again_beschrijving" : "panel.part_ask_beschrijving") }} <span class="cc-kosten">{{ cost }}</span>
         </cdx-button>
         <cdx-button v-if="hasDescription" action="destructive" weight="quiet" size="small" :disabled="busy" @click="emit('forget')">
@@ -31,7 +31,8 @@
     </div>
     <!-- A description from before the four lengths has only the one it was asked in. -->
     <!-- Made with the four lengths, but the AI left this one empty: another message (asking anew helps). -->
-    <p v-if="lengthMissing" class="cc-uitleg cc-lengte-ontbreekt" role="note">{{ lengthMissingText }}</p>
+    <!-- The name of the button is a link: it points at the button with a blue frame (wish Olaf 6-12-2026). -->
+    <p v-if="lengthMissing" class="cc-uitleg cc-lengte-ontbreekt" role="note"><linked-text :text="lengthMissingText" :links="{ again: againLink }" /></p>
     <div v-if="hasDescription || editing" class="cc-ai-resultaat">
       <template v-for="group in GROUPS" :key="group.key">
         <div v-if="editing === group.key" ref="editBox" class="cc-veld-bewerken">
@@ -65,15 +66,16 @@
               <ai-badge v-if="group.key === 'en' || (group.key === 'nl' && !inventory.samenvatting_en)" kind="pagina" :model="made.model" :edited="Boolean(inventory.bewerkt)" />
             </span>
           </div>
+          <!-- Changed by hand: said under this text, with a way back to its AI text (wish Olaf 6-12-2026). -->
+          <p v-if="groupEdited(group)" class="cc-klein cc-hand-terug">
+            <hand-edited :what="t(`page.group_${group.key}`)" />
+            <button type="button" class="cc-link" :disabled="busy" @click="backToAi(group)">{{ t("describe.back_to_ai") }}</button>
+          </p>
         </div>
       </template>
     </div>
     <p v-else class="cc-uitleg">{{ t("panel.part_none_beschrijving") }}</p>
 
-    <p v-if="inventory.bewerkt" class="cc-klein cc-tekst-acties">
-      <cdx-info-chip>{{ t("describe.edited") }}</cdx-info-chip>
-      <button type="button" class="cc-link" :disabled="busy" @click="backToAi">{{ t("describe.back_to_ai") }}</button>
-    </p>
     <cdx-message v-if="error" type="error" :inline="true">{{ error }}</cdx-message>
     <!-- What the last change did (texts saved, an earlier version used or deleted), with Undo. -->
     <undo-message :note="note" />
@@ -108,7 +110,7 @@
 <script setup>
 import { LIMITS } from "../limits.js";
 import { computed, inject, nextTick, reactive, ref, watch } from "vue";
-import { CdxAccordion, CdxButton, CdxField, CdxIcon, CdxInfoChip, CdxMessage, CdxTextArea, CdxTextInput } from "@wikimedia/codex";
+import { CdxAccordion, CdxButton, CdxField, CdxIcon, CdxMessage, CdxTextArea, CdxTextInput } from "@wikimedia/codex";
 import { cdxIconTrash } from "@wikimedia/codex-icons";
 import { del, errorText, get, pagePath, patch, put } from "../api.js";
 import { fitToText } from "../autosize.js";
@@ -121,6 +123,9 @@ import VersionEntry from "./VersionEntry.vue";
 import AiBadge from "./AiBadge.vue";
 import EditPencil from "./EditPencil.vue";
 import UndoMessage from "./UndoMessage.vue";
+import LinkedText from "./LinkedText.vue";
+import HandEdited from "./HandEdited.vue";
+import { pointTo } from "../point-to.js";
 import { pageDescriptionVersion, removeVersions, useUndoMessage, versionBack, versionDeleteQuestion, versionWhen } from "../undo.js";
 
 const props = defineProps({
@@ -175,6 +180,8 @@ const lengthMissingText = computed(() =>
     ? t("page.length_not_made", { level: t(`descdetail.${props.inventory.beschrijvingsniveau || "normaal"}`) })
     : t("page.length_empty", { level: t(`descdetail.${descLevel.value}`) }),
 );
+const againButtons = ref(null);
+const againLink = computed(() => ({ href: "#", label: t("panel.part_again_beschrijving"), em: true, onClick: () => pointTo(againButtons.value, { focus: false }) }));
 const lengthMissing = computed(() => oneLength.value || (hasDescription.value && descLevel.value !== props.inventory.beschrijvingsniveau && !props.inventory.beschrijvingen?.[descLevel.value]));
 // Model and time of the AI description: of the part asked anew, else of the overview.
 const made = computed(() => props.inventory.delen?.beschrijving || props.inventory);
@@ -222,7 +229,12 @@ async function saveTexts(texts) {
     error.value = errorText(t, e);
   }
 }
-const backToAi = () => saveTexts({ ...current(), ...props.inventory.ai_origineel });
+// Changed by hand, per text, each with its own way back (wish Olaf 6-12-2026).
+const groupEdited = (group) => group.fields.some((f) => f in (props.inventory.ai_origineel || {}));
+function backToAi(group) {
+  const original = props.inventory.ai_origineel || {};
+  saveTexts({ ...current(), ...Object.fromEntries(group.fields.filter((f) => f in original).map((f) => [f, original[f]])) });
+}
 
 // Earlier descriptions: reloaded whenever the overview changes (free).
 const history = ref([]);

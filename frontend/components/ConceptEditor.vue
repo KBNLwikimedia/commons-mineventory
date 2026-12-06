@@ -80,12 +80,12 @@
             <template v-for="(category, i) in draft.categorieen" :key="category.naam + i">
               <span v-if="category.gekozen" class="cc-categorie">
                 <a :href="commonsFileUrl(`Category:${category.naam}`)" target="_blank" rel="noopener">{{ category.naam }}</a>
-                <button type="button" class="cc-categorie-weg" :aria-label="`${t('actions.remove')}: ${category.naam}`" :title="t('actions.remove')" @click="category.gekozen = false">×</button>
+                <button type="button" class="cc-categorie-weg" :aria-label="`${t('actions.remove')}: ${category.naam}`" v-tooltip="t('actions.remove')" @click="category.gekozen = false">×</button>
               </span>
             </template>
             <form class="cc-categorie-erbij" @submit.prevent="addCategory">
               <cdx-text-input clearable v-model="newCategory" :maxlength="LIMITS.short" :placeholder="t('concept.category_add')" :aria-label="t('concept.category_add')" />
-              <cdx-button action="progressive" type="submit" :disabled="!newCategory.trim()" :aria-label="t('concept.category_add')" :title="t('concept.category_add')">+</cdx-button>
+              <cdx-button action="progressive" type="submit" :disabled="!newCategory.trim()" :aria-label="t('concept.category_add')" v-tooltip="t('concept.category_add')">+</cdx-button>
             </form>
             <span v-if="draft.categorieen.some((c) => !c.gekozen)" class="cc-klein cc-categorie-uit">
               {{ t("concept.categories_removed") }}
@@ -173,7 +173,7 @@
                 :selected="null"
                 :menu-items="fillOptions(field, lang, editDraft)"
                 :aria-label="t('concept.fill_from')"
-                :title="t('concept.fill_from')"
+                v-tooltip="t('concept.fill_from')"
                 @update:selected="(value) => fillField(field, lang, value, editDraft)"
               >
                 <cdx-icon :icon="cdxIconEllipsis" />

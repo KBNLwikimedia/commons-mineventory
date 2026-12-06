@@ -115,8 +115,20 @@ export function confirmDeleteVersion(text, t, shown = "") {
 }
 
 // The question before removing all n earlier versions of something (the same everywhere).
-export function confirmDeleteAllVersions(text, t, n) {
-  return askConfirm(text, { title: t("version.delete_all", { n }), go: t("version.delete_all", { n }), destructive: true });
+// `kept`: how many versions always stay (the AI's, wish Olaf 6-12-2026): then the button names only the
+// ones made by hand, and the question says the others stay.
+export function confirmDeleteAllVersions(text, t, n, kept = 0) {
+  const label = deleteAllLabel(t, n, kept);
+  const question = kept ? `${text}
+
+${t("version.kept_stay", { n: kept })}` : text;
+  return askConfirm(question, { title: label, go: label, destructive: true });
+}
+
+// The words of "delete all": "Alle 20 versies verwijderen", or with versions that stay "De 17 met de
+// hand gemaakte versies verwijderen" (the same in the list and in the question).
+export function deleteAllLabel(t, n, kept = 0) {
+  return kept ? t("version.delete_all_by_hand", { n }) : t("version.delete_all", { n });
 }
 
 // A question about removing something, with what goes shown after the first paragraph: a text

@@ -282,7 +282,8 @@ def test_page_text_goes_into_the_question_and_the_cache_key(objects, album, tmp_
     assert not again["uit_cache"]  # with the page text: a new question
     assert "Voorbeeldtekst onder de afbeelding (dummy)." in prompts[-1]
     assert again["object"]["beschrijving"]["paginatekst"]
-    assert len(service.history(album, 1, obj["id"])) >= 1  # the first answer is kept
+    # The first answer has the same description text as the one now: not kept twice (wish Olaf 6-12-2026).
+    assert objects._find(album, 1, obj["id"]).get("beschrijving_geschiedenis") == []
 
 
 def test_concept_api_includes_the_caption(http):
@@ -325,11 +326,14 @@ def test_an_earlier_version_can_be_deleted(objects, album, tmp_path):
     service.describe(album, 1, obj["id"])
     service.edit(album, 1, obj["id"], {"tekst_in_beeld": "Mijn lezing"})
     history = service.history(album, 1, obj["id"])
-    ai = history[0]  # the AI answer before the edit (also still in the cache)
-    left = service.forget_version(album, 1, obj["id"], ai["versie"])
-    assert ai["versie"] not in [h["versie"] for h in left]
-    assert ai["versie"] not in [h["versie"] for h in service.history(album, 1, obj["id"])]  # not back from the cache
-    assert objects._find(album, 1, obj["id"])["beschrijving"]["tekst_in_beeld"] == "Mijn lezing"  # the current one stays
+    ai = history[0]  # the AI answer before the edit (also still in the cache): it always stays (wish Olaf 6-12-2026)
+    with pytest.raises(DetectionError):
+        service.forget_version(album, 1, obj["id"], ai["versie"])
+    service.edit(album, 1, obj["id"], {"tekst_in_beeld": "Mijn tweede lezing"})
+    mine = next(h for h in service.history(album, 1, obj["id"]) if h.get("bewerkt"))
+    left = service.forget_version(album, 1, obj["id"], mine["versie"])
+    assert mine["versie"] not in [h["versie"] for h in left] and ai["versie"] in [h["versie"] for h in left]
+    assert objects._find(album, 1, obj["id"])["beschrijving"]["tekst_in_beeld"] == "Mijn tweede lezing"  # the current one stays
     with pytest.raises(DetectionError):
         service.forget_version(album, 1, obj["id"], "nooit")
 
@@ -745,3 +749,34 @@ def test_own_prompt_labels_are_unique(objects, album, tmp_path):
     assert preview["eigen_prompt"]["label"] == "LLLL (3)"
     assert [h["label"] for h in preview["geschiedenis"]] == ["llll (2)", "LLLL"]
     assert beschrijving.unique_prompt_label("x" * 100, ["x" * 100]) == "x" * 96 + " (2)"
+
+
+def test_only_the_ai_text_of_the_current_answer_always_stays():
+    """An earlier text of the AI stays only while the current description is based on that answer
+    (wish Olaf 6-12-2026); texts of older answers and hand-made versions can go."""
+    from cutter.beschrijving import current_ai
+
+    now = {"tijdstempel": "2026-12-06T10:00:00", "onderwerp": "zon", "ai_origineel": {"onderwerp": "zon met wolken"}}
+    kept = current_ai(now, ("onderwerp",))
+    assert kept({"door": "ai", "tijdstempel": "2026-12-06T10:00:00", "onderwerp": "zon met wolken"})
+    assert not kept({"door": "ai", "tijdstempel": "2026-11-05T01:31:37", "onderwerp": "oud"})
+    assert not kept({"door": "gebruiker", "tijdstempel": "2026-12-06T10:00:00", "onderwerp": "zonnetje"})
+    # An entry from before the answer was kept with it: the text of the AI now decides.
+    assert kept({"door": "ai", "onderwerp": "zon met wolken"}) and not kept({"door": "ai", "onderwerp": "oud"})
+
+
+def test_earlier_descriptions_keep_each_text_once(objects, album, tmp_path):
+    """Versions with the same description text (from before the subject had versions of its own) are
+    stored once, and the cleanup removes them from older data too (wish Olaf 6-12-2026)."""
+    from cutter.beschrijving import prune_history
+
+    obj = objects.rectangle(album, 1, {"x": 0, "y": 0, "w": 300, "h": 300})["object"]
+    service = DescriptionService(DummyVision(), objects, CONFIG, tmp_path / "cache")
+    service.describe(album, 1, obj["id"])
+    service.edit(album, 1, obj["id"], {"onderwerp": "Een ander onderwerp"})  # the subject alone
+    assert objects._find(album, 1, obj["id"]).get("beschrijving_geschiedenis") == []
+    service.edit(album, 1, obj["id"], {"beschrijving": "Een eigen tekst."})
+    stored = objects._find(album, 1, obj["id"])
+    assert len(stored["beschrijving_geschiedenis"]) == 1
+    old = {**stored, "beschrijving_geschiedenis": [dict(stored["beschrijving_geschiedenis"][0], onderwerp=s) for s in ("a", "b", "c")]}
+    assert prune_history(old) == 2 and len(old["beschrijving_geschiedenis"]) == 1

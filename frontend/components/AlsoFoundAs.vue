@@ -9,8 +9,8 @@
       <template v-if="label">{{ t("objects.also_found_as") + " " }}</template>
       <span v-for="word in shownWords" :key="word" class="cc-ook-woord">
         <!-- A word its name or description also uses is right (wish Olaf): no × to remove it. -->
-        <template v-if="confirmed(word)"><span :title="t('objects.also_confirmed_help', { word })">{{ word }}</span></template>
-        <template v-else>{{ word }}<button type="button" class="cc-ook-weg" :disabled="working" :aria-label="t('objects.also_drop', { word })" :title="t('objects.also_drop_help', { word })" @click.stop.prevent="drop(word)">×</button></template>
+        <template v-if="confirmed(word)"><span v-tooltip="t('objects.also_confirmed_help', { word })">{{ word }}</span></template>
+        <template v-else>{{ word }}<button type="button" class="cc-ook-weg" :disabled="working" :aria-label="t('objects.also_drop', { word })" v-tooltip="t('objects.also_drop_help', { word })" @click.stop.prevent="drop(word)">×</button></template>
       </span>
       <!-- More than `fold` words (the list, wish Olaf): the rest behind a fold-out. -->
       <button v-if="hidden" type="button" class="cc-link cc-ook-meer" :aria-expanded="String(open)" @click.stop.prevent="open = !open">

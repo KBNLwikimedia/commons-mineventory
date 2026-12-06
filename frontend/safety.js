@@ -4,6 +4,7 @@
 import { createApp, reactive } from "vue";
 import { errorText, isAbort } from "./api.js";
 import NoticeList from "./components/NoticeList.vue";
+import { installTooltip } from "./tooltip.js";
 
 // The one message of the safety net (at most one: a newer error replaces it).
 export const safetyNotices = reactive([]);
@@ -34,6 +35,7 @@ export function installSafetyNet(app, t, { target = null, win = window, log = co
   if (!host) return null;
   const net = createApp(NoticeList, { notices: safetyNotices, onDismiss: (id) => safetyNotices.splice(0, safetyNotices.length, ...safetyNotices.filter((n) => n.id !== id)) });
   net.provide("t", t);
+  installTooltip(net);
   net.mount(host);
   return net;
 }

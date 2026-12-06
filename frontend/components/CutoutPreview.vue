@@ -5,14 +5,14 @@
 -->
 <template>
   <figure class="cc-concept-voorbeeld">
-    <button v-if="large" type="button" class="cc-voorbeeld-knop" :title="t('lightbox.open')" :aria-label="t('lightbox.open')" @click="open = true">
+    <button v-if="large" type="button" class="cc-voorbeeld-knop" v-tooltip="t('lightbox.open')" :aria-label="t('lightbox.open')" @click="open = true">
       <img :src="src" :alt="caption" />
       <span class="cc-voorbeeld-vergroot" aria-hidden="true"><cdx-icon :icon="cdxIconZoomIn" size="small" /></span>
     </button>
     <img v-else :src="src" :alt="caption" />
     <!-- The link says what the large view offers: the image only, or also the text the AI
          read in and around it (to check and correct), or that it read none (to add it). -->
-    <figcaption class="cc-klein">{{ caption }}<template v-if="large"> · <button type="button" class="cc-link" :title="linkHelp" @click="open = true">{{ linkText }}</button></template></figcaption>
+    <figcaption class="cc-klein">{{ caption }}<template v-if="large"> · <button type="button" class="cc-link" v-tooltip="linkHelp" @click="open = true">{{ linkText }}</button></template></figcaption>
     <lightbox v-if="large" v-model:open="open" :src="large" :title="lightboxTitle || caption" :texts="texts" @save-text="emit('save-text', $event)" />
   </figure>
 </template>

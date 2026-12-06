@@ -13,7 +13,7 @@
     >
       <!-- Optionally the object it is about: on one line, a small cut-out and its name
            (the description as a tooltip), then the text and the actions. -->
-      <span v-if="notice.object" class="cc-melding-object" :title="notice.object.description !== notice.object.name ? notice.object.description : ''">
+      <span v-if="notice.object" class="cc-melding-object" v-tooltip="notice.object.description !== notice.object.name ? notice.object.description : ''">
         <img :src="notice.object.image" alt="" />
         <strong>{{ notice.object.name }}</strong>
       </span>

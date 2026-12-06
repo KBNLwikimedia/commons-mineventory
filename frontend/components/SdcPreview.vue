@@ -10,7 +10,7 @@
     <section v-if="captionsShown" class="cc-sdc-groep">
       <h5 class="cc-sdc-kop">
         {{ t("sdc.captions") }}
-        <cdx-button v-if="editable" class="cc-veld-potlood" weight="quiet" action="progressive" size="small" :aria-label="t('concept.edit_caption')" :title="t('concept.edit_caption')" @click="emit('edit-captions')">
+        <cdx-button v-if="editable" class="cc-veld-potlood" weight="quiet" action="progressive" size="small" :aria-label="t('concept.edit_caption')" v-tooltip="t('concept.edit_caption')" @click="emit('edit-captions')">
           <cdx-icon :icon="cdxIconEdit" size="small" />
         </cdx-button>
       </h5>
@@ -35,7 +35,7 @@
         </span>
         <!-- Edit, as on Commons: only for the statements taken over from the original. -->
         <button v-if="editable && EDITABLE.includes(group.property) && editing !== group.property" type="button" class="cc-link cc-sdc-edit" @click="startEdit(group)">{{ t("concept.edit_link") }}</button>
-        <span v-else-if="editable && FACTS.includes(group.property)" class="cc-klein cc-sdc-vast" :title="t('sdc.fact_help')">{{ t("sdc.fact") }}</span>
+        <span v-else-if="editable && FACTS.includes(group.property)" class="cc-klein cc-sdc-vast" v-tooltip="t('sdc.fact_help')">{{ t("sdc.fact") }}</span>
       </h5>
       <!-- Editing the values of one statement: Opslaan or Annuleren. -->
       <div v-if="editing === group.property" class="cc-sdc-bewerken">
@@ -55,7 +55,7 @@
               @update:text="value.item = null"
               @select="(hit) => (value.item = hit.q)"
             />
-            <cdx-button weight="quiet" action="destructive" size="small" :aria-label="t('actions.remove')" :title="t('actions.remove')" @click="draft.splice(i, 1)">×</cdx-button>
+            <cdx-button weight="quiet" action="destructive" size="small" :aria-label="t('actions.remove')" v-tooltip="t('actions.remove')" @click="draft.splice(i, 1)">×</cdx-button>
           </li>
         </ul>
         <div class="cc-knoppen">
@@ -77,7 +77,7 @@
             weight="quiet"
             action="destructive"
             :aria-label="`${t('actions.remove')}: ${label(claim.mainsnak.datavalue.value.id)}`"
-            :title="t('actions.remove')"
+            v-tooltip="t('actions.remove')"
             @click="emit('remove-depicts', claim.mainsnak.datavalue.value.id)"
           >×</cdx-button>
           <dl v-if="claim.qualifiers" class="cc-sdc-kwalificaties">

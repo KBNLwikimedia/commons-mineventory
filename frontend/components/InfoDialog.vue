@@ -10,7 +10,7 @@
     size="small"
     class="cc-info-knop"
     :aria-label="shownLabel"
-    :title="shownLabel"
+    v-tooltip="shownLabel"
     @click.stop.prevent="open = true"
   >
     <cdx-icon v-if="!(text && noIcon)" :icon="cdxIconInfo" size="small" /><template v-if="text"> {{ text }}</template>
