@@ -369,7 +369,7 @@
                         <qid-link v-if="kindItem(description.soort)" class="cc-soort-q" :q="kindItem(description.soort)" />
                         <edit-pencil :label="t('describe.kind')" :disabled="busy" @click="editKind" />
                         <!-- In words, not an (i): the kind comes from the list of kinds (wish Olaf 6-12-2026). -->
-                        {{ " · " }}<kinds-info :text="t('kinds.from_list')" />
+                        {{ " · " }}<kinds-info :ref="keepKindsWindow" :text="t('kinds.from_list')" />
                         <template v-if="description.soort_door !== 'gebruiker'"> · {{ t("describe.certainty") }}: {{ fixedValue("certainty", description.zekerheid) }}</template>
                       </template>
                       <undo-message :note="kindNote" />
@@ -500,7 +500,7 @@
                     <ul class="cc-uitleg-lijst">
                       <li v-for="key in INTRO_ITEMS" :key="key">
                         <!-- "list of kinds" itself opens the list of all kinds (wish Olaf 5-12-2026). -->
-                        <linked-text :text="t(key)" :links="{ list: true }"><template #link><kinds-info :text="t('kinds.link')" /></template></linked-text>
+                        <linked-text :text="t(key)" :links="{ list: true }"><template #link><kinds-info :ref="keepKindsWindow" :text="t('kinds.link')" /></template></linked-text>
                       </li>
                     </ul>
                     {{ t("describe.intro_after") }}
@@ -763,7 +763,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, 
 import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxIcon, CdxInfoChip, CdxMessage, CdxProgressBar, CdxRadio, CdxTab, CdxTabs, CdxTextArea, CdxTextInput, CdxToggleButtonGroup, CdxToggleSwitch } from "@wikimedia/codex";
 import { cdxIconClose, cdxIconDownload, cdxIconLinkExternal, cdxIconNext, cdxIconPrevious, cdxIconTrash } from "@wikimedia/codex-icons";
 import { API, del, errorText, get, objectPath, patch, post, put, withBusy } from "../api.js";
-import { askConfirm, askRemoval, confirmDeleteAllVersions, confirmDeleteVersion } from "../confirm.js";
+import { answerConfirm, askConfirm, askRemoval, confirmDeleteAllVersions, confirmDeleteVersion } from "../confirm.js";
 import { formatStamp, money, priceLabel, useT } from "../i18n.js";
 import { cleanText } from "../text.js";
 import VersionCarousel from "./VersionCarousel.vue";
@@ -1000,6 +1000,20 @@ async function goToSteer(key) {
 const askButton = ref(null);
 function steerLink(key) {
   return { href: "#", label: steerList.value.find((one) => one.key === key)?.label || key, em: true, onClick: () => goToSteer(key) };
+}
+// The links in the question before describing (wish Olaf 6-12-2026): each closes the question (nothing
+// is paid) and goes there: the list of kinds in its window, or the block to steer the AI first.
+let kindsWindow = null;
+const keepKindsWindow = (component) => component && (kindsWindow = component);
+function describeLinks() {
+  const leave = (then) => (event) => {
+    answerConfirm(false);
+    then(event);
+  };
+  return {
+    list: { href: "#", label: t("confirm.kinds_list"), onClick: leave(() => kindsWindow?.show()) },
+    again: { href: "#", label: t("describe.block_again"), em: true, onClick: leave(() => pointTo(askCard.value, { focus: false })) },
+  };
 }
 function againLink(button) {
   return { href: "#", label: t("describe.again"), em: true, onClick: () => pointTo(button ? askButton.value : askCard.value, { focus: false }) };
@@ -1329,7 +1343,7 @@ async function describe(again) {
   // cache (free), but the estimate is asked to confirm all the same.
   if (busy.value) return; // a second click while the first question runs: never asked (or paid) twice
   const paid = again || !description.value;
-  if (paid && config.betaald && plan.value?.betaald && !(await askConfirm(`${t("confirm.action_describe", { name: name.value })}\n\n${t("describe.confirm", { amount: money(describeAmount.value, language) })}`, { title: t("confirm.cost_title") }))) return;
+  if (paid && config.betaald && plan.value?.betaald && !(await askConfirm(`${t("confirm.action_describe", { name: name.value })}\n\n${t("describe.confirm", { amount: money(describeAmount.value, language) })}`, { title: t("confirm.cost_title"), links: describeLinks() }))) return;
   busy.value = true;
   seconds.value = 0;
   ticker = setInterval(() => seconds.value++, 1000);

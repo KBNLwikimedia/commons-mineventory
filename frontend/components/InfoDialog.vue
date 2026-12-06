@@ -72,6 +72,8 @@ const open = ref(false);
 const shownLabel = computed(() => props.label || t("panel.info_label", { section: plainText(props.title) }));
 // Lets the content fetch what it needs only when someone opens the window (KindsInfo.vue).
 watch(open, (value) => value && emit("opened"));
+// Opened from elsewhere too, e.g. a link in a question (show(), wish Olaf 6-12-2026).
+defineExpose({ show: () => (open.value = true) });
 
 // Each paragraph: its text, and the "- " lines as list items.
 const blocks = computed(() =>

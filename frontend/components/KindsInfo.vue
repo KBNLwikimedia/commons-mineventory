@@ -6,7 +6,7 @@
   from. Used for "list of kinds" under "Laten beschrijven" and beside the kind of a description.
 -->
 <template>
-  <info-dialog wide :no-icon="!!text" :title="t('kinds.title')" :label="t('kinds.label')" :text="text" :paragraphs="[t('kinds.intro', { n: list.length })]" @opened="refreshKinds">
+  <info-dialog ref="dialog" wide :no-icon="!!text" :title="t('kinds.title')" :label="t('kinds.label')" :text="text" :paragraphs="[t('kinds.intro', { n: list.length })]" @opened="refreshKinds">
     <!-- Adding an own kind first, in a box of its own; then the list, to see whether it is already
          there (wish Olaf 6-12-2026). A hit that is already a kind is marked and cannot be added. -->
     <section class="cc-soorten-blok cc-soort-toevoegen" :aria-label="t('kinds.add_title')">
@@ -84,6 +84,9 @@ const filterButtons = computed(() => {
 });
 const note = useUndoMessage(t);
 const busy = ref(false);
+// The window opened from elsewhere, e.g. the link "soortenlijst" in the question before describing.
+const dialog = ref(null);
+defineExpose({ show: () => dialog.value?.show() });
 
 async function add(hit) {
   await withBusy(busy, async () => {

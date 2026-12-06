@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 
-// The Codex tooltip (tooltip.js) is an element beside the one it explains: its text, and the text
-// of a part without the tooltips in it (they are hidden until you point at something).
+// The Codex tooltip (tooltip.js) is an element in <body>, linked by aria-describedby: its text, and
+// the text of a part without tooltips in it.
 function tooltipText(wrapper) {
   const id = wrapper.attributes("aria-describedby");
-  const root = wrapper.element.parentElement;
-  return id && root ? root.querySelector(`[id="${id}"]`)?.textContent : undefined;
+  return id ? document.body.querySelector(`[id="${id}"]`)?.textContent : undefined;
 }
 function shownText(wrapper) {
   const copy = wrapper.element.cloneNode(true);
@@ -714,6 +713,24 @@ describe("facets and search on the list pages", () => {
     expect(link?.getAttribute("href")).toBe("/objecten?mid=M1");
     expect(document.querySelectorAll(".cc-bevestig-blok li")).toHaveLength(2);
     confirmState.resolve?.(false);
+    wrapper.unmount();
+  });
+
+  it("a link in a question closes it without going ahead, and goes there (wish Olaf 6-12-2026)", async () => {
+    const { askConfirm, answerConfirm } = await import("./confirm.js");
+    const ConfirmDialog = (await import("./components/ConfirmDialog.vue")).default;
+    const wrapper = mount(ConfirmDialog, { attachTo: document.body, global: { provide: { t: (key) => key } } });
+    let went = false;
+    const asked = askConfirm("Makes:\n\n- the kind, from the {list}\n\nSteer under {again}.", {
+      links: {
+        list: { href: "#", label: "list of kinds", onClick: () => { answerConfirm(false); went = true; } },
+        again: { href: "#", label: "Have it described again", em: true, onClick: () => answerConfirm(false) },
+      },
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    [...document.querySelectorAll("a")].find((a) => a.textContent === "list of kinds").click();
+    expect(await asked).toBe(false);
+    expect(went).toBe(true);
     wrapper.unmount();
   });
 
@@ -1722,4 +1739,24 @@ it("shows the Codex tooltip only with a text, and updates or removes it (tooltip
   await nextTick();
   expect(button.attributes("aria-describedby")).toBeUndefined();
   expect(wrapper.find(".cdx-tooltip").exists()).toBe(false);
+});
+
+it("keeps the tooltip out of what Vue renders, so an element can move (tooltip.js, Olaf 6-12-2026)", async () => {
+  const { defineComponent, h, ref, withDirectives, resolveDirective, nextTick } = await import("vue");
+  const at = ref(0);
+  // A pencil with a tooltip inside one of three spans, as in the lengths of a description.
+  const Box = defineComponent({
+    setup: () => () => h("div", [0, 1, 2].map((i) => h("span", { key: i }, [`t${i}`, at.value === i ? withDirectives(h("button", "✎"), [[resolveDirective("tooltip"), "Aanpassen"]]) : null]))),
+  });
+  const before = document.body.querySelectorAll(".cdx-tooltip").length; // left by other tests
+  const wrapper = mount(Box, { attachTo: document.body });
+  expect(wrapper.find(".cdx-tooltip").exists()).toBe(false);
+  for (const i of [2, 1, 0, 2]) {
+    at.value = i;
+    await nextTick();
+  }
+  expect(wrapper.findAll("button")).toHaveLength(1);
+  expect(tooltipText(wrapper.find("button"))).toBe("Aanpassen");
+  wrapper.unmount();
+  expect(document.body.querySelectorAll(".cdx-tooltip")).toHaveLength(before);
 });

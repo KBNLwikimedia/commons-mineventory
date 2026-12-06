@@ -5,6 +5,16 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.57.1] - 2026-12-06
+
+### Gewijzigd
+
+- De kostenvraag bij het beschrijven van een uitsnede zet wat de AI maakt in een opsomming (soort, onderwerp, beschrijving in vier lengtes, tekst in en rond het beeld, zoektermen voor *Beeldt af*), en zegt dat je de AI bij elke nieuwe versie kunt bijsturen onder *Opnieuw laten beschrijven*; wat er nu staat, blijft bij de eerdere versies (wens Olaf 6-12-2026). *soortenlijst* en *Opnieuw laten beschrijven* zijn daar links: ze sluiten de vraag (er wordt niets betaald) en openen de soortenlijst of wijzen met een blauw kader naar het blok om bij te sturen (`show()` bij `InfoDialog.vue`/`KindsInfo.vue`).
+
+### Opgelost
+
+- Schuiven met de lengte van een beschrijving die met de hand was aangepast gaf de rode melding *Er ging onverwacht iets mis* en liet twee lengtes over elkaar staan (sinds 0.57.0). Codex zet het element van een tooltip naast de knop, binnen wat Vue tekent; toen het potlood met zijn tooltip naar een andere lengte verhuisde, brak Vue halverwege af. Het tooltip-element staat nu in `<body>` (`frontend/tooltip.js`), met een test.
+
 ## [0.57.0] - 2026-12-06
 
 ### Toegevoegd
