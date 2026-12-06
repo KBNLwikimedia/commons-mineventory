@@ -1611,6 +1611,25 @@ describe("kinds of image (kinds.js)", () => {
     expect(kindItem("Q1056001")).toBe("Q1056001");
     expect(sortedKinds(t, "nl").map((k) => [k.soort, k.own])).toEqual([["Q1056001", true], ["kaart", false], ["prent", false], ["anders", false]]);
   });
+  it("finds kinds by name, Q-id or description, names that start with the text first", async () => {
+    const { matchKinds, isKind } = await import("./kinds.js");
+    const rows = [
+      { soort: "prent", q: "Q11060274", name: "prent" },
+      { soort: "houtsnede", q: "Q227177", name: "houtsnede" },
+      { soort: "kaart", q: "Q4006", name: "kaart" },
+    ];
+    const describe = (q) => ({ Q227177: "prent gesneden in hout", Q4006: "visuele representatie" })[q] || "";
+    expect(matchKinds(rows, "", describe)).toBe(rows);
+    expect(matchKinds(rows, "PRENT", describe).map((r) => r.soort)).toEqual(["prent", "houtsnede"]);
+    expect(matchKinds(rows, "q4006", describe).map((r) => r.soort)).toEqual(["kaart"]);
+    expect(matchKinds(rows, "reprèsentatie visuele", describe).map((r) => r.soort)).toEqual(["kaart"]);
+    expect(matchKinds(rows, "ets", describe)).toEqual([]);
+    expect(matchKinds(rows, "sneden", describe)).toEqual([]); // inside a word of the description: no
+    expect(matchKinds(rows, "hout", describe).map((r) => r.soort)).toEqual(["houtsnede"]);
+    expect(isKind("Q4006")).toBe(true); // from the list filled above
+    expect(isKind("Q1056001")).toBe(true);
+    expect(isKind("Q5")).toBe(false);
+  });
 });
 
 describe("proposals.js", () => {

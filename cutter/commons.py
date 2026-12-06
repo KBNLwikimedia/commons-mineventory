@@ -633,8 +633,9 @@ class CommonsClient:
             "links": [v for v, _ in values("P973") if isinstance(v, str) and v.startswith(("https://", "http://"))][:3],
         }
 
-    def search_items(self, text, language="en", limit=7):
-        """Wikidata items for a search term (free; 6.2): the user chooses the
+    def search_items(self, text, language="en", limit=15):
+        """Wikidata items for a search term (free; 6.2), at most 15 (wish Olaf 6-12-2026: more than 7,
+        the menu scrolls): the user chooses the
         item for depicts, the model never makes up Q-ids."""
         text = " ".join((text or "").split())[:100]
         if not text:

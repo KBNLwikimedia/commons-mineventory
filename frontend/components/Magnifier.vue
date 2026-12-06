@@ -357,20 +357,17 @@
                     <!-- The kind: chosen by the AI from the list, or by you (wish Olaf 5-12-2026): the pencil
                          opens the list of all kinds (also your own); the kinds before stay to go back to. -->
                     <dd class="cc-soort-veld">
-                      <template v-if="kindEditing">
-                        <!-- Compact, as the Wikidata search field: name and (Q-id) on one line (wish Olaf 6-12-2026). -->
-                        <cdx-select ref="kindSelect" class="cc-soort-keuze" :selected="description.soort" :menu-items="kindMenu" :menu-config="{ visibleItemLimit: 14 }" :default-label="t('kinds.choose')" :aria-label="t('kinds.choose')" :disabled="busy" @update:selected="chooseKind">
-                          <!-- Name and (Q-id), then the item's Wikidata description very small, cut off with "…" (wish Olaf 6-12-2026). -->
-                          <template #menu-item="{ menuItem }"><span class="cc-soort-optie"><span class="cc-soort-optie-naam">{{ menuItem.label }}<span v-if="menuItem.description" class="cc-klein">{{ ` (${menuItem.description})` }}</span></span><span v-if="kindDescription(menuItem.description, language).text" class="cc-soort-omschrijving cc-afkappen" :title="kindDescription(menuItem.description, language).text">{{ kindDescription(menuItem.description, language).text }}</span></span></template>
-                        </cdx-select>
+                      <div v-if="kindEditing" class="cc-soort-bewerken">
+                        <!-- One field to search the list and to add a Wikidata item to it (wish Olaf 6-12-2026). -->
+                        <kind-picker :selected="description.soort" :disabled="busy" @choose="chooseKind" @add="addAndChooseKind" />
                         <cdx-button weight="quiet" size="small" @click="kindEditing = false">{{ t("actions.cancel") }}</cdx-button>
-                      </template>
+                      </div>
                       <template v-else>
                         {{ kindLabel(description.soort).text }}<language-mark v-if="kindLabel(description.soort).lang" :lang="kindLabel(description.soort).lang" />
                         <qid-link v-if="kindItem(description.soort)" class="cc-soort-q" :q="kindItem(description.soort)" />
                         <edit-pencil :label="t('describe.kind')" :disabled="busy" @click="editKind" />
                         <!-- In words, not an (i): the kind comes from the list of kinds (wish Olaf 6-12-2026). -->
-                        {{ " · " }}<kinds-info :text="t('kinds.from_list', { n: kindCount })" />
+                        {{ " · " }}<kinds-info :text="t('kinds.from_list')" />
                         <template v-if="description.soort_door === 'gebruiker'"> · <span class="cc-uitleg">{{ t("kinds.chosen_by_user") }}</span></template>
                         <template v-else> · {{ t("describe.certainty") }}: {{ fixedValue("certainty", description.zekerheid) }}</template>
                       </template>
@@ -764,7 +761,7 @@ import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { isPlaceholderTerm } from "../class-colors.js";
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
-import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxIcon, CdxInfoChip, CdxMessage, CdxProgressBar, CdxRadio, CdxSelect, CdxTab, CdxTabs, CdxTextArea, CdxTextInput, CdxToggleButtonGroup, CdxToggleSwitch } from "@wikimedia/codex";
+import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxIcon, CdxInfoChip, CdxMessage, CdxProgressBar, CdxRadio, CdxTab, CdxTabs, CdxTextArea, CdxTextInput, CdxToggleButtonGroup, CdxToggleSwitch } from "@wikimedia/codex";
 import { cdxIconClose, cdxIconDownload, cdxIconLinkExternal, cdxIconNext, cdxIconPrevious, cdxIconTrash } from "@wikimedia/codex-icons";
 import { API, del, errorText, get, objectPath, patch, post, put, withBusy } from "../api.js";
 import { askConfirm, askRemoval, confirmDeleteAllVersions, confirmDeleteVersion } from "../confirm.js";
@@ -787,8 +784,9 @@ import { movableDialog } from "../movable.js";
 import { fileName, magnifierTabUrl, objectName, savedLabel, sourceLabel } from "../state.js";
 import QidLink from "./QidLink.vue";
 import KindsInfo from "./KindsInfo.vue";
+import KindPicker from "./KindPicker.vue";
 import LanguageMark from "./LanguageMark.vue";
-import { kindDescription, kindItem, kindName, loadKindDescriptions, sortedKinds, useKinds } from "../kinds.js";
+import { addKind, kindItem, kindName, removeKind, useKinds } from "../kinds.js";
 import { describeRows, mergeByItem, resolveTerms } from "../proposals.js";
 import WikidataLookup from "./WikidataLookup.vue";
 import DetailSlider from "./DetailSlider.vue";
@@ -1048,29 +1046,14 @@ const description = computed(() => props.object.beschrijving || null);
 
 // The kind of the cut-out, chosen by you (wish Olaf 5-12-2026): kinds.js holds the list (fixed and
 // your own); the kinds before are in soort_geschiedenis (versies.py; removeVersions as everywhere).
-const kindStore = useKinds(config);
-// How many kinds the AI chooses from: the fixed ones and the own ones.
-const kindCount = computed(() => kindStore.vast.length + kindStore.eigen.length);
+useKinds(config); // fills the list of kinds for the whole page (kinds.js)
 const kindEditing = ref(false);
-// The Wikidata descriptions for the menu of kinds, fetched once when it first opens (free).
-watch(kindEditing, (on) => on && loadKindDescriptions());
-// The pencil opens the menu at once, the chosen kind at its top (wish Olaf 6-12-2026: one click, not two).
-const kindSelect = ref(null);
-async function editKind() {
+// The pencil opens KindPicker: a search field on the list, with Wikidata below it.
+function editKind() {
   kindEditing.value = true;
-  await nextTick();
-  const root = kindSelect.value?.$el;
-  root?.querySelector(".cdx-select-vue__handle")?.click();
-  // After Codex has scrolled the chosen kind into view (at the bottom): move it to the top.
-  setTimeout(() => {
-    const chosen = root?.querySelector(".cdx-menu-item--selected");
-    const list = chosen?.closest(".cdx-menu__listbox");
-    if (list) list.scrollTop += chosen.getBoundingClientRect().top - list.getBoundingClientRect().top;
-  }, 60);
 }
 const kindNote = useUndoMessage(t);
 const kindLabel = (kind) => kindName(kind, t, language);
-const kindMenu = computed(() => sortedKinds(t, language).map((kind) => ({ value: kind.soort, label: kind.name, description: kind.q || undefined })));
 const kindHistory = computed(() => props.object.soort_geschiedenis || []);
 const showKindObject = (changed) => changed?.id === props.object.id && emit("changed", changed);
 const kindHistoryOpen = ref(false);
@@ -1084,6 +1067,29 @@ async function chooseKind(kind) {
     showKindObject((await put(path, { soort: kind })).object);
     kindHistoryOpen.value = true;
     kindNote.show("success", t("kinds.chosen", { name: kindLabel(kind).text }), before ? async () => showKindObject((await put(path, { soort: before })).object) : null);
+  } catch (e) {
+    kindNote.show("error", errorText(t, e));
+  }
+}
+// A Wikidata item that is not a kind yet: added to the list (for everyone) and chosen, in one click
+// (wish Olaf 6-12-2026, no extra question); Undo puts the kind before back and removes it again.
+async function addAndChooseKind(hit) {
+  kindEditing.value = false;
+  const before = description.value?.soort;
+  const path = `${base.value}/soort`;
+  try {
+    await addKind(hit.q);
+  } catch (e) {
+    kindNote.show("error", errorText(t, e));
+    return;
+  }
+  try {
+    showKindObject((await put(path, { soort: hit.q })).object);
+    kindHistoryOpen.value = true;
+    kindNote.show("success", t("kinds.added_chosen", { name: hit.label, q: hit.q }), async () => {
+      if (before) showKindObject((await put(path, { soort: before })).object);
+      await removeKind(hit.q);
+    });
   } catch (e) {
     kindNote.show("error", errorText(t, e));
   }

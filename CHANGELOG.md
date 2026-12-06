@@ -5,6 +5,21 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.56.2] - 2026-12-06
+
+### Gewijzigd
+
+- **Soort kiezen en toevoegen in één veld** (wens Olaf 6-12-2026): het potlood bij *Soort* opent een Codex-zoekveld (`KindPicker.vue`: `CdxField` met `CdxLookup` en menugroepen) in plaats van een dropdown. Leeg toont het de hele lijst, de gekozen soort bovenaan; typen houdt de soorten die passen in naam, Q-id of (aan het begin van een woord) beschrijving, en daaronder komt de groep *Niet in de lijst? Nieuw van Wikidata*. Een klik op zo'n item voegt het toe als eigen soort (voor iedereen) en kiest het meteen, zonder extra vraag; *Ongedaan maken* zet de vorige soort terug en haalt het item weer uit de lijst. Het menu is compact: naam en (Q-id) op één regel, de Wikidata-beschrijving heel klein erachter, afgekapt met ….
+- Venster *Soorten afbeelding* omgedraaid: bovenaan *Eigen soort toevoegen*, daaronder *Staat wat je zoekt er misschien al in?* met het filter en de lijst, elk in een eigen kader, los van de uitleg eronder (wens Olaf). Een Wikidata-treffer die al een soort is, heeft het merkje *staat al in de lijst* en is niet nog eens toe te voegen (`known` bij `WikidataLookup.vue`).
+- De link naast de soort heet nu *soortenlijst bekijken en beheren* (wens Olaf).
+- Links die knoppen zijn (`cc-link`) gedragen zich als een Codex-link: onderstreept bij hover, een focusrand voor het toetsenbord, grijs als ze uit staan.
+- **Alle Wikidata-zoekvelden volgens Codex** (wens Olaf 6-12-2026): `WikidataLookup.vue` is nu een `CdxLookup`; de treffers staan in een Codex-menu (naam, (Q-id), de beschrijving klein erachter, afgekapt met …), net als bij de soort. Waar er plaatjes bij stonden, zijn het de miniaturen van het Codex-menu (zonder vergroting bij aanwijzen); een item zonder plaatje krijgt het Codex-plaatsvervangertje. Na het kiezen van een item om toe te voegen is het veld weer leeg; zolang het antwoord nog niet binnen is, staat er *Zoeken op Wikidata…* in plaats van *niets gevonden*.
+- In een menu met groepen (de soort) springen de items in met een bolletje, en de uitleg van een groep is klein en grijs, zodat kop en uitleg niet op items lijken (wens Olaf). De uitleg zegt nu wat toevoegen betekent: het item wordt de soort van deze uitsnede en komt in de ene soortenlijst van de app, die andere gebruikers ook zien en waaruit de AI voortaan kiest.
+- Een Wikidata-zoekopdracht geeft nu hooguit 15 treffers in plaats van 7; het menu toont er 10 tot 12 en scrollt (wens Olaf).
+- **Lettergroottes volgens Codex** (wens Olaf): alle lettergroottes in `app.css` zijn Codex-tokens (`--font-size-x-small` 12 px, `-small` 14 px, `-medium` 16 px, …). Wat 13 px was, is 14 px; 11 px en kleiner werd 12 px; 15 px werd 16 px. *Eerdere soorten* (eerst een maat kleiner dan de rest) is 12 px.
+- Het venster met alle soorten en de soortkiezer halen de soortenlijst bij het openen opnieuw op (gratis, `refreshKinds` in `kinds.js`), zodat ze ook soorten tonen die intussen in een ander tabblad of door een andere gebruiker zijn toegevoegd.
+- Code: het zoeken op Wikidata tijdens het typen zit in `useWikidataSearch` (`frontend/wikidata-search.js`), gedeeld door `WikidataLookup.vue` en `KindPicker.vue`; soorten zoeken met `matchKinds` en `isKind` (`kinds.js`).
+
 ## [0.56.1] - 2026-12-06
 
 ### Documentatie

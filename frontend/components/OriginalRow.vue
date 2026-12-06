@@ -38,8 +38,6 @@
         :label="t('original.search_placeholder')"
         :placeholder="t('original.search_placeholder')"
         @select="(hit) => emit('choose', hit)"
-        @zoom="(event, q) => emit('zoom', event, q)"
-        @unzoom="emit('unzoom')"
       />
       <button type="button" class="cc-link" @click="emit('cancel')">{{ t("actions.cancel") }}</button>
     </div>

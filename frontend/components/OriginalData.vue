@@ -158,7 +158,7 @@
           </div>
           <!-- Another item, for what the AI did not find: on top, as "Search to add items" on Commons. -->
           <div class="cc-origineel-zoek cc-sdc-zoek">
-            <wikidata-lookup id="cc-origineel-eigen" images :placeholder="t('original.add_item_placeholder')" :label="t('original.add_item')" @select="addOwn" @zoom="showZoom" @unzoom="hideZoom" />
+            <wikidata-lookup id="cc-origineel-eigen" images :placeholder="t('original.add_item_placeholder')" :label="t('original.add_item')" @select="addOwn" />
           </div>
           <busy-note v-if="resolving" :message="t('original.resolving')" />
           <p v-if="!proposalRows.length && !emptyRows.length && !resolving" class="cc-uitleg">{{ t("original.proposals_none") }}</p>
