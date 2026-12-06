@@ -5,6 +5,12 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.56.1] - 2026-12-06
+
+### Documentatie
+
+- README: soort afbeelding en het ene Wikidata-zoekveld bij *Wat de app nu doet*. CLAUDE.md: de bouwstenen voor soorten (`kinds.js`, `KindsInfo.vue`, `cutter/soorten.py`). Overdracht: wat open is bij 0.56.0. BACKLOG: 18k bijgewerkt (34 soorten) en 18m (plaatjes in de Wikidata-zoekvelden, wacht op Olaf). Functioneel ontwerp: de drie blokken van *Beeldt af* en de plek van de lengteschuif in het uitsnedevenster.
+
 ## [0.56.0] - 2026-12-06
 
 ### Toegevoegd
