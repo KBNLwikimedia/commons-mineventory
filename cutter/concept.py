@@ -82,6 +82,9 @@ FORMATS = ("jpg", "png")
 EDITABLE = {
     "bestandsnaam", "formaat", "beschrijving", "caption", "datum", "maker", "categorieen",
     "beeldt_af", "image_extracted", "merk_bevestigd", "gekozen", "sdc_waarden",
+    # Proposals for depicts thrown away with the bin (Q-ids), so they stay away after a reload
+    # (Olaf 6-12-2026), as "verborgen" for the whole image (origineel.py). Not sent to Commons.
+    "voorstellen_verborgen",
 }
 # Statements from the original whose values can be changed in the app (not their
 # qualifiers or references; fine-tuning is for Commons itself, after the upload).
@@ -226,6 +229,7 @@ def default_concept(file, obj):
         "image_extracted": True,
         "merk_bevestigd": None,
         "gekozen": None,
+        "voorstellen_verborgen": [],
     }
 
 
@@ -298,6 +302,10 @@ def validate_patch(body):
         isinstance(body["beeldt_af"], list) and all(isinstance(d, dict) and QID.fullmatch(str(d.get("q", ""))) for d in body["beeldt_af"])
     ):
         raise ValueError("'beeldt_af' is een lijst van {\"q\": \"Q…\", \"label\": …}.")
+    if "voorstellen_verborgen" in body and not (
+        isinstance(body["voorstellen_verborgen"], list) and all(isinstance(q, str) and QID.fullmatch(q) for q in body["voorstellen_verborgen"])
+    ):
+        raise ValueError("'voorstellen_verborgen' is een lijst van Q-id's.")
     for key in ("image_extracted",):
         if key in body and not isinstance(body[key], bool):
             raise ValueError(f"'{key}' is true of false.")

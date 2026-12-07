@@ -1768,17 +1768,32 @@ async function addDepicts(hit) {
 
 const { zoom, showZoom, hideZoom } = useItemZoom();
 const proposals = ref([]);
-const hiddenProposals = ref([]);
+// Thrown away with the bin: kept with the Commons concept, so they stay away after a reload (Olaf 6-12-2026).
+const hiddenProposals = computed(() => editor.value?.hiddenProposals || []);
 const resolvingProposals = ref(false);
 const proposalNote = useUndoMessage(t);
 // The proposals, plus every item that is in 'depicts' of the Commons concept but not among them (added
 // yourself earlier, or in the concept tab), so the list shows all of 'depicts' (bug found 6-12-2026).
 const shownProposals = computed(() => {
-  const rows = proposals.value.filter((row) => !hiddenProposals.value.includes(row.key));
+  const rows = proposals.value.filter((row) => !hiddenProposals.value.includes(row.q));
   const have = new Set(rows.map((row) => row.q));
-  const extra = (editor.value?.depicts || []).filter((d) => d.q && !have.has(d.q)).map((d) => proposalRow({ key: `e:${d.q}`, q: d.q, label: d.label || d.q, bronnen: ["eigen"] }));
+  const extra = (editor.value?.depicts || []).filter((d) => d.q && !have.has(d.q)).map((d) => proposalRow({ key: `e:${d.q}`, q: d.q, label: d.label || d.q, bronnen: ["eigen"], ...extraInfo[d.q] }));
   return [...rows, ...extra];
 });
+// Those items get their Wikidata description and label in the language of the interface too, like
+// the other rows (describeRows, free and cached; Olaf 6-12-2026: "zon" and "wolk" had none).
+const extraInfo = reactive({});
+watch(
+  () => (editor.value?.depicts || []).map((d) => d.q).filter((q) => q && !(q in extraInfo) && !proposals.value.some((row) => row.q === q)),
+  async (missing) => {
+    if (!missing.length) return;
+    const rows = missing.map((q) => ({ q }));
+    for (const q of missing) extraInfo[q] = {}; // asked once
+    await describeRows(rows, language);
+    for (const row of rows) extraInfo[row.q] = Object.fromEntries(Object.entries(row).filter(([key]) => key !== "q"));
+  },
+  { immediate: true },
+);
 // A row's tick box is whether its item is in 'depicts' of the Commons concept: ticking adds it,
 // unticking removes it, both saved at once.
 function proposalRow(fields) {
@@ -1833,9 +1848,9 @@ async function chooseOther(row, hit) {
 async function hideProposal(row) {
   const wasIn = row.checked;
   if (wasIn) await editor.value?.removeDepicts(row.q, true);
-  hiddenProposals.value.push(row.key);
+  await editor.value?.hideProposal(row.q);
   proposalNote.show("warning", t("describe.proposal_hidden", { item: row.label }), async () => {
-    hiddenProposals.value = hiddenProposals.value.filter((key) => key !== row.key);
+    await editor.value?.hideProposal(row.q, false);
     if (wasIn) await editor.value?.addDepicts({ q: row.q, label: row.label });
   });
 }
@@ -1853,7 +1868,6 @@ watch(
   ([id], [before] = []) => {
     if (id !== before) {
       proposals.value = []; // nothing of the previous object's rows stays
-      hiddenProposals.value = [];
       otherFor.value = null;
       proposalNote.clear();
     }

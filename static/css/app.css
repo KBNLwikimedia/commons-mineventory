@@ -599,14 +599,19 @@ details.cdx-accordion.cc-meer-uitleg .cdx-accordion__content { padding: 0.25rem 
 .cc-soort-kiezer.cdx-field { width: 30rem; max-width: 100%; margin: 0; }
 /* The menu of every Wikidata search (WikidataLookup, KindPicker) compact (wish Olaf 6-12-2026): name and
    (Q-id) on one line with the Wikidata description small behind it, cut off with "…". */
-.cc-wikidata-menu .cdx-menu-item { min-height: 0; padding: 0.15rem 0.6rem; font-size: var(--font-size-small, 0.875rem); line-height: 1.35; }
+/* The spacing Olaf liked (6-12-2026), the same in every Wikidata menu. More specific than Codex' own
+   rules, which load after app.css on the dev server and would otherwise win in some places. */
+.cc-wikidata-menu .cdx-menu .cdx-menu-item { min-height: 0; padding: 0.15rem 0.6rem; font-size: var(--font-size-small, 0.875rem); line-height: 1.35; }
 .cc-wikidata-menu .cdx-menu-item__content { min-width: 0; width: 100%; }
+/* The Q-id on the right of each row, a link to Wikidata (WikidataMenuItem.vue, wish Olaf 6-12-2026). */
+.cc-wikidata-menu .cc-wikidata-regel { display: flex; align-items: center; gap: 0.5rem; }
+.cc-wikidata-menu .cc-wikidata-regel-q { flex: none; margin-left: auto; font-size: var(--font-size-x-small, 0.75rem); color: var(--color-progressive, #36c); }
+.cc-wikidata-menu .cc-wikidata-regel-q:hover { text-decoration: underline; }
 .cc-wikidata-menu .cdx-menu-item__text { display: flex; align-items: baseline; gap: 0.3rem; min-width: 0; width: 100%; }
 .cc-wikidata-menu .cdx-menu-item__text__label, .cc-wikidata-menu .cdx-menu-item__text__supporting-text { flex: none; white-space: nowrap; }
 .cc-wikidata-menu .cdx-menu-item__text__supporting-text { font-size: var(--font-size-x-small, 0.75rem); }
 .cc-wikidata-menu .cdx-menu-item__text__description { flex: 1 1 auto; min-width: 0; font-size: var(--font-size-x-small, 0.75rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-wikidata-menu .cdx-menu__group__meta { padding: 0.3rem 0.6rem 0.1rem; font-size: var(--font-size-x-small, 0.75rem); }
-.cc-wikidata-menu .cdx-menu-item__content:has(.cdx-thumbnail) .cdx-menu-item__text { align-self: center; }
 .cc-wikidata-menu .cdx-menu__group .cdx-menu__group__description { display: block; font-size: var(--font-size-x-small, 0.75rem); color: var(--color-subtle, #54595d); font-weight: 400; }
 .cc-wikidata-menu .cdx-menu__group .cdx-menu__group__label { font-size: var(--font-size-small, 0.875rem); font-weight: 700; }
 /* In a menu with groups (KindPicker) the items indented with a bullet, so the group's title and
@@ -1357,7 +1362,10 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: var(--font-size-small, 0
 .cc-sdc-duim { width: 2.5rem; height: 2.5rem; object-fit: contain; background: #fff; border: 1px solid var(--cc-rand, #c8ccd1); }
 .cc-sdc-waarheen { color: var(--color-subtle, #54595d); }
 /* The item's Wikidata description as a column (wish Olaf 13-11-2026). */
-.cc-sdc-beschrijving { flex: 1 1 10rem; min-width: 0; color: var(--color-subtle, #54595d); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-sdc-beschrijving { flex: 1 1 10rem; min-width: 0; color: var(--color-subtle, #54595d); display: flex; align-items: center; gap: 0.15rem; }
+/* The text is cut off with "…"; the language mark after it stays in view. */
+.cc-sdc-beschrijving-tekst { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-sdc-beschrijving > .cc-taal-vervanger { flex: none; }
 .cc-sdc-rij .cc-sdc-status { margin-left: 0; flex: none; }
 .cc-origineel-concept { margin-bottom: 0.5rem; }
 /* Step 1 as a table with fixed columns (wish Olaf 13-11-2026): tick box, image, item, Q-id,
@@ -1365,7 +1373,8 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: var(--font-size-small, 0
 .cc-sdc-blok .cc-sdc-tabelkop { padding: 0 0.5rem 0.2rem; font-weight: bold; color: var(--color-subtle, #54595d); border-bottom: 1px solid var(--cc-rand, #c8ccd1); margin-bottom: 3px; }
 .cc-sdc-blok .cc-sdc-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cc-sdc-blok .cc-sdc-q { font-variant-numeric: tabular-nums; }
-.cc-sdc-blok .cc-sdc-beschrijving { font-size: var(--font-size-x-small, 0.75rem); line-height: 1.3; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cc-sdc-blok .cc-sdc-beschrijving { font-size: var(--font-size-x-small, 0.75rem); line-height: 1.3; align-items: flex-start; }
+.cc-sdc-blok .cc-sdc-beschrijving-tekst { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cc-sdc-blok .cc-sdc-status { line-height: 1.3; }
 .cc-sdc-blok .cc-sdc-actie { text-align: right; }
 .cc-sdc-blok .cc-sdc-kies { margin-left: 0; }

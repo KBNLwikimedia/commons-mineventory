@@ -24,7 +24,9 @@
         <slot name="source" />
       </div>
       <span class="cc-klein cc-sdc-q"><qid-link :q="row.q" /></span>
-      <span class="cc-klein cc-sdc-beschrijving">{{ row.beschrijving }}<language-mark :lang="row.beschrijvingTaal" /></span>
+      <!-- The language mark outside the text that is cut off with "…", so a long description in another
+           language still shows it (Olaf 6-12-2026). -->
+      <span class="cc-klein cc-sdc-beschrijving"><span class="cc-sdc-beschrijving-tekst">{{ row.beschrijving }}</span><language-mark :lang="row.beschrijvingTaal" /></span>
       <span v-if="$slots.default" class="cc-klein cc-sdc-locatie"><slot /></span>
       <cdx-button action="destructive" weight="quiet" size="small" :aria-label="t('original.hide_row', { item: row.label })" v-tooltip="t('original.hide_row', { item: row.label })" @click="emit('hide')">
         <cdx-icon :icon="cdxIconTrash" size="small" />
@@ -33,7 +35,6 @@
     <!-- Another item for this row: search Wikidata (free) and pick. -->
     <div v-if="searching" class="cc-origineel-zoek cc-sdc-objecten">
       <wikidata-lookup
-        images
         :start="row.terms?.[0] || row.label"
         :label="t('original.search_placeholder')"
         :placeholder="t('original.search_placeholder')"

@@ -394,6 +394,15 @@ async function removeDepicts(q, persist = false) {
 }
 // What 'depicts' of the concept holds now: the tab "Beeldt af (P180)" ticks its proposals by it.
 const depicts = computed(() => draft.value?.beeldt_af || []);
+// Proposals thrown away with the bin (Q-ids), kept with the concept so they stay away after a reload
+// (Olaf 6-12-2026); `on` false brings one back (Undo).
+const hiddenProposals = computed(() => draft.value?.voorstellen_verborgen || []);
+async function hideProposal(q, on = true) {
+  if (!draft.value) await reload();
+  const now = draft.value.voorstellen_verborgen || [];
+  draft.value.voorstellen_verborgen = on ? [...new Set([...now, q])] : now.filter((one) => one !== q);
+  await save();
+}
 const rendering = ref(false);
 const renderError = ref("");
 const renderLater = useDebounce(800);
@@ -453,6 +462,7 @@ function fill(data) {
     image_extracted: data.image_extracted,
     merk_bevestigd: data.merk_bevestigd || "",
     sdc_waarden: data.sdc_waarden || {},
+    voorstellen_verborgen: data.voorstellen_verborgen || [],
   }));
   lastSaved = JSON.stringify(bodyOf(draft.value));
 }
@@ -640,5 +650,5 @@ async function copy(text) {
   }
 }
 
-defineExpose({ reload, addDepicts, removeDepicts, depicts, openEdit });
+defineExpose({ reload, addDepicts, removeDepicts, depicts, hiddenProposals, hideProposal, openEdit });
 </script>

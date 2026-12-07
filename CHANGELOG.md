@@ -5,6 +5,20 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.57.2] - 2026-12-07
+
+### Gewijzigd
+
+- In de keuzelijsten van de Wikidata-zoekvelden en de soortkiezer staat het Q-nummer rechts in elke regel, als link naar het item op Wikidata (nieuw tabblad); een klik erop kiest niets, een klik op de rest van de regel kiest het item zoals altijd. Eén gedeeld onderdeel voor zo'n regel: `WikidataMenuItem.vue` (wens Olaf 6-12-2026).
+- Geen plaatjes (P18) meer in die keuzelijsten (Olaf: niet nodig; backlog 18m).
+- Alle Wikidata-keuzelijsten hebben dezelfde regelafstand, die van *Zelf een Wikidata-item toevoegen* (wens Olaf); de regel (`.cc-wikidata-menu .cdx-menu .cdx-menu-item`) is nu specifieker dan die van Codex, zodat ze ook op de dev-server overal geldt.
+
+### Opgelost
+
+- Een voorstel voor *Beeldt af* dat je met de prullenbak weghaalde, kwam na herladen terug (bijvoorbeeld *Cloudy Sky*): het werd alleen in de pagina onthouden. Nu staat het bij het Commons-concept van de uitsnede (`voorstellen_verborgen`), zoals bij de hele afbeelding (`verborgen`); *Ongedaan maken* haalt het er weer uit (Olaf 6-12-2026). Wat je vóór deze versie weggooide, gooi je nog één keer weg.
+- Items die al in *Beeldt af* van het concept stonden maar niet bij de voorstellen (zoals *zon* en *wolk*, zelf gezocht) hadden geen Wikidata-omschrijving; die komt nu ook, in de taal van de interface (`describeRows`).
+- Het taalicoontje bij een omschrijving in een andere taal viel weg als de tekst werd afgekapt met …; het staat nu buiten de afgekapte tekst (voorstellen en *Gegevens van deze afbeelding*).
+
 ## [0.57.1] - 2026-12-06
 
 ### Gewijzigd

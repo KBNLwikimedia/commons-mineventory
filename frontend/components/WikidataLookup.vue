@@ -4,7 +4,7 @@
   a short pause, at least two letters, older answers ignored) the hits come in its menu: the label,
   the Q-id in brackets and the description, small, cut off with "…", as in KindPicker.vue.
   Choosing a hit emits "select" with the hit ({q, label, beschrijving}).
-  - images: a thumbnail (P18) of each item in the menu (Codex' menu thumbnail).
+  No thumbnails in the menu (Olaf 6-12-2026: not needed); the Q-id on the right opens the item.
   - fill: after a choice the field shows the chosen label (a value being edited); without it the
     field empties itself (adding an item).
   - start: a text to search for at once when the field appears (another item for a row).
@@ -21,7 +21,7 @@
     :selected="selected"
     :input-value="text"
     :menu-items="menuItems"
-    :menu-config="{ visibleItemLimit: 10, showThumbnail: images, hideDescriptionOverflow: true }"
+    :menu-config="{ visibleItemLimit: 10, hideDescriptionOverflow: true }"
     :id="id || undefined"
     :start-icon="cdxIconSearch"
     :placeholder="placeholder"
@@ -32,6 +32,8 @@
     @update:selected="picked"
     @keydown.enter.prevent
   >
+    <!-- Each row with the Q-id on the right as a link to Wikidata (WikidataMenuItem.vue). -->
+    <template #menu-item="{ menuItem }"><wikidata-menu-item :item="menuItem" /></template>
     <!-- While waiting: "searching", not "nothing found" (the answer is not there yet). -->
     <template #no-results>{{ state === "none" ? t("describe.search_none", { term: (text || "").trim() }) : t("describe.search_busy") }}</template>
   </cdx-lookup>
@@ -42,14 +44,13 @@ import { computed, inject, nextTick, onMounted, ref } from "vue";
 import { CdxLookup } from "@wikimedia/codex";
 import { cdxIconSearch } from "@wikimedia/codex-icons";
 import { useT } from "../i18n.js";
-import { itemImage } from "../wikidata.js";
 import { useWikidataSearch } from "../wikidata-search.js";
+import WikidataMenuItem from "./WikidataMenuItem.vue";
 
 const props = defineProps({
   label: { type: String, required: true },
   placeholder: { type: String, default: "" },
   disabled: { type: Boolean, default: false },
-  images: { type: Boolean, default: false },
   fill: { type: Boolean, default: false },
   start: { type: String, default: "" },
   id: { type: String, default: "" },
@@ -68,9 +69,9 @@ const menuItems = computed(() =>
     return {
       value: hit.q,
       label: hit.label,
-      supportingText: mark ? `(${hit.q}) · ${mark}` : `(${hit.q})`,
+      q: hit.q,
+      supportingText: mark || undefined,
       description: hit.beschrijving || undefined,
-      thumbnail: props.images ? { url: itemImage(hit.q, 60) } : undefined,
       disabled: Boolean(mark),
     };
   }),

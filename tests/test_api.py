@@ -1270,3 +1270,14 @@ def test_subject_history(http):
     assert [h["onderwerp"] for h in restored["onderwerp_geschiedenis"]] == ["zon", "zonnetje"]
     wiped = http.delete(url + "/onderwerp/geschiedenis").get_json()
     assert wiped["gewist"] == 2 and wiped["object"]["onderwerp_geschiedenis"] == []
+
+
+def test_thrown_away_proposals_stay_away(http):
+    """Proposals for depicts thrown away with the bin are kept with the concept of the cut-out, so
+    they stay away after a reload (Olaf 6-12-2026); only Q-ids."""
+    obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
+    url = f"{PAGE}/objecten/{obj['id']}/commons"
+    assert http.get(url).get_json()["voorstellen_verborgen"] == []
+    assert http.patch(url, json={"voorstellen_verborgen": ["Q115175710"]}).get_json()["voorstellen_verborgen"] == ["Q115175710"]
+    assert http.get(url).get_json()["voorstellen_verborgen"] == ["Q115175710"]
+    assert http.patch(url, json={"voorstellen_verborgen": ["wolk"]}).status_code == 400

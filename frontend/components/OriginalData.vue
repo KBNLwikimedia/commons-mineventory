@@ -80,7 +80,7 @@
                 <a class="cc-sdc-label" :href="wikidataUrl(item.q)" target="_blank" rel="noopener">{{ item.label }}</a><language-mark :lang="item.labelTaal" />
                 <span class="cc-klein cc-sdc-q"><qid-link :q="item.q" /></span>
                 <!-- The item's description on Wikidata, in the language of the interface only (wish Olaf). -->
-                <span class="cc-klein cc-sdc-beschrijving">{{ item.description }}<language-mark :lang="item.descriptionTaal" /></span>
+                <span class="cc-klein cc-sdc-beschrijving"><span class="cc-sdc-beschrijving-tekst">{{ item.description }}</span><language-mark :lang="item.descriptionTaal" /></span>
                 <span class="cc-klein cc-sdc-status">
                   <span v-if="item.positions" class="cc-merkje">{{ t("original.with_position", { n: item.positions }) }}</span>
                   <template v-else-if="item.canAddPosition">
@@ -158,7 +158,7 @@
           </div>
           <!-- Another item, for what the AI did not find: on top, as "Search to add items" on Commons. -->
           <div class="cc-origineel-zoek cc-sdc-zoek">
-            <wikidata-lookup id="cc-origineel-eigen" images :placeholder="t('original.add_item_placeholder')" :label="t('original.add_item')" @select="addOwn" />
+            <wikidata-lookup id="cc-origineel-eigen" :placeholder="t('original.add_item_placeholder')" :label="t('original.add_item')" @select="addOwn" />
           </div>
           <busy-note v-if="resolving" :message="t('original.resolving')" />
           <p v-if="!proposalRows.length && !emptyRows.length && !resolving" class="cc-uitleg">{{ t("original.proposals_none") }}</p>

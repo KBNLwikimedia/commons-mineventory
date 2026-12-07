@@ -25,6 +25,7 @@
       @update:input-value="typed"
       @update:selected="picked"
     >
+      <template #menu-item="{ menuItem }"><wikidata-menu-item :item="menuItem" /></template>
       <template #no-results>{{ t("kinds.picker_none", { term: text.trim() }) }}</template>
     </cdx-lookup>
   </cdx-field>
@@ -36,6 +37,7 @@ import { CdxField, CdxLookup } from "@wikimedia/codex";
 import { useT } from "../i18n.js";
 import { MIN_LETTERS } from "../wikidata.js";
 import { useWikidataSearch } from "../wikidata-search.js";
+import WikidataMenuItem from "./WikidataMenuItem.vue";
 import { isKind, kindDescription, matchKinds, refreshKinds, sortedKinds, useKinds } from "../kinds.js";
 
 const props = defineProps({
@@ -63,7 +65,7 @@ const menuItems = computed(() => {
   const listed = found.map((kind) => ({
     value: kind.soort,
     label: kind.soort === props.selected ? t("kinds.picker_current", { name: kind.name }) : kind.own ? `${kind.name} · ${t("kinds.own_mark")}` : kind.name,
-    supportingText: kind.q ? `(${kind.q})` : undefined,
+    q: kind.q || undefined,
     description: describe(kind.q) || undefined,
   }));
   const groups = [];
@@ -71,7 +73,7 @@ const menuItems = computed(() => {
   if (typedText.length >= MIN_LETTERS && !full.value) {
     const fresh = hits.value.filter((hit) => !isKind(hit.q));
     const items = fresh.length
-      ? fresh.map((hit) => ({ value: NEW + hit.q, label: hit.label, supportingText: `(${hit.q})`, description: hit.beschrijving || undefined, hit }))
+      ? fresh.map((hit) => ({ value: NEW + hit.q, label: hit.label, q: hit.q, description: hit.beschrijving || undefined, hit }))
       : [{ value: "wikidata-state", label: state.value === "busy" ? t("describe.search_busy") : t("kinds.picker_wikidata_none", { term: typedText }), disabled: true }];
     groups.push({ label: t("kinds.picker_wikidata_title"), description: t("kinds.picker_wikidata_help"), items });
   }
