@@ -41,8 +41,8 @@
           @update:model-value="emit('toggle', obj.id)"
         >
           <!-- Double-click (or the pencil) to rename it, like a layer in Photoshop. -->
+          <template v-if="editingId === obj.id">
           <input
-            v-if="editingId === obj.id"
             ref="nameInput"
             v-model="draft"
             class="cc-object-naam-veld" :maxlength="LIMITS.short"
@@ -52,7 +52,8 @@
             @keydown.enter.prevent="saveName(obj)"
             @keydown.esc.prevent="editingId = null"
             @blur="saveName(obj)"
-          />
+          /><char-count :text="draft" :max="LIMITS.short" />
+          </template>
           <template v-else>
             <!-- A dot in the colour of the masks of its kind (wish Olaf). -->
             <span
@@ -115,6 +116,7 @@
 </template>
 
 <script setup>
+import CharCount from "./CharCount.vue";
 import { useDebounce } from "../timing.js";
 import { LIMITS } from "../limits.js";
 import { computed, inject, nextTick, ref, watch } from "vue";

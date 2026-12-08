@@ -56,7 +56,7 @@ class KindStore:
             "max_eigen": MAX_OWN,
         }
 
-    def add(self, q, nl="", en=""):
+    def add(self, q, nl="", en="", about=""):
         """Add a Wikidata item as an own kind. 400 for a wrong Q-id or no name; 409 when it is
         already a kind (fixed or own); 400 when there are MAX_OWN own kinds already."""
         require_qid(q)
@@ -71,7 +71,9 @@ class KindStore:
                 raise DetectionError("Deze soort is al toegevoegd.", status=409, code="kind_exists")
             if len(data["eigen"]) >= MAX_OWN:
                 raise DetectionError(f"Er zijn al {MAX_OWN} eigen soorten; verwijder er eerst een.", status=400, code="too_many_kinds")
-            data["eigen"].insert(0, {"soort": q, "q": q, **names, "toegevoegd_op": now_iso(ms=True)})
+            # The English Wikidata description goes along in the question to the AI (backlog 18q).
+            extra = {"omschrijving_en": " ".join(str(about).split())[:200]} if about and str(about).strip() else {}
+            data["eigen"].insert(0, {"soort": q, "q": q, **names, **extra, "toegevoegd_op": now_iso(ms=True)})
             self._write(data)
         return self.listing()
 

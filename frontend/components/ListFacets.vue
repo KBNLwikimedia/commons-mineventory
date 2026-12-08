@@ -14,8 +14,7 @@
         :placeholder="t('objects.search_placeholder')"
         :aria-label="searchLabel"
         v-tooltip="searchHelp"
-        @update:model-value="emit('update:query', $event)"
-      />
+        @update:model-value="emit('update:query', $event)" :maxlength="LIMITS.short" /><char-count :text="query" :max="LIMITS.short" />
       <p v-if="result" class="cc-uitleg cc-objecten-zoek-uitkomst">{{ result }}</p>
       <slot name="export" />
     </div>
@@ -36,6 +35,8 @@
 </template>
 
 <script setup>
+import CharCount from "./CharCount.vue";
+import { LIMITS } from "../limits.js";
 import { CdxAccordion, CdxField, CdxTextInput } from "@wikimedia/codex";
 import { cdxIconSearch } from "@wikimedia/codex-icons";
 import { useT } from "../i18n.js";

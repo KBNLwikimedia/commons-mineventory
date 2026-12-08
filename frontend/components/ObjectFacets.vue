@@ -15,8 +15,7 @@
         clearable
         :placeholder="t('objects.search_placeholder')"
         :aria-label="t('objects.search_label')"
-        v-tooltip="t('objects.page_search_help')"
-      />
+        v-tooltip="t('objects.page_search_help')" :maxlength="LIMITS.short" /><char-count :text="filters.query" :max="LIMITS.short" />
       <p v-if="result" class="cc-uitleg cc-objecten-zoek-uitkomst">{{ result }}</p>
       <slot name="export" />
     </div>
@@ -47,6 +46,8 @@
 </template>
 
 <script setup>
+import CharCount from "./CharCount.vue";
+import { LIMITS } from "../limits.js";
 import { computed, watch } from "vue";
 import { CdxCheckbox, CdxField, CdxTextInput, CdxToggleSwitch } from "@wikimedia/codex";
 import { cdxIconSearch } from "@wikimedia/codex-icons";

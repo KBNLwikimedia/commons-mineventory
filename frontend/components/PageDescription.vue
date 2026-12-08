@@ -39,7 +39,7 @@
           <cdx-field v-for="field in group.fields" :key="field">
             <template #label>{{ t(`page.field_${field}`) }}</template>
             <cdx-text-area v-if="group.long || field.startsWith('samenvatting')" v-model="draft[field]" :autosize="true" :maxlength="LIMITS.long" @keydown.esc.stop.prevent="cancel" />
-            <cdx-text-input v-else v-model="draft[field]" :maxlength="LIMITS.long" @keydown.esc.stop.prevent="cancel" @keydown.enter="save" />
+            <cdx-text-input v-else v-model="draft[field]" :maxlength="LIMITS.long" @keydown.esc.stop.prevent="cancel" @keydown.enter="save" /><char-count :text="draft[field]" :max="LIMITS.long" />
             <!-- A Commons caption may hold at most 250 characters: count while you edit (wish Olaf). -->
             <template v-if="captionField(field)" #help-text>
               <span :class="{ 'cc-te-lang': captionLength(field) > CAPTION_MAX }">{{ t(captionLength(field) > CAPTION_MAX ? "page.caption_too_long" : "original.caption_count", { n: captionLength(field), max: CAPTION_MAX }) }}</span>
@@ -108,6 +108,7 @@
 </template>
 
 <script setup>
+import CharCount from "./CharCount.vue";
 import { LIMITS } from "../limits.js";
 import { computed, inject, nextTick, reactive, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxField, CdxIcon, CdxMessage, CdxTextArea, CdxTextInput } from "@wikimedia/codex";

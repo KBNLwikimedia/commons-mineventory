@@ -1263,12 +1263,25 @@ def test_kind_fixed_for_a_file(http):
     assert http.get(fixed_url).get_json()["vast"] == pinned
     result = http.post(url + "/beschrijving", json={"opnieuw": True}).get_json()["object"]
     assert result["beschrijving"]["soort"] == pinned and result["beschrijving"]["soort_door"] == "vast"
-    assert result["soort_geschiedenis"][0]["soort"] == ai_kind and result["soort_geschiedenis"][0]["door"] == "ai"
+    # The AI is told the fixed kind as a fact (backlog 18q), so it gives that kind itself.
+    assert all(h.get("soort") != pinned for h in result.get("soort_geschiedenis") or [])
     loose = http.delete(fixed_url).get_json()
     assert loose["vast"] is None and loose["eerder"] == pinned
     again = http.post(url + "/beschrijving", json={"opnieuw": True}).get_json()["object"]["beschrijving"]
     assert again["soort"] == ai_kind and again.get("soort_door", "ai") == "ai"
     assert http.get("/api/v1/bestand/X1/soort-vast").get_json()["code"] == "bad_mid"
+
+
+def test_a_fixed_kind_wins_over_another_kind_of_the_ai():
+    """When the AI still gives another kind (an own prompt without the rule), the fixed kind wins and
+    the AI's choice goes into the earlier kinds as the AI version (18p)."""
+    from cutter.beschrijving import DescriptionService
+
+    obj = {}
+    new = {"soort": "gravure", "tijdstempel": "t1"}
+    DescriptionService._fix_kind(obj, new, "prent")
+    assert new["soort"] == "prent" and new["soort_door"] == "vast"
+    assert obj["soort_geschiedenis"][0]["soort"] == "gravure" and obj["soort_geschiedenis"][0]["door"] == "ai"
 
 
 def test_subject_history(http):

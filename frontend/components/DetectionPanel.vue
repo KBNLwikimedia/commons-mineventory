@@ -317,7 +317,7 @@
         <!-- A hint for the AI (wish Olaf, 12-11-2026): SAM then looks for this word and keeps what lies under the click. -->
         <label class="cc-hint-veld">
           <span class="cc-hint-label">{{ t("panel.hint_label") }}</span>
-          <cdx-text-input clearable :model-value="hints.point" :maxlength="LIMITS.short" :placeholder="t('panel.hint_placeholder')" :disabled="busy || !pointMode" @update:model-value="emit('hint', { kind: 'point', text: $event })" />
+          <cdx-text-input clearable :model-value="hints.point" :maxlength="LIMITS.short" :placeholder="t('panel.hint_placeholder')" :disabled="busy || !pointMode" @update:model-value="emit('hint', { kind: 'point', text: $event })" /><char-count :text="hints.point" :max="LIMITS.short" />
         </label>
         <p class="cc-uitleg">{{ t("panel.point_help") }} <template v-if="hints.point.trim()">{{ t("panel.point_hint_help", { hint: hints.point.trim() }) }} </template>{{ cost(1) }}</p>
         <busy-note v-if="busy && where === 'point'" :message="t('busy.sam')" />
@@ -333,7 +333,7 @@
         <!-- With a hint the rectangle is searched for that word (paid); without one it stays free. -->
         <label class="cc-hint-veld">
           <span class="cc-hint-label">{{ t("panel.hint_label") }}</span>
-          <cdx-text-input clearable :model-value="hints.draw" :maxlength="LIMITS.short" :placeholder="t('panel.hint_placeholder')" :disabled="busy || !drawMode" @update:model-value="emit('hint', { kind: 'draw', text: $event })" />
+          <cdx-text-input clearable :model-value="hints.draw" :maxlength="LIMITS.short" :placeholder="t('panel.hint_placeholder')" :disabled="busy || !drawMode" @update:model-value="emit('hint', { kind: 'draw', text: $event })" /><char-count :text="hints.draw" :max="LIMITS.short" />
         </label>
         <p class="cc-uitleg">{{ t("panel.draw_help") }} <template v-if="hints.draw.trim()">{{ t("panel.draw_hint_help", { hint: hints.draw.trim() }) }} {{ cost(1) }}</template><template v-else>{{ t("panel.free") }}</template></p>
         <busy-note v-if="busy && where === 'draw'" :message="t('busy.sam')" />

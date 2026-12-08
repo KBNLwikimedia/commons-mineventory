@@ -22,7 +22,7 @@
            small search in names, Q-ids and descriptions (wish Olaf 8-12-2026). -->
       <div class="cc-soorten-balk">
         <cdx-toggle-button-group v-model="shown" class="cc-soorten-filter" :buttons="filterButtons" :aria-label="t('kinds.filter_label')" />
-        <cdx-search-input v-model="searchText" class="cc-soorten-zoek" clearable :placeholder="t('kinds.search_placeholder')" :aria-label="t('kinds.search_label')" @keydown.esc.stop="searchText = ''" />
+        <cdx-search-input v-model="searchText" class="cc-soorten-zoek" clearable :placeholder="t('kinds.search_placeholder')" :aria-label="t('kinds.search_label')" @keydown.esc.stop="searchText = ''" :maxlength="LIMITS.short" /><char-count :text="searchText" :max="LIMITS.short" />
       </div>
       <!-- Fixing a kind for this file (wish Olaf 8-12-2026): the pin on a row; the fixed kind on top. -->
       <p v-if="mid" class="cc-uitleg"><em-text :text="fixed ? t('kinds.fixed_help_on', { name: fixedName }) : t('kinds.fixed_help')" /></p>
@@ -66,6 +66,8 @@
 </template>
 
 <script setup>
+import CharCount from "./CharCount.vue";
+import { LIMITS } from "../limits.js";
 import LinkedText from "./LinkedText.vue";
 import { computed, inject, ref } from "vue";
 import { CdxButton, CdxIcon, CdxSearchInput, CdxToggleButtonGroup } from "@wikimedia/codex";

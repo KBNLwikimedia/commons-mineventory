@@ -56,12 +56,12 @@
       <template #title>{{ t("pagedescribe.steer_title") }}</template>
       <template #description>{{ steerSummary }}</template>
       <cdx-field class="cc-pagina-veld" :optional="true" :optional-flag="t('confirm.optional')">
-        <template #label>{{ t("pagedescribe.hint_label") }}</template>
+        <template #label>{{ t("pagedescribe.hint_label") }} <field-info topic="hint_info" :values="{ max: LIMITS.hint }" /></template>
         <template #help-text>{{ t(key("hint_help")) }}</template>
         <cdx-text-input v-model="hint" clearable :placeholder="t(key('hint_placeholder'))" :maxlength="LIMITS.hint" /><char-count :text="hint" :max="LIMITS.hint" />
       </cdx-field>
       <cdx-field class="cc-pagina-veld" :is-fieldset="true">
-        <template #label>{{ t("pagedescribe.effort_label") }}</template>
+        <template #label>{{ t("pagedescribe.effort_label") }} <field-info topic="effort_info" /></template>
         <template #help-text>{{ t("pagedescribe.effort_help") }}</template>
         <cdx-radio v-for="level in EFFORTS" :key="level" v-model="effort" name="cc-pagina-redeneren" :input-value="level">
           {{ t(`pagedescribe.effort_${level}`) }}<span v-if="paid" class="cc-kosten"> ({{ money(costs[level], language) }})</span>
@@ -75,7 +75,7 @@
         </template>
         <p class="cc-uitleg">{{ t(key("prompt_help")) }}</p>
         <p v-if="error" class="cc-klein cc-te-lang">{{ error }}</p>
-        <cdx-text-area v-model="draft" :rows="12" :maxlength="LIMITS.long" class="cc-eigen-prompt-veld" :disabled="!info || saving" :aria-label="t('pagedescribe.prompt_title')" />
+        <cdx-text-area v-model="draft" :rows="12" :maxlength="LIMITS.long" class="cc-eigen-prompt-veld" :disabled="!info || saving" :aria-label="t('pagedescribe.prompt_title')" /><char-count :text="draft" :max="LIMITS.long" />
         <!-- Your short description of it, kept with it and shown in the earlier prompts (wish Olaf 2-12-2026). -->
         <prompt-label-field v-model="label" :disabled="!labelEditable || saving" />
         <!-- Only a saved prompt (yours, or the app's) goes to the AI (wish Olaf 13-11-2026): a changed
@@ -106,6 +106,7 @@
 </template>
 
 <script setup>
+import FieldInfo from "./FieldInfo.vue";
 import { usePromptActions } from "../prompt.js";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";

@@ -1029,10 +1029,12 @@ def kinds_add():
     if body.get("terugzetten") is True:
         return jsonify(_kinds().restore())
     q = require_qid(_text_field(body, "q", "Geef 'q', het Q-id van een Wikidata-item."))
-    label = (_client().item_info([q]).get(q) or {}).get("label") or {}
+    info = _client().item_info([q]).get(q) or {}
+    label = info.get("label") or {}
     if not (label.get("nl") or label.get("en")):
         raise DetectionError("Dit Wikidata-item heeft geen naam in het Nederlands of Engels.", status=400, code="invalid_body")
-    return jsonify(_kinds().add(q, label.get("nl") or "", label.get("en") or "")), 201
+    about = (info.get("beschrijving") or {}).get("en") or ""
+    return jsonify(_kinds().add(q, label.get("nl") or "", label.get("en") or "", about)), 201
 
 
 @api.delete("/soorten/<q>")

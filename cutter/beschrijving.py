@@ -51,7 +51,7 @@ def _is_dict(data):
     return isinstance(data, dict)
 
 
-PROMPT_VERSION = 2  # 1: Dutch and English, wikidata_suggesties (0.1.0); 2: the cut-out's own caption (0.4.0)
+PROMPT_VERSION = 3  # 1: Dutch and English, wikidata_suggesties (0.1.0); 2: the cut-out's own caption (0.4.0); 3: fields in the order of thinking, rules for names, certainty, transcription and style, a fixed kind as a fact (0.59.0, backlog 18q)
 MARGIN = 0.25  # share of the box added on every side, so text around the image comes along
 MAX_MARGIN = 1.0  # the user may choose 0 to 100 % (in steps of 5 %)
 MAX_SIDE = 1024  # pixels of the image sent to the model
@@ -260,25 +260,60 @@ def kind_choices(own=()):
 
 KINDS_PROMPT = kind_choices()[1]
 
+KIND_RULE = "what kind of image the object is (its form, technique or genre, or the part of a page it is; not what it shows), one of: {kinds}. Give only the value before the brackets."
+KIND_RULE_FIXED = 'always "{key}": the user has fixed this kind for every cut-out of this file ({gloss}). Take it as a fact when you describe the object.'
+
+
+def prompt_kinds(own=(), fixed=None):
+    """The kinds as the model sees them (backlog 18q): (the values it may give, the rule for "soort"
+    in the prompt, {value: kind as stored}). A fixed kind keeps its Dutch name; an own kind gets its
+    readable name instead of a bare Q-id (made unique with -2, -3), with its Wikidata description.
+    With `fixed` (a kind fixed for the file, 18p) the only value is that kind, given as a fact."""
+    entries = [(kind, gloss, kind) for kind, (_, gloss) in KIND_INFO.items() if kind != "anders"]
+    taken = {kind for kind, _, _ in entries} | {"anders"}
+    for k in own:
+        name = " ".join(str(k.get("en") or k.get("nl") or k["q"]).replace('"', "").split()).lower()[:60] or k["q"]
+        key, n = name, 2
+        while key in taken:
+            key, n = f"{name}-{n}", n + 1
+        taken.add(key)
+        about = " ".join(str(k.get("omschrijving_en") or "").split())[:120]
+        entries.append((key, f"own kind: {about}" if about else "own kind", k["q"]))
+    entries.append(("anders", KIND_INFO["anders"][1], "anders"))
+    mapping = {key: value for key, _, value in entries}
+    if fixed:
+        key, gloss, value = next(((k, g, v) for k, g, v in entries if v == fixed), (fixed, fixed, fixed))
+        return [key], KIND_RULE_FIXED.format(key=key, gloss=gloss), {key: value}
+    return list(mapping), KIND_RULE.format(kinds=", ".join(f"{key} ({gloss})" for key, gloss, _ in entries)), mapping
+
+
+KIND_RULE_PROMPT = prompt_kinds()[1]
+# The order in which the model writes the four lengths: the longest first, so the shorter ones can
+# pick from it (each still written on its own).
+DESCRIBE_ORDER = ("uitgebreid", "normaal", "caption", "kort")
+
 SCHEMA = {
     "type": "object",
+    # In the order of thinking (backlog 18q, Olaf 8-12-2026): the model writes the fields in this
+    # order, so first it reads and looks, then it describes (the longest first), and only then it
+    # names and classifies; before, it chose the kind before it had looked.
     "properties": {
-        "soort": {"type": "string", "enum": KINDS},
-        "onderwerp": {"type": "string"},
-        "onderwerp_en": {"type": "string"},
-        "bedrijf_of_naam": {"type": ["string", "null"]},
         "tekst_in_beeld": {"type": ["string", "null"]},
         "tekst_rond_beeld": {"type": ["string", "null"]},
         # All four lengths of the description in one answer (wish Olaf 17-11-2026), as for the
         # whole image: the slider then switches between them for free.
-        **{f"beschrijving_{level}{suffix}": {"type": "string"} for level in ("kort", "normaal", "caption", "uitgebreid") for suffix in ("", "_en")},
+        **{f"beschrijving_{level}{suffix}": {"type": "string"} for level in DESCRIBE_ORDER for suffix in ("", "_en")},
+        "onderwerp": {"type": "string"},
+        "onderwerp_en": {"type": "string"},
+        "bedrijf_of_naam": {"type": ["string", "null"]},
+        "soort": {"type": "string", "enum": KINDS},
         "zekerheid": {"type": "string", "enum": ["hoog", "middel", "laag"]},
         "wikidata_suggesties": {"type": "array", "items": {"type": "string"}, "maxItems": MAX_SUGGESTIONS},
     },
     "required": [
-        "soort", "onderwerp", "onderwerp_en", "bedrijf_of_naam", "tekst_in_beeld", "tekst_rond_beeld",
-        *(f"beschrijving_{level}{suffix}" for level in ("kort", "normaal", "caption", "uitgebreid") for suffix in ("", "_en")),
-        "zekerheid", "wikidata_suggesties",
+        "tekst_in_beeld", "tekst_rond_beeld",
+        *(f"beschrijving_{level}{suffix}" for level in DESCRIBE_ORDER for suffix in ("", "_en")),
+        "onderwerp", "onderwerp_en", "bedrijf_of_naam", "soort", "zekerheid", "wikidata_suggesties",
     ],
     "additionalProperties": False,
 }
@@ -287,16 +322,20 @@ TEXT_FIELDS = ["soort", "onderwerp", "onderwerp_en", "bedrijf_of_naam", "tekst_i
 
 INSTRUCTIONS = """You look at a cut-out from an image on Wikimedia Commons. The cut-out shows one object (for example a coat of arms, portrait, figure, drawing, initial, map or photograph) with a margin around it; the object is in the middle.
 
-Answer in JSON with these fields:
-- soort: what kind of image the object is (its form, technique or genre, or the part of a page it is; not what it shows), one of: {kinds}. Give only the value before the brackets.
+Answer in JSON with these fields, in this order: first read and look, then describe, then name and classify.
+- tekst_in_beeld: the text that is legible inside the object itself, verbatim: keep the spelling, abbreviations and capitals as written (also old spelling), separate lines with " / " and write [?] for a part you cannot read. null if none.
+- tekst_rond_beeld: legible text directly above, below or beside the object in the margin, verbatim in the same way. null if none.
+{descriptions}
 - onderwerp: what is depicted, as a short Dutch noun phrase of 2 to 8 words without an article, e.g. "wapen van de familie Van Bronckhorst", "heilige Catharina met rad". This becomes the caption.
 - onderwerp_en: the same in English, e.g. "Coat of arms of the Van Bronckhorst family". This starts the new file name.
 - bedrijf_of_naam: the person, family, company or place it belongs to, if a name is legible or clearly given in the context; otherwise null. Do not guess.
-- tekst_in_beeld: the text that is legible inside the object itself, verbatim. null if none.
-- tekst_rond_beeld: legible text directly above, below or beside the object in the margin, verbatim. null if none.
-{descriptions}
-- zekerheid: hoog, middel or laag: how sure you are about the name and the description.
+- soort: {kind_rule}
+- zekerheid: how sure you are about the subject and the description: hoog (clearly visible and recognised, or confirmed by legible text or the context), middel (probably right, but partly interpreted), laag (largely guessed, or the image is unclear or damaged).
 - wikidata_suggesties: short English search terms (at most {max_suggestions}) for Wikidata items of what this cut-out depicts: {terms_rule} One concept per term, singular, as a Wikidata label would be (e.g. "coat of arms", "Catherine of Alexandria", "flying boat", "propeller", "hat"). Search terms only, never Q-ids.
+
+Rules for all texts:
+- Name a specific person, saint, place, building or event only when legible text, the context below or unambiguous attributes support it (e.g. a wheel for Catherine of Alexandria); otherwise describe it generally ("a saint with a book", "a man in a hat").
+- Describe what is there, in plain language. Do not begin with "Op deze afbeelding zien we", "Dit is een afbeelding van", "This image shows" or the like. Use the present tense, and name the technique (engraving, woodcut, lithograph, photograph, drawing, painting) where it can be seen.
 
 The image is {title} on Wikimedia Commons. Context from the file page (may be incomplete or wrong, do not treat it as the truth):
 - Description: {description}
@@ -1049,20 +1088,20 @@ def object_schema(detail=DEFAULT_DETAIL, kinds=None):
     schema["properties"]["wikidata_suggesties"]["maxItems"] = OBJECT_TERM_LEVELS[detail][0]
     return schema
 OBJECT_SUMMARY_LINES = "\n".join(
-    f"- beschrijving_{level}: {rule}\n- beschrijving_{level}_en: {rule_en}" for level, (rule, rule_en) in OBJECT_DESCRIPTION_LEVELS.items()
-) + "\n  The four beschrijving lengths are separate descriptions of the same cut-out: write each one on its own, do not just cut a longer one."
+    f"- beschrijving_{level}: {OBJECT_DESCRIPTION_LEVELS[level][0]}\n- beschrijving_{level}_en: {OBJECT_DESCRIPTION_LEVELS[level][1]}" for level in DESCRIBE_ORDER
+) + "\n  The four beschrijving lengths are separate descriptions of the same cut-out, the longest first: write each one on its own, do not just cut a longer one."
 # The fields of the stored description that show the chosen length.
 OBJECT_SHOWN = (("nl", "beschrijving"), ("en", "beschrijving_en"))
 
 
-def build_prompt(file, caption=None, hint=None, page_text=None, group=None, members_context=None, surroundings=False, description_level=DEFAULT_DESCRIPTION_LEVEL, clue="", detail=DEFAULT_DETAIL, kinds_text=KINDS_PROMPT):
+def build_prompt(file, caption=None, hint=None, page_text=None, group=None, members_context=None, surroundings=False, description_level=DEFAULT_DESCRIPTION_LEVEL, clue="", detail=DEFAULT_DETAIL, kind_rule=KIND_RULE_PROMPT):
     # All four lengths are asked at once (wish Olaf 17-11-2026); description_level only says
     # which one is shown, so it no longer changes the question.
     caption = " ".join((caption or "").split())[:CONTEXT_CHARS]
     most, terms_rule = OBJECT_TERM_LEVELS.get(detail) or OBJECT_TERM_LEVELS[DEFAULT_DETAIL]
     prompt = INSTRUCTIONS.format(
         descriptions=OBJECT_SUMMARY_LINES,
-        kinds=kinds_text,
+        kind_rule=kind_rule,
         max_suggestions=most,
         terms_rule=terms_rule,
         title=f'"{file.get("naam") or file.get("titel")}"',
@@ -1167,7 +1206,9 @@ def parse_answer(text, max_suggestions=MAX_SUGGESTIONS, kinds=None):
         value = data.get(key)
         # Capped: an answer can never be longer than a field reasonably is (MAX_FIELD).
         result[key] = " ".join(value.split())[:MAX_FIELD] if isinstance(value, str) and value.strip() else None
-    if result["soort"] not in (kinds or KINDS):
+    if isinstance(kinds, dict):  # the values the model saw (prompt_kinds) -> the kinds as stored
+        result["soort"] = kinds.get(result["soort"]) or ("anders" if "anders" in kinds.values() else next(iter(kinds.values()), "anders"))
+    elif result["soort"] not in (kinds or KINDS):
         result["soort"] = "anders"
     if result["zekerheid"] not in ("hoog", "middel", "laag"):
         result["zekerheid"] = "laag"
@@ -1349,6 +1390,11 @@ class DescriptionService:
     def _kind_choices(self):
         return kind_choices(self.kinds.own() if self.kinds else ())
 
+    def _prompt_kinds(self, file):
+        """The kinds as the model sees them for this file (prompt_kinds), with its fixed kind."""
+        fixed = self.kinds.fixed_for(file.get("mid")) if self.kinds and file.get("mid") else None
+        return prompt_kinds(self.kinds.own() if self.kinds else (), fixed), fixed
+
     def _model(self, file, wanted):
         choice = choose_model(file, self.config)
         if wanted in (None, "", "auto"):
@@ -1453,7 +1499,8 @@ class DescriptionService:
         members_context = group_context(obj) if group else ""
         surroundings = bool(group) and margin > 0
         clue, clue_source = detection_clue(obj)
-        standard = build_prompt(file, self._caption(obj), hint, page_text, group, members_context, surroundings, description_level, clue, detail, self._kind_choices()[1])
+        (kind_values, kind_rule, kind_map), fixed_kind = self._prompt_kinds(file)
+        standard = build_prompt(file, self._caption(obj), hint, page_text, group, members_context, surroundings, description_level, clue, detail, kind_rule)
         own = ((obj.get("prompt_eigen") or {}).get("tekst") or "").strip()
         prompt = (own + quoted_hint(hint) if hint else own) if own else standard
         return {
@@ -1468,6 +1515,9 @@ class DescriptionService:
             "group": group,
             "members_context": members_context,
             "surroundings": surroundings,
+            "kind_values": kind_values,
+            "kind_map": kind_map,
+            "fixed_kind": fixed_kind,
         }
 
     def prompt_preview(self, file, n, object_id, hint=None, margin=None, group_focus=True, description_level=None, detail=None):
@@ -1570,6 +1620,8 @@ class DescriptionService:
             key_hint += f"|detail={detail}"
         if question["clue"]:  # the clue (name, label or search term) is part of the question
             key_hint += f"|aanwijzing detectie: {hashlib.sha1(question['clue'].encode()).hexdigest()[:12]}"
+        if question["fixed_kind"]:  # a kind fixed for the file is part of the question (18p, 18q)
+            key_hint += f"|soort vast: {question['fixed_kind']}"
         if question["own"]:  # another prompt is another question
             key_hint += f"|eigen prompt: {hashlib.sha1(question['own'].encode()).hexdigest()[:12]}"
         path = self._cache_path(file, n, obj, choice["model"], key_hint, margin, page_text, effort)
@@ -1585,10 +1637,9 @@ class DescriptionService:
             data_url, size = crop_with_margin(self._source_image(file, n), page["breedte"], obj["box"], margin)
             prompt = question["prompt"]
 
-            kinds = self._kind_choices()[0]
-            body = self.vision.describe(choice["model"], prompt, data_url, self.objects.public(file, n, obj), effort, object_schema(detail, kinds))
+            body = self.vision.describe(choice["model"], prompt, data_url, self.objects.public(file, n, obj), effort, object_schema(detail, question["kind_values"]))
             tokens, amount = self._tokens_and_cost(body, choice["model"], effort)
-            answer = parse_answer(output_text(body), OBJECT_TERM_LEVELS[detail][0], kinds)
+            answer = parse_answer(output_text(body), OBJECT_TERM_LEVELS[detail][0], question["kind_map"])
             description = {
                 **answer,
                 # Which length is shown: set by show_object_length below (all four are there).

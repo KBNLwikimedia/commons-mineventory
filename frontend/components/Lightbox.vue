@@ -78,7 +78,7 @@
           </h3>
           <!-- Edit by hand while looking at the image: Opslaan or Annuleren. -->
           <template v-if="editing === item.key">
-            <cdx-text-area v-model="draft" :aria-label="item.label" :maxlength="LIMITS.long" autosize class="cc-lightbox-bewerk" @keydown.esc.stop.prevent="cancelEdit" />
+            <cdx-text-area v-model="draft" :aria-label="item.label" :maxlength="LIMITS.long" autosize class="cc-lightbox-bewerk" @keydown.esc.stop.prevent="cancelEdit" /><char-count :text="draft" :max="LIMITS.long" />
             <div class="cc-knoppen">
               <cdx-button action="progressive" weight="primary" :disabled="draft.trim() === (item.text || '').trim()" @click="saveEdit(item)">{{ t("actions.save_short") }}</cdx-button>
               <cdx-button @click="cancelEdit">{{ t("actions.cancel") }}</cdx-button>
@@ -93,6 +93,7 @@
 </template>
 
 <script setup>
+import CharCount from "./CharCount.vue";
 import { LIMITS } from "../limits.js";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { CdxButton, CdxDialog, CdxIcon, CdxProgressBar, CdxTextArea } from "@wikimedia/codex";

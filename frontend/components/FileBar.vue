@@ -8,8 +8,7 @@
           :start-icon="cdxIconSearch"
           :placeholder="t('input.placeholder')"
           :aria-label="t('input.label')"
-          clearable
-        />
+          clearable :maxlength="LIMITS.url" /><char-count :text="text" :max="LIMITS.url" />
         <template #label>{{ t("input.label") }}</template>
       </cdx-field>
       <cdx-button action="progressive" weight="primary" type="submit" :disabled="loading || !text.trim()">
@@ -151,6 +150,8 @@
 </template>
 
 <script setup>
+import CharCount from "./CharCount.vue";
+import { LIMITS } from "../limits.js";
 import { pageImage } from "../api.js";
 import { plainText } from "../emphasis.js";
 import { computed, inject, ref, watch } from "vue";

@@ -53,7 +53,7 @@
         <template #label>{{ t("locate.words_label") }}</template>
         <template #help-text>{{ t("locate.words_help") }}</template>
         <div v-for="(term, i) in terms" :key="i" class="cc-lokaliseren-woord">
-          <cdx-text-input v-model="words[i]" :maxlength="LIMITS.short" clearable :aria-label="t('locate.word_for', { term: term.term })" />
+          <cdx-text-input v-model="words[i]" :maxlength="LIMITS.short" clearable :aria-label="t('locate.word_for', { term: term.term })" /><char-count :text="words[i]" :max="LIMITS.short" />
           <span v-if="words[i].trim() && words[i].trim().toLowerCase() !== term.en.toLowerCase()" class="cc-klein">
             {{ t("locate.counts_as", { term: term.term }) }} · <button type="button" class="cc-link" @click="words[i] = term.en">{{ t("locate.word_back") }}</button>
           </span>
@@ -65,6 +65,7 @@
 </template>
 
 <script setup>
+import CharCount from "./CharCount.vue";
 import { useDebounce } from "../timing.js";
 import { LIMITS } from "../limits.js";
 import { computed, ref, watch } from "vue";

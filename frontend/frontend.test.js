@@ -1902,3 +1902,33 @@ describe("a kind fixed for a file (kinds.js)", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("FieldInfo (the (i) of a setting of AI steering)", () => {
+  it("takes every paragraph p1, p2, … of its topic, with the values filled in", async () => {
+    const { default: FieldInfo } = await import("./components/FieldInfo.vue");
+    const texts = { "x.title": "X", "x.label": "About X", "x.p1": "one", "x.p2": "two of {max}" };
+    const t = (key, params = {}) => translate(texts, key, params);
+    const info = mount(FieldInfo, { props: { topic: "x", values: { max: 300 } }, global: { provide: { t, language: "nl" }, stubs: { InfoDialog: { props: ["paragraphs", "title"], template: "<p>{{ title }}: {{ paragraphs.join('|') }}</p>" } } } });
+    expect(info.text()).toBe("X: one|two of 300");
+    for (const lang of [nl, en]) for (const topic of ["effort_info", "hint_info"]) expect(lang[`${topic}.p1`]).toBeTruthy();
+  });
+});
+
+describe("every free text field has a limit and the counter (wish Olaf 8-12-2026)", () => {
+  it("each text input or text area in a component has :maxlength from LIMITS and a CharCount", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const dir = path.resolve("frontend/components");
+    const missing = [];
+    for (const name of fs.readdirSync(dir).filter((f) => f.endsWith(".vue"))) {
+      const source = fs.readFileSync(path.join(dir, name), "utf8");
+      for (const match of source.matchAll(/<(cdx-text-input|cdx-text-area|cdx-search-input|cdx-lookup|input|textarea)\b[^>]*>/gs)) {
+        const tag = match[0];
+        if (match[1] === "input" && /type="(?!text|search)/.test(tag)) continue;
+        if (!/:maxlength="LIMITS\.\w+"/.test(tag)) missing.push(`${name}: no limit: ${tag.slice(0, 60)}`);
+      }
+      if (/:maxlength="LIMITS/.test(source) && !/<char-count\b/.test(source)) missing.push(`${name}: no counter`);
+    }
+    expect(missing).toEqual([]);
+  });
+});

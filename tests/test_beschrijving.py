@@ -780,3 +780,35 @@ def test_earlier_descriptions_keep_each_text_once(objects, album, tmp_path):
     assert len(stored["beschrijving_geschiedenis"]) == 1
     old = {**stored, "beschrijving_geschiedenis": [dict(stored["beschrijving_geschiedenis"][0], onderwerp=s) for s in ("a", "b", "c")]}
     assert prune_history(old) == 2 and len(old["beschrijving_geschiedenis"]) == 1
+
+
+def test_prompt_in_the_order_of_thinking_with_its_rules():
+    """Backlog 18q: first read, then describe (longest first), then name and classify; rules for
+    names, certainty, transcription and style."""
+    from cutter.beschrijving import SCHEMA, build_prompt, prompt_kinds
+
+    order = list(SCHEMA["properties"])
+    assert order.index("tekst_in_beeld") < order.index("beschrijving_uitgebreid") < order.index("beschrijving_kort") < order.index("onderwerp") < order.index("soort") < order.index("zekerheid")
+    assert SCHEMA["required"] == order
+    prompt = build_prompt({"naam": "x"})
+    assert prompt.index("- tekst_in_beeld") < prompt.index("- beschrijving_uitgebreid:") < prompt.index("- onderwerp:") < prompt.index("- soort:")
+    for rule in ('" / "', "[?]", "unambiguous attributes", "hoog (clearly visible", "Op deze afbeelding zien we", "present tense"):
+        assert rule in prompt
+    # Own kinds: a readable name with their description, mapped back to the Q-id.
+    own = [{"q": "Q1056001", "en": "Bookplate", "omschrijving_en": "small print in a book"}, {"q": "Q5", "en": "prent"}]
+    values, rule, mapping = prompt_kinds(own)
+    assert "bookplate (own kind: small print in a book)" in rule and "Q1056001" not in rule
+    assert mapping["bookplate"] == "Q1056001" and mapping["prent-2"] == "Q5" and mapping["prent"] == "prent"
+    assert values[-1] == "anders"
+    # A kind fixed for the file: the only value, given as a fact.
+    values, rule, mapping = prompt_kinds(own, fixed="Q1056001")
+    assert values == ["bookplate"] and mapping == {"bookplate": "Q1056001"} and "fixed this kind" in rule
+    assert "fixed this kind" in build_prompt({"naam": "x"}, kind_rule=rule)
+
+
+def test_answer_kind_maps_back_to_the_stored_kind():
+    from cutter.beschrijving import parse_answer
+
+    answer = '{"soort": "bookplate", "onderwerp": "ex libris", "zekerheid": "hoog", "beschrijving_normaal": "x"}'
+    assert parse_answer(answer, 10, {"bookplate": "Q1056001", "anders": "anders"})["soort"] == "Q1056001"
+    assert parse_answer(answer.replace("bookplate", "iets"), 10, {"bookplate": "Q1056001", "anders": "anders"})["soort"] == "anders"

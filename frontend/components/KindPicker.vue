@@ -22,12 +22,14 @@
       :menu-config="{ visibleItemLimit: 12, hideDescriptionOverflow: true, footer: typedLong && !full ? moreItem : null }"
       :placeholder="t('kinds.picker_placeholder')"
       :disabled="disabled"
+      :maxlength="LIMITS.short"
       @update:input-value="typed"
       @update:selected="picked"
     >
       <template #menu-item="{ menuItem }"><wikidata-menu-item :item="menuItem" @more="loadMore" /></template>
       <template #no-results>{{ t("kinds.picker_none", { term: text.trim() }) }}</template>
     </cdx-lookup>
+    <char-count :text="text" :max="LIMITS.short" />
   </cdx-field>
 </template>
 
@@ -38,6 +40,8 @@ import { useT } from "../i18n.js";
 import { MIN_LETTERS } from "../wikidata.js";
 import { MORE, SEARCH, loadMoreInto, useWikidataSearch } from "../wikidata-search.js";
 import WikidataMenuItem from "./WikidataMenuItem.vue";
+import CharCount from "./CharCount.vue";
+import { LIMITS } from "../limits.js";
 import { isKind, kindDescription, matchKinds, refreshKinds, sortedKinds, useKinds } from "../kinds.js";
 
 const props = defineProps({

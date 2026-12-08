@@ -393,12 +393,15 @@ h4.cc-blok-kop { font-size: var(--font-size-medium, 1rem); }
 .cc-concept-kop { display: flex; gap: 1.5rem; align-items: flex-start; margin-top: 1rem; }
 /* The cut-out's description tab as a grid (wish Olaf 2-12-2026): the card left, the AI's view right, the
    ask block under both; without a description the ask block takes the card's place at the top. */
-.cc-concept-kop.cc-beschrijf-raster { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.5rem; align-items: start; }
+.cc-concept-kop.cc-beschrijf-raster { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.5rem; row-gap: 0.75rem; align-items: start; }
 .cc-beschrijf-raster > .cc-concept-links { grid-column: 1; grid-row: 1; min-width: 0; }
 .cc-beschrijf-raster > .cc-ai-voorbeeld { grid-column: 2; grid-row: 1; }
 .cc-beschrijf-raster > .cc-vraag-kaart { grid-column: 1 / -1; grid-row: 2; }
 .cc-beschrijf-raster.cc-nog-geen-beschrijving > .cc-vraag-kaart { grid-column: 1; grid-row: 1; margin-top: 0; }
-.cc-beschrijf-raster.cc-nog-geen-beschrijving > .cc-concept-links { grid-row: 2; }
+.cc-beschrijf-raster.cc-nog-geen-beschrijving > .cc-concept-links { grid-row: 3; }
+/* Background under the ask block, just as wide, so both line up (wish Olaf 8-12-2026). */
+.cc-beschrijf-raster > .cc-achtergrond { grid-column: 1 / -1; grid-row: 3; margin-top: 0; }
+.cc-beschrijf-raster.cc-nog-geen-beschrijving > .cc-achtergrond { grid-column: 1; grid-row: 2; }
 .cc-concept-links { flex: 1; min-width: 0; }
 .cc-concept-links .cdx-field:first-of-type { margin-top: 0.5rem; }
 .cc-concept-voorbeeld { margin: 0; flex-shrink: 0; max-width: 14rem; text-align: center; }
@@ -438,6 +441,9 @@ h4.cc-blok-kop { font-size: var(--font-size-medium, 1rem); }
   .cc-beschrijf-raster > .cc-ai-voorbeeld { grid-column: 1; grid-row: 1; }
   .cc-beschrijf-raster > .cc-concept-links, .cc-beschrijf-raster.cc-nog-geen-beschrijving > .cc-vraag-kaart { grid-column: 1; grid-row: 2; }
   .cc-beschrijf-raster > .cc-vraag-kaart, .cc-beschrijf-raster.cc-nog-geen-beschrijving > .cc-concept-links { grid-column: 1; grid-row: 3; }
+  .cc-beschrijf-raster > .cc-achtergrond { grid-column: 1; grid-row: 4; }
+  .cc-beschrijf-raster.cc-nog-geen-beschrijving > .cc-achtergrond { grid-column: 1; grid-row: 3; }
+  .cc-beschrijf-raster.cc-nog-geen-beschrijving > .cc-concept-links { grid-column: 1; grid-row: 4; }
   .cc-werkblad { grid-template-columns: 1fr; height: auto; gap: 0.75rem; }
   .cc-splitter { display: none; }
   .cc-midden { height: 70vh; }
@@ -1553,5 +1559,7 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: var(--font-size-small, 0
 .cc-info-uitleg .cc-soorten-lijst li.cc-soort-vast { background-color: var(--background-color-progressive-subtle, #f1f4fd); border-radius: 2px; padding: 0.1rem 0.25rem; font-weight: 700; }
 .cc-soort-vast-teken { margin-left: 0.2rem; }
 .cc-soort-vast-teken .cdx-icon { color: var(--color-progressive, #36c); vertical-align: text-bottom; }
-.cc-soort-vast-melding { display: flex; align-items: flex-start; gap: 0.3rem; margin: 0.4rem 0 0; color: var(--color-base, #202122); }
+/* Under the bullet for the kind, as a line of its own; the text in one span, so the flex gap stays
+   between the pin and the text only. */
+.cc-soort-vast-melding { display: flex; align-items: flex-start; gap: 0.3rem; margin: 0.2rem 0 0.1rem; padding: 0.2rem 0.4rem; background-color: var(--background-color-progressive-subtle, #f1f4fd); border-radius: 2px; color: var(--color-base, #202122); }
 .cc-soort-vast-melding .cdx-icon { color: var(--color-progressive, #36c); }

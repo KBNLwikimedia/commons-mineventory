@@ -27,6 +27,7 @@
     :placeholder="placeholder"
     :aria-label="label"
     :disabled="disabled"
+    :maxlength="LIMITS.short"
     clearable
     @update:input-value="typed"
     @update:selected="picked"
@@ -41,6 +42,7 @@
       <a v-if="state === 'none'" class="cc-wikidata-zoekpagina" :href="wikidataSearchUrl(text)" target="_blank" rel="noopener" @mousedown.prevent>{{ t("wikidata.search_page", { term: (text || "").trim() }) }}</a>
     </template>
   </cdx-lookup>
+  <char-count :text="text" :max="LIMITS.short" />
 </template>
 
 <script setup>
@@ -51,6 +53,8 @@ import { useT } from "../i18n.js";
 import { MORE, SEARCH, loadMoreInto, useWikidataSearch } from "../wikidata-search.js";
 import { wikidataSearchUrl } from "../wikidata.js";
 import WikidataMenuItem from "./WikidataMenuItem.vue";
+import CharCount from "./CharCount.vue";
+import { LIMITS } from "../limits.js";
 
 const props = defineProps({
   label: { type: String, required: true },

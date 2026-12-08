@@ -181,7 +181,7 @@
               :placeholder="t('objects.search_placeholder')"
               :aria-label="t('objects.search_label')"
               v-tooltip="t('objects.search_help')"
-            />
+            /><char-count :text="objectQuery" :max="LIMITS.short" />
             <info-dialog
               :title="t('objects.search_info_title')"
               :label="t('objects.search_info_label')"
@@ -349,6 +349,7 @@
 </template>
 
 <script setup>
+import CharCount from "./CharCount.vue";
 import { LIMITS } from "../limits.js";
 import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxIcon, CdxMessage, CdxTab, CdxTabs, CdxTextInput } from "@wikimedia/codex";

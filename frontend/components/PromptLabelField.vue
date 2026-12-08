@@ -7,11 +7,12 @@
   <cdx-field class="cc-prompt-label" :optional="true" :optional-flag="t('confirm.optional')" :disabled="disabled">
     <template #label>{{ t("describe.prompt_label") }}</template>
     <template #description>{{ t("describe.prompt_label_help") }}</template>
-    <cdx-text-input :model-value="modelValue" clearable :maxlength="LIMITS.short" :disabled="disabled" :placeholder="t('describe.prompt_label_placeholder')" @update:model-value="emit('update:modelValue', $event)" />
+    <cdx-text-input :model-value="modelValue" clearable :maxlength="LIMITS.short" :disabled="disabled" :placeholder="t('describe.prompt_label_placeholder')" @update:model-value="emit('update:modelValue', $event)" /><char-count :text="modelValue" :max="LIMITS.short" />
   </cdx-field>
 </template>
 
 <script setup>
+import CharCount from "./CharCount.vue";
 import { CdxField, CdxTextInput } from "@wikimedia/codex";
 import { LIMITS } from "../limits.js";
 import { useT } from "../i18n.js";

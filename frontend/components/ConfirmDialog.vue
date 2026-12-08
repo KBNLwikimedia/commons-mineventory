@@ -72,7 +72,7 @@
     </div>
     <!-- An optional text field; the placeholder (grey) is what is used when it stays empty. -->
     <cdx-field v-if="state.input" class="cc-bevestig-veld" :optional="true" :optional-flag="t('confirm.optional')">
-      <cdx-text-input v-model="state.inputValue" :maxlength="LIMITS.short" :placeholder="state.input.placeholder" @keydown.enter.prevent="answerConfirm(true)" />
+      <cdx-text-input v-model="state.inputValue" :maxlength="LIMITS.short" :placeholder="state.input.placeholder" @keydown.enter.prevent="answerConfirm(true)" /><char-count :text="state.inputValue" :max="LIMITS.short" />
       <template #label>{{ state.input.label }}</template>
       <template v-if="state.input.help" #help-text>{{ state.input.help }}</template>
     </cdx-field>
@@ -82,6 +82,7 @@
 </template>
 
 <script setup>
+import CharCount from "./CharCount.vue";
 import LinkedText from "./LinkedText.vue";
 import EmText from "./EmText.vue";
 import { LIMITS } from "../limits.js";

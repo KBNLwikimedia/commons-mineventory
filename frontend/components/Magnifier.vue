@@ -282,7 +282,7 @@
               <template #title>{{ t("pagedescribe.prompt_title") }}</template>
               <template #description>{{ completionDraftChanged ? t("completion.prompt_changed") : object.aangevuld.prompt_eigen ? t("completion.prompt_current_own") : t("completion.prompt_current") }}</template>
               <p class="cc-uitleg"><em-text :text="t('completion.prompt_edit_help')" /></p>
-              <cdx-text-area v-model="completionDraft" :maxlength="LIMITS.long" :rows="6" class="cc-eigen-prompt-veld" :aria-label="t('pagedescribe.prompt_title')" />
+              <cdx-text-area v-model="completionDraft" :maxlength="LIMITS.long" :rows="6" class="cc-eigen-prompt-veld" :aria-label="t('pagedescribe.prompt_title')" /><char-count :text="completionDraft" :max="LIMITS.long" />
               <div class="cc-knoppen cc-pagina-prompt-acties">
                 <!-- Back to the prompt of the current image; the app's own prompt is a second way back only when
                      the current image was made with a prompt of your own (otherwise both are the same; Olaf
@@ -398,7 +398,7 @@
                             <cdx-field :hide-label="group.fields.length === 1">
                               <template #label>{{ t(`describe.field_${field}`) }}</template>
                               <cdx-text-area v-if="group.long" v-model="fieldDraft[field]" :maxlength="LIMITS.long" :autosize="true" @keydown.esc.stop.prevent="cancelEditing" />
-                              <cdx-text-input v-else v-model="fieldDraft[field]" :maxlength="LIMITS.long" @keydown.esc.stop.prevent="cancelEditing" @keydown.enter="saveEditing" />
+                              <cdx-text-input v-else v-model="fieldDraft[field]" :maxlength="LIMITS.long" @keydown.esc.stop.prevent="cancelEditing" @keydown.enter="saveEditing" /><char-count :text="fieldDraft[field]" :max="LIMITS.long" />
                             </cdx-field>
                           </template>
                           <div class="cc-knoppen">
@@ -504,10 +504,11 @@
                       <li v-for="key in INTRO_ITEMS" :key="key">
                         <!-- "list of kinds" itself opens the list of all kinds (wish Olaf 5-12-2026). -->
                         <linked-text :text="t(key)" :links="{ list: true }"><template #link><kinds-info :ref="keepKindsWindow" :mid="file.mid" :text="t('kinds.link')" /></template></linked-text>
+                        <!-- The kind fixed for this file wins over the AI (wish Olaf 8-12-2026): said right under
+                             the bullet for the kind, before you pay. -->
+                        <span v-if="key === 'describe.intro_kind' && fixedKindName" class="cc-soort-vast-melding"><cdx-icon :icon="cdxIconPushPin" size="small" /><span><linked-text :text="t('describe.intro_fixed', { name: fixedKindName })" :links="{ list: { href: '#', label: t('kinds.link'), onClick: () => kindsWindow?.show() } }" /></span></span>
                       </li>
                     </ul>
-                    <!-- The kind fixed for this file wins over the AI (wish Olaf 8-12-2026): say so before you pay. -->
-                    <p v-if="fixedKindName" class="cc-soort-vast-melding"><cdx-icon :icon="cdxIconPushPin" size="small" /> <em-text :text="t('describe.intro_fixed', { name: fixedKindName })" /></p>
                     {{ t("describe.intro_after") }}
                   </div>
                   <p v-if="object.bijschrift?.tekst" class="cc-uitleg">
@@ -547,14 +548,15 @@
                      the bottom (folded) the prompt itself (wish Olaf 13-11-2026). -->
                 <cdx-accordion v-model="openModifiers" class="cc-beschrijving-blok cc-ai-bijsturing" @cc-closing="previewInModifiers = false">
                   <template #title>{{ t("describe.modifiers") }}</template>
-                  <p class="cc-klein"><em-text :text="t('describe.modifiers_help')" /></p>
+                  <!-- The five ways to steer, numbered in the sentence, each a link to its part (wish Olaf 8-12-2026). -->
+                  <p class="cc-klein"><linked-text :text="t(description ? 'describe.modifiers_help' : 'describe.modifiers_help_first')" :links="modifierLinks()" /></p>
                   <!-- The other words SAM found it with go along in the prompt (wish Olaf 13-11-2026). -->
                   <p v-if="alsoFoundText && !promptInfo?.eigen" class="cc-klein cc-ook-mee">{{ t("describe.also_found_goes", { words: alsoFoundText }) }}</p>
                   <div class="cc-concept-kop cc-ai-sturing">
                     <div class="cc-concept-links">
                       <!-- An optional hint, e.g. "only the boy"; not the caption, not for Commons. -->
                       <cdx-field class="cc-aanwijzing" data-steer="hint">
-                        <template #label>{{ t("describe.hint") }}</template>
+                        <template #label>{{ t("describe.hint") }} <field-info topic="hint_info" :values="{ max: LIMITS.hint }" /></template>
                         <!-- The explanation under the heading, as Codex does with a description (wish Olaf 2-12-2026). -->
                         <template #description>{{ t("describe.hint_help") }}</template>
                         <cdx-text-input clearable v-model="hint" :placeholder="t('describe.hint_placeholder')" :maxlength="LIMITS.hint" @keydown.enter="describe(Boolean(description))" /><char-count :text="hint" :max="LIMITS.hint" />
@@ -563,7 +565,7 @@
                            image (wish Olaf 17-11-2026). -->
                       <detail-slider v-model="termLevel" :disabled="busy" :levels="TERM_LEVELS" prefix="objterms" data-steer="terms" />
                       <cdx-field class="cc-denkniveau" :is-fieldset="true" data-steer="effort">
-                        <template #label>{{ t("pagedescribe.effort_label") }}</template>
+                        <template #label>{{ t("pagedescribe.effort_label") }} <field-info topic="effort_info" /></template>
                         <template #description>{{ t("pagedescribe.effort_help") }}</template>
                         <cdx-radio v-for="level in EFFORTS" :key="level" v-model="effort" name="cc-object-redeneren" :input-value="level" :disabled="busy">
                           {{ t(`pagedescribe.effort_${level}`) }}<span v-if="plan?.betaald" class="cc-kosten"> ({{ money(plan.kosten_per_redeneren?.[level] ?? 0, language) }})</span>
@@ -572,7 +574,7 @@
                       <label class="cc-marge" data-steer="margin">
                         <span>{{ t("describe.margin", { pct: Math.round(margin * 100) }) }}</span>
                         <input v-model.number="margin" type="range" min="0" max="1" step="0.05" :aria-label="t('describe.margin_label')" />
-                        <span class="cc-klein"><em-text :text="t('describe.margin_help')" /></span>
+                        <span class="cc-klein"><em-text :text="t(description ? 'describe.margin_help' : 'describe.margin_help_first')" /></span>
                       </label>
                     </div>
                     <cutout-preview v-if="previewInModifiers" class="cc-ai-voorbeeld" :src="modelInputUrl" :caption="t('describe.model_sees')" :large="largeInputUrl" :lightbox-title="name" :texts="readTexts" @save-text="saveTexts({ [$event.key]: $event.value })" />
@@ -585,7 +587,7 @@
                   <!-- As for the whole image (wish Olaf 2-12-2026): the prompt that goes, straight in a field to
                        edit; Save when changed, Undo the change, or back to the app's prompt. -->
                   <p class="cc-uitleg"><em-text :text="t('describe.prompt_help')" /></p>
-                  <cdx-text-area v-model="ownDraft" :maxlength="LIMITS.long" :rows="12" class="cc-eigen-prompt-veld" :disabled="!promptInfo" :aria-label="t('pagedescribe.prompt_title')" />
+                  <cdx-text-area v-model="ownDraft" :maxlength="LIMITS.long" :rows="12" class="cc-eigen-prompt-veld" :disabled="!promptInfo" :aria-label="t('pagedescribe.prompt_title')" /><char-count :text="ownDraft" :max="LIMITS.long" />
                   <!-- Your short description of it, kept with it and shown in the earlier prompts (wish Olaf 2-12-2026). -->
                   <prompt-label-field v-model="ownLabel" :disabled="!labelEditable" />
                   <div class="cc-knoppen cc-pagina-prompt-acties">
@@ -637,32 +639,32 @@
 
                 </section>
 
+                  <!-- Block 3 of 3 (in the grid, as wide as the ask block, wish Olaf 8-12-2026): background, folded: the current description's model and cost (the earlier descriptions are under the description). -->
+                  <section v-if="plan || description" class="cc-achtergrond">
+                  <h4 class="cc-kaart-titel">{{ t("describe.block_background") }}</h4>
+                  <!-- 3b. The current description first (wish Olaf 2-12-2026): which model, why, what its AI answer
+                       cost, and how far to trust it; the earlier ones come after it. -->
+                  <cdx-accordion v-if="plan || description" class="cc-beschrijving-blok">
+                    <template #title>{{ t(description ? "describe.model_block_current" : "describe.model_block") }}</template>
+                    <template #description>{{ (description || plan).model }}</template>
+                    <!-- One line each (no empty first line): the question's group and hint, when and what the AI
+                         answer cost, and after that why this model (wish Olaf 2-12-2026). -->
+                    <div class="cc-klein cc-model-regels">
+                      <span v-if="description?.alleen_naar">{{ t("describe.group_used", { members: description.alleen_naar }) }}</span>
+                      <span v-if="description?.aanwijzing">{{ t("describe.hint_used", { hint: description.aanwijzing }) }}</span>
+                      <span v-for="(line, k) in costLines" :key="k">
+                        <linked-text :text="line" :links="costLinks" />
+                      </span>
+                      <span v-if="modelReason">
+                        <linked-text :text="modelReason" :links="reasonLinks" />
+                      </span>
+                    </div>
+                    <p class="cc-klein cc-waarschuwing">{{ t("describe.caution") }}</p>
+                  </cdx-accordion>
+
+                  </section>
                 </div>
 
-                <!-- Block 3 of 3: background, folded: the current description's model and cost (the earlier descriptions are under the description). -->
-                <section v-if="plan || description" class="cc-achtergrond">
-                <h4 class="cc-kaart-titel">{{ t("describe.block_background") }}</h4>
-                <!-- 3b. The current description first (wish Olaf 2-12-2026): which model, why, what its AI answer
-                     cost, and how far to trust it; the earlier ones come after it. -->
-                <cdx-accordion v-if="plan || description" class="cc-beschrijving-blok">
-                  <template #title>{{ t(description ? "describe.model_block_current" : "describe.model_block") }}</template>
-                  <template #description>{{ (description || plan).model }}</template>
-                  <!-- One line each (no empty first line): the question's group and hint, when and what the AI
-                       answer cost, and after that why this model (wish Olaf 2-12-2026). -->
-                  <div class="cc-klein cc-model-regels">
-                    <span v-if="description?.alleen_naar">{{ t("describe.group_used", { members: description.alleen_naar }) }}</span>
-                    <span v-if="description?.aanwijzing">{{ t("describe.hint_used", { hint: description.aanwijzing }) }}</span>
-                    <span v-for="(line, k) in costLines" :key="k">
-                      <linked-text :text="line" :links="costLinks" />
-                    </span>
-                    <span v-if="modelReason">
-                      <linked-text :text="modelReason" :links="reasonLinks" />
-                    </span>
-                  </div>
-                  <p class="cc-klein cc-waarschuwing">{{ t("describe.caution") }}</p>
-                </cdx-accordion>
-
-                </section>
           </cdx-tab>
           <cdx-tab name="beeldtaf" :label="t('describe.suggestions_tab')">
                 <!-- Three functional blocks, each in its own box with its own head (wish Olaf 6-12-2026):
@@ -762,6 +764,7 @@ import { plainText } from "../emphasis.js";
 import { pointTo } from "../point-to.js";
 import SidePanes from "./SidePanes.vue";
 import EmText from "./EmText.vue";
+import FieldInfo from "./FieldInfo.vue";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { isPlaceholderTerm } from "../class-colors.js";
@@ -1019,6 +1022,19 @@ function describeLinks() {
   return {
     list: { href: "#", label: t("confirm.kinds_list"), onClick: leave(() => kindsWindow?.show()) },
     again: { href: "#", label: t("describe.block_again"), em: true, onClick: leave(() => pointTo(askCard.value, { focus: false })) },
+  };
+}
+// The links in the explanation of AI steering: the five ways, in the words of the sentence.
+function modifierLinks() {
+  const way = (key, words) => ({ ...steerLink(key), label: t(words), em: false });
+  return {
+    hint: way("hint", "describe.way_hint"),
+    terms: way("terms", "describe.way_terms"),
+    effort: way("effort", "describe.way_effort"),
+    margin: way("margin", "describe.way_margin"),
+    prompt: way("prompt", "describe.way_prompt"),
+    // The button as it is called now: the first time without "opnieuw" (wish Olaf 8-12-2026).
+    again: description.value ? againLink(true) : { ...againLink(true), label: t("describe.ask") },
   };
 }
 function againLink(button) {

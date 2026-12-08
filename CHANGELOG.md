@@ -5,6 +5,27 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-08
+
+### Gewijzigd
+
+- **De prompt voor een uitsnede aangescherpt** (backlog 18q, besluit Olaf 8-12-2026; `PROMPT_VERSION` 3):
+  - de velden in de volgorde van denken: eerst de tekst in en rond het beeld, dan de beschrijvingen (de langste eerst), dan onderwerp, naam, soort, zekerheid en zoektermen; voorheen koos de AI eerst de soort, voordat hij had gekeken;
+  - een soort die voor het bestand vaststaat, gaat mee als feit, in plaats van de lijst van soorten;
+  - eigen soorten heten in de vraag naar hun naam (met hun Wikidata-omschrijving, die nu bij het toevoegen wordt bewaard), niet naar een kaal Q-nummer; het antwoord wordt terugvertaald naar het Q-nummer;
+  - een persoon, heilige, plaats of gebeurtenis alleen bij naam als tekst, context of eenduidige attributen dat dragen;
+  - wat *hoog*, *middel* en *laag* bij de zekerheid betekenen;
+  - overschrijven: spelling zoals geschreven, regels gescheiden met ` / `, onleesbaar als `[?]`;
+  - stijl: geen *Op deze afbeelding zien we*, tegenwoordige tijd, de techniek noemen als die te zien is.
+  Een bewaard antwoord van de oude prompt wordt daardoor niet meer hergebruikt: opnieuw laten beschrijven kost weer geld.
+- Een (i) bij *Denkniveau* (uitsnede en hele afbeelding) legt uit wat het denkniveau doet, waarvoor elk niveau goed is en waarom hoger meer kost; en een (i) bij *Aanwijzing voor de AI* hoe je een aanwijzing geeft: gewone tekst, geen lijst of AND/OR, met voorbeelden van waar ze goed voor is en wat ze niet doet. Eén gedeeld onderdeel voor zo'n (i): `FieldInfo.vue` (wens Olaf 8-12-2026).
+- **Elk vrij invoerveld heeft een maximum en de teller** (wens Olaf 8-12-2026), met hetzelfde mechanisme als de aanwijzing: `:maxlength` uit `LIMITS` (`frontend/limits.js`) en `CharCount.vue`, die vanaf 80% laat zien hoeveel tekens je hebt. Nieuw erbij: de bestandsnaam (240), de reden bij een merk (300), maker en datum (500), het adres van een Commons-bestand (1000), de Wikidata-zoekvelden en de soortkiezer (100), de zoek- en filtervelden en de datum in de gestructureerde gegevens (100); de velden die al een maximum hadden, kregen de teller. Een test bewaakt dat elk nieuw veld het ook krijgt.
+
+- De uitleg bij *AI-bijsturing* en bij de ruimte rond de uitsnede zei *De beschrijving die er nu staat, verandert niet*; dat was verwarrend (Olaf 8-12-2026). Nu staat er dat instellen alleen nog niets doet, dat pas de klik op *Beschrijf deze afbeelding (opnieuw)* een nieuwe beschrijving maakt, en dat de huidige dan bewaard blijft in de versiegeschiedenis. De uitleg noemt de vijf manieren om de AI bij te sturen, genummerd (1) tot (5) en elk een link naar zijn onderdeel, met als vijfde de prompt zelf aanpassen (wens Olaf 8-12-2026).
+- Het kader *Achtergrond* is even breed als het kader met *AI-bijsturing* erboven en staat er dichter onder (12 pixels), met en zonder beschrijving (wens Olaf 8-12-2026).
+- Staat er een soort vast voor het bestand, dan staat dat nu direct onder het punt *Soort* bij *Laten beschrijven*, in een lichtblauw kader met de punaise; *lijst van soorten* daarin opent het soortenvenster (wens Olaf 8-12-2026).
+- De uitleg bij *AI-bijsturing* en bij de ruimte rond de uitsnede past zich aan: zonder beschrijving noemt hij *Beschrijf deze afbeelding* en *de beschrijving*, daarna *Beschrijf deze afbeelding opnieuw*, de nieuwe beschrijving en de versiegeschiedenis (wens Olaf 8-12-2026).
+
 ## [0.58.0] - 2026-12-08
 
 ### Toegevoegd

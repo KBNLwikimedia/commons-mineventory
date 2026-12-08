@@ -18,7 +18,7 @@
           <cdx-field class="cc-naam-veld">
             <template #label>{{ t("concept.filename") }}</template>
             <template #help-text>{{ t("concept.filename_help") }} {{ t(`concept.format_${draft.formaat}`) }}</template>
-            <cdx-text-input v-model="draft.bestandsnaam" />
+            <cdx-text-input v-model="draft.bestandsnaam" :maxlength="LIMITS.filename" /><char-count :text="draft.bestandsnaam" :max="LIMITS.filename" />
           </cdx-field>
           <cdx-field :is-fieldset="true" class="cc-formaat-veld">
             <template #label>{{ t("concept.format") }}</template>
@@ -32,7 +32,7 @@
     <cdx-field v-if="concept.rechten.labels.includes('merk')">
       <template #label>{{ t("concept.trademark") }}</template>
       <template #help-text>{{ t("concept.trademark_help") }}</template>
-      <cdx-text-input v-model="draft.merk_bevestigd" />
+      <cdx-text-input v-model="draft.merk_bevestigd" :maxlength="LIMITS.reason" /><char-count :text="draft.merk_bevestigd" :max="LIMITS.reason" />
     </cdx-field>
 
     <div class="cc-knoppen">
@@ -84,7 +84,7 @@
               </span>
             </template>
             <form class="cc-categorie-erbij" @submit.prevent="addCategory">
-              <cdx-text-input clearable v-model="newCategory" :maxlength="LIMITS.short" :placeholder="t('concept.category_add')" :aria-label="t('concept.category_add')" />
+              <cdx-text-input clearable v-model="newCategory" :maxlength="LIMITS.short" :placeholder="t('concept.category_add')" :aria-label="t('concept.category_add')" /><char-count :text="newCategory" :max="LIMITS.short" />
               <cdx-button action="progressive" type="submit" :disabled="!newCategory.trim()" :aria-label="t('concept.category_add')" v-tooltip="t('concept.category_add')">+</cdx-button>
             </form>
             <span v-if="draft.categorieen.some((c) => !c.gekozen)" class="cc-klein cc-categorie-uit">
@@ -167,7 +167,7 @@
             </template>
             <div class="cc-veld-met-menu">
               <template v-if="field === 'caption'"><cdx-text-input v-model="editDraft[field][lang]" :maxlength="LIMITS.caption" /><char-count :text="editDraft[field][lang]" :max="LIMITS.caption" /></template>
-              <cdx-text-area v-else v-model="editDraft[field][lang]" :maxlength="LIMITS.long" :autosize="true" />
+              <template v-else><cdx-text-area v-model="editDraft[field][lang]" :maxlength="LIMITS.long" :autosize="true" /><char-count :text="editDraft[field][lang]" :max="LIMITS.long" /></template>
               <cdx-menu-button
                 v-if="fillOptions(field, lang, editDraft).length"
                 :selected="null"
@@ -184,12 +184,12 @@
         <!-- The texts read in and around the cut-out (they belong to the description of the object). -->
         <cdx-field v-else-if="field === 'tekst_in_beeld' || field === 'tekst_rond_beeld'">
           <template #label>{{ t(`describe.field_${field}`) }} <code>type={{ field === "tekst_in_beeld" ? "text" : "caption" }}</code></template>
-          <cdx-text-area v-model="editDraft[field]" :autosize="true" class="cc-inscriptie-veld" />
+          <cdx-text-area v-model="editDraft[field]" :autosize="true" class="cc-inscriptie-veld" :maxlength="LIMITS.long" /><char-count :text="editDraft[field]" :max="LIMITS.long" />
         </cdx-field>
         <cdx-field v-else>
           <template #label>{{ t(field === "datum" ? "concept.date" : "concept.maker") }}</template>
           <template v-if="concept.herkomst?.[field]" #help-text><source-note :source="concept.herkomst[field]" /></template>
-          <cdx-text-input v-model="editDraft[field]" />
+          <cdx-text-input v-model="editDraft[field]" :maxlength="LIMITS.meta" /><char-count :text="editDraft[field]" :max="LIMITS.meta" />
         </cdx-field>
       </template>
       <p v-if="editField === 'samenvatting'" class="cc-klein">

@@ -44,7 +44,7 @@
             <template v-if="value.onbekend">
               <span class="cc-leeg">{{ t("sdc.unknown_value") }}</span>
             </template>
-            <cdx-text-input v-else-if="value.tijd !== undefined" v-model="value.tijd" :aria-label="label(group.property)" placeholder="1708, 1708-02, 1708-02-28" />
+            <template v-else-if="value.tijd !== undefined"><cdx-text-input v-model="value.tijd" :aria-label="label(group.property)" placeholder="1708, 1708-02, 1708-02-28" :maxlength="LIMITS.short" /><char-count :text="value.tijd" :max="LIMITS.short" /></template>
             <!-- Typing forgets the chosen item; choosing one shows its label in the field. -->
             <wikidata-lookup
               v-else
@@ -95,6 +95,8 @@
 </template>
 
 <script setup>
+import CharCount from "./CharCount.vue";
+import { LIMITS } from "../limits.js";
 import { computed, h, inject, ref } from "vue";
 import { CdxButton, CdxIcon, CdxTextInput } from "@wikimedia/codex";
 import { cdxIconEdit } from "@wikimedia/codex-icons";

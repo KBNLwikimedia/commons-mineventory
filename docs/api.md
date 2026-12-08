@@ -125,7 +125,7 @@ Sinds 0.56.0 (wens Olaf, BACKLOG 18k). De vaste lijst (`beschrijving.KIND_INFO`,
 
 | Methode | Pad | Functie |
 | --- | --- | --- |
-| GET | `/soorten` | `{"vast": [{soort, q}], "eigen": [{soort, q, nl, en, toegevoegd_op}], "max_eigen": 25}`. Gratis |
+| GET | `/soorten` | `{"vast": [{soort, q}], "eigen": [{soort, q, nl, en, omschrijving_en, toegevoegd_op}], "max_eigen": 25}`. `omschrijving_en` (sinds 0.59.0): de Engelse Wikidata-omschrijving, bewaard bij het toevoegen; in de vraag aan de AI heet een eigen soort naar zijn naam met die omschrijving, en het antwoord wordt terugvertaald naar het Q-id. Gratis |
 | POST | `/soorten` | `{"q": "Q…"}`: een Wikidata-item als eigen soort toevoegen; de namen (nl, en) komen van Wikidata. 201 met de lijst. 409 `kind_exists` als het al een soort is, 400 `too_many_kinds` bij 25. `{"terugzetten": true}`: de laatste verwijdering ongedaan maken. Gratis |
 | DELETE | `/soorten/{q}` | Een eigen soort verwijderen (*Ongedaan maken* met de POST hierboven); beschrijvingen die haar hebben, houden haar. Gratis |
 | GET | `/bestand/{mid}/soort-vast` | De soort die voor dit Commons-bestand vaststaat: `{"mid", "vast": "prent" \| null}` (sinds 0.58.0, wens Olaf 8-12-2026, BACKLOG 18p). Gratis |
