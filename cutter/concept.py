@@ -126,14 +126,22 @@ def filename(subject, original_title, extension, number=None):
     return head + _cut_to_bytes(clean_name(stem), room) + tail
 
 
+def own_caption(obj):
+    """The caption the user wrote for the cut-out ("Bijschrift" in the cut-out tab), or ""."""
+    return " ".join(str((obj.get("bijschrift") or {}).get("tekst") or "").split())
+
+
 def subject_of(obj):
     """The English subject (9.2): the Wikidata label of a region, else the
-    English subject from "Wat staat hierop?", else the English SAM label."""
+    English subject from "Wat staat hierop?", else the caption the user wrote (as long as there is
+    no AI description; wish Olaf 8-12-2026), else the English SAM label."""
     if obj.get("bron") == "commons" and obj.get("label_en"):
         return obj["label_en"]
     description = obj.get("beschrijving") or {}
     if description.get("onderwerp_en"):
         return description["onderwerp_en"]
+    if own_caption(obj):
+        return own_caption(obj)
     label = obj.get("label") or "detail"
     return "Detail" if label in INTERNAL_LABELS else label
 
@@ -199,20 +207,22 @@ def default_concept(file, obj):
     lengths = description.get("beschrijvingen") or {}
     longest, short = lengths.get("uitgebreid") or {}, lengths.get("caption") or {}
     label_nl = obj.get("label_nl") or obj.get("label")
-    caption = obj.get("bijschrift") or {}
+    own = own_caption(obj)  # the user's own words win over the labels of the detection (wish Olaf 8-12-2026)
     date, maker, sources = date_and_maker(file, params)
     depicts = []
     if obj.get("wikidata"):
         depicts.append({"q": obj["wikidata"], "label": obj.get("label_item") or obj.get("label_nl") or obj.get("label")})
     return {
-        "bestandsnaam": filename(subject_of(obj), file["titel"], "jpg"),
-        "formaat": "jpg",
+        # A cut-out with its shape goes as PNG (transparent outside the shape), else as JPG: the same
+        # as the view on the Cut-out tab, which sets this format too (wish Olaf 8-12-2026).
+        "bestandsnaam": filename(subject_of(obj), file["titel"], "png" if obj.get("masker") else "jpg"),
+        "formaat": "png" if obj.get("masker") else "jpg",
         "beschrijving": {
-            "nl": longest.get("nl") or description.get("beschrijving") or caption.get("tekst") or (label_nl or "").capitalize(),
+            "nl": longest.get("nl") or description.get("beschrijving") or own or (label_nl or "").capitalize(),
             "en": longest.get("en") or description.get("beschrijving_en") or "",
         },
         "caption": {
-            "nl": (short.get("nl") or description.get("onderwerp") or label_nl or "")[:MAX_CAPTION],
+            "nl": (short.get("nl") or description.get("onderwerp") or own or label_nl or "")[:MAX_CAPTION],
             "en": (short.get("en") or description.get("onderwerp_en") or obj.get("label_en") or "")[:MAX_CAPTION],
         },
         "datum": date,
@@ -386,6 +396,38 @@ def _languages(texts):
     return "".join(f"{{{{{lang}|1={wikisafe(text.strip())}}}}}" for lang, text in texts.items() if text and text.strip())
 
 
+# Where the cut-out comes from, after the description in each language (wish Olaf 8-12-2026): the
+# work (its Wikidata name, else the original's file name) and a link to the original file.
+PROVENANCE = {
+    "nl": "Uitsnede uit ''{work}'' ([[:{original}]]).",
+    "en": "Cut-out from ''{work}'' ([[:{original}]]).",
+}
+
+
+def work_name(file):
+    """The name of what the original shows, for the provenance: the label of its Wikidata item,
+    else the original's file name without "File:" and the extension."""
+    label = (file.get("werk") or {}).get("label")
+    if label:
+        return str(label)
+    name = str(file.get("titel") or "").split(":", 1)[-1]
+    return name.rsplit(".", 1)[0] if "." in name else name
+
+
+def described_with_provenance(file, texts):
+    """The description per language ({{nl|1=…}}{{en|1=…}}): the user's or AI's text, shown literally
+    (wikisafe), then the provenance (wiki markup of the app itself)."""
+    work, original = wikisafe(work_name(file)), file["titel"]
+    parts = []
+    for lang, line in PROVENANCE.items():
+        text = (texts.get(lang) or "").strip()
+        # A full stop between a caption without one and the provenance.
+        ended = text + ("" if text[-1:] in ".!?" else ".") if text else ""
+        body = (wikisafe(ended) + " " if ended else "") + line.format(work=work, original=original)
+        parts.append(f"{{{{{lang}|1={body}}}}}")
+    return "".join(parts)
+
+
 def canonical_fields(info):
     """The template's fields under one name per field (aliases resolved, "_" as a
     space), and per name the original's own spelling. The first one wins."""
@@ -443,7 +485,7 @@ def wikitext(file, c):
     and cannot be removed (Olaf, 3-11-2026)."""
     original = file["titel"]
     info = wikitekst.info_template(file.get("_wikitekst") or "")
-    description = _languages({"nl": c["beschrijving"].get("nl", ""), "en": c["beschrijving"].get("en", "")})
+    description = described_with_provenance(file, {"nl": c["beschrijving"].get("nl", ""), "en": c["beschrijving"].get("en", "")})
     chosen = [cat["naam"].removeprefix("Category:") for cat in c["categorieen"] if cat.get("gekozen") and cat.get("naam")]
     partner_categories = [name for name in dict.fromkeys(chosen) if name in PARTNER_TEMPLATES]
     source = f"{{{{Extracted from|{original}}}}}" + "".join(
@@ -463,10 +505,10 @@ def wikitext(file, c):
         maker_field = next((f for f in MAKER_FIELDS if f in params), default_maker)
         kept = [k for k in (*KEPT_FIELDS, *TEMPLATE_FIELDS.get(info.name, ())) if k != maker_field]
         values = {k: params[k] for k in kept if params.get(k)}
-        if info.name != "book":
-            # The detail's own title; with a |wikidata= of the whole work (kept) the page
-            # would otherwise show the title of the whole work (Olaf, 4-11-2026).
-            values["title"] = caption
+        # The detail's own title, also in {{Book}} (Olaf 8-12-2026: the title of the cut-out, not of the
+        # book; where it comes from is in the description); with a |wikidata= of the whole work
+        # (kept) the page would otherwise show the title of the whole work (Olaf, 4-11-2026).
+        values["title"] = caption
         if info.name == "artwork" and caption:
             values["depicted part"] = caption
         read = inscriptions(c)

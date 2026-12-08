@@ -55,7 +55,7 @@
             <p class="cc-klein cc-uitsnede-maat">{{ t("completion.resolution") }}: {{ Math.round(object.box.w) }} × {{ Math.round(object.box.h) }} px</p>
             <!-- PNG (the shape, transparent outside) or JPG: under the heading of the image it changes (wish Olaf 2-12-2026). -->
             <div v-if="object.masker && !inTrash" class="cc-weergave">
-              <cdx-toggle-button-group v-model="view" :buttons="views" :aria-label="t('magnifier.view')" />
+              <cdx-toggle-button-group :model-value="view" :buttons="views" :aria-label="t('magnifier.view')" @update:model-value="chooseView" />
               <span class="cc-klein">{{ t(`concept.format_${view}`) }}</span>
             </div>
           </template>
@@ -746,7 +746,7 @@
       </cdx-tab>
 
       <cdx-tab v-if="!inTrash" name="commons" :label="t('concept.tab')">
-        <concept-editor ref="editor" :mid="file.mid" :n="n" :object-id="object.id" @texts-changed="emit('changed', $event)" />
+        <concept-editor ref="editor" :mid="file.mid" :n="n" :object-id="object.id" @texts-changed="emit('changed', $event)" @format="(format) => (view = format)" />
       </cdx-tab>
     </cdx-tabs>
     <cdx-message v-if="error" type="error" :inline="true">{{ error }}</cdx-message>
@@ -1293,13 +1293,19 @@ const readTexts = computed(() =>
       ]
     : []
 );
-// View on the Cut-out tab: the shape (PNG, transparent) or the rectangle (JPG).
-// Only a view; what goes to Commons is the format in the Commons concept.
+// View on the Cut-out tab: the shape (PNG, transparent) or the rectangle (JPG). The same choice as
+// the format in the Commons concept (wish Olaf 8-12-2026): the concept tells it (@format) and a
+// change here goes to the concept (not for a trashed object, which is read-only).
 const views = [
   { value: "png", label: "PNG" },
   { value: "jpg", label: "JPG" },
 ];
 const view = ref(props.object.masker ? "png" : "jpg");
+// Only a click on PNG or JPG here changes the concept, not switching to another cut-out.
+function chooseView(format) {
+  view.value = format;
+  if (!props.inTrash) editor.value?.setFormat(format);
+}
 // A trashed object is read-only (wish Olaf): only the cut-out tab, the shape when it has one.
 watch(() => props.inTrash, (trashed) => {
   if (!trashed) return;

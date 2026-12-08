@@ -1925,10 +1925,37 @@ describe("every free text field has a limit and the counter (wish Olaf 8-12-2026
       for (const match of source.matchAll(/<(cdx-text-input|cdx-text-area|cdx-search-input|cdx-lookup|input|textarea)\b[^>]*>/gs)) {
         const tag = match[0];
         if (match[1] === "input" && /type="(?!text|search)/.test(tag)) continue;
-        if (!/:maxlength="LIMITS\.\w+"/.test(tag)) missing.push(`${name}: no limit: ${tag.slice(0, 60)}`);
+        // LIMITS.<kind>, or `limit` where a component picks one of LIMITS (WikidataLookup: items or categories).
+        if (!/:maxlength="(LIMITS\.\w+|limit)"/.test(tag)) missing.push(`${name}: no limit: ${tag.slice(0, 60)}`);
       }
       if (/:maxlength="LIMITS/.test(source) && !/<char-count\b/.test(source)) missing.push(`${name}: no counter`);
     }
     expect(missing).toEqual([]);
+  });
+});
+
+describe("categories on Commons in the same search (wish Olaf 8-12-2026)", () => {
+  it("asks /commons/categorieen, loads more, and ends with the search page of Commons", async () => {
+    const { useCategorySearch, MORE, SEARCH } = await import("./wikidata-search.js");
+    const urls = [];
+    vi.stubGlobal("fetch", vi.fn(async (url) => {
+      urls.push(url);
+      const from = Number(new URL(url, "http://x").searchParams.get("vanaf") || 0);
+      const answer = from ? { resultaten: [{ naam: "Media 9" }, { naam: "Media contributed by Koninklijke Bibliotheek" }], verder: null } : { resultaten: Array.from({ length: 10 }, (_, i) => ({ naam: `Media ${i}` })), verder: 10 };
+      return { ok: true, status: 200, json: async () => answer };
+    }));
+    vi.useFakeTimers();
+    let search;
+    mount({ setup() { search = useCategorySearch((key, v) => `${key}${v?.term ? ":" + v.term : ""}`); return () => null; } });
+    search.search("Media");
+    await vi.advanceTimersByTimeAsync(400);
+    vi.useRealTimers();
+    expect(urls[0]).toContain("/commons/categorieen?categorie=Media");
+    expect(search.moreItem.value).toMatchObject({ value: MORE, label: "category.load_more" });
+    await search.more();
+    expect(search.hits.value).toHaveLength(11); // "Media 9" once
+    expect(search.moreItem.value).toMatchObject({ value: SEARCH, label: "category.search_page:Media" });
+    expect(search.moreItem.value.url).toContain("commons.wikimedia.org/w/index.php?search=Media");
+    vi.unstubAllGlobals();
   });
 });

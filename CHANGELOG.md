@@ -5,6 +5,25 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-08
+
+### Toegevoegd
+
+- **Categorieën zoeken op Commons** in het categorieveld van het Commons-concept (wens Olaf 8-12-2026): tijdens het typen de categorieën die met de tekst beginnen, in dezelfde keuzelijst als de Wikidata-zoekvelden, tien per keer met *Meer categorieën laden* en daarna een link naar de zoekpagina van Commons; rechts op elke regel *bekijken* (de categorie op Commons). Met + voeg je ook een categorie toe die je zelf typte. Eén zoekveld voor beide (`WikidataLookup.vue` met `source="categorie"`) en één zoeklogica (`useSearch` in `wikidata-search.js`, met `useWikidataSearch` en `useCategorySearch`). API: `GET /commons/categorieen` (leest alleen).
+
+### Gewijzigd
+
+- Een bijschrift dat je zelf schreef bij een uitsnede (tab *Uitsnede*) komt, zolang er geen AI-beschrijving is, ook in de Nederlandse caption van de gestructureerde gegevens en vooraan in de voorgestelde bestandsnaam, net als al in de beschrijving (wens Olaf 8-12-2026). Met een AI-beschrijving gaat die voor.
+- De concepteditor bewaart het hele concept bij elke wijziging; daardoor volgden velden die je niet had aangeraakt het voorstel van de app niet meer (een bijschrift of AI-beschrijving die er later bij kwam, bleef weg). De server bewaart nu alleen wat afwijkt van het voorstel. Een concept dat al zo was bewaard, krijgt het nieuwe voorstel met *Voorstel van de app terugzetten* (met *Ongedaan maken*).
+- De titel van een uitsnede is altijd haar eigen onderwerp, ook bij een boek ({{Book}} kreeg de titel van het boek), en de beschrijving zegt in elke taal waar ze vandaan komt: *Uitsnede uit ''<werk>'' ([[:File:…]]).* (de naam van het Wikidata-item van het werk, anders de bestandsnaam van het origineel; wens Olaf 8-12-2026).
+- *Automatisch concept terugzetten* heet nu *Voorstel van de app terugzetten*: het concept komt niet van de AI, maar wordt door de app samengesteld uit het origineel, de uitsnede en (als die er is) de AI-beschrijving (besluit Olaf 8-12-2026). De vraag ervoor zei dat het niet ongedaan te maken is, maar daarna staat er wel *Ongedaan maken*; de vraag zegt dat nu ook.
+- PNG of JPG is één keuze voor het tabblad *Uitsnede* en het Commons-concept (wens Olaf 8-12-2026): kies je het op het ene tabblad, dan staat het op het andere ook zo, en de extensie van de bestandsnaam volgt. Een uitsnede met een vorm gaat standaard als PNG (transparant buiten de vorm), zonder vorm als JPG. Een concept dat al als JPG was bewaard, blijft JPG tot je het verandert.
+- Onder de bestandsnaam staat niet meer de uitleg van het formaat (*De rechthoek, zoals op Commons gebruikelijk …*; wens Olaf 8-12-2026).
+- Het tabblad *Commons-concept* is rustiger opgebouwd (wens Olaf 8-12-2026): drie blokken met dezelfde rand en kop als op de andere tabbladen (*Bestand*, *Zo komt de uitsnede op Commons*, *Regio op het origineel*); *Voorstel van de app terugzetten* en *Wijzigingen worden vanzelf opgeslagen* op één regel; de bewerkingssamenvatting met een label. De nagebootste bestandspagina staat in een eigen venster met een adresbalk (*commons.wikimedia.org/wiki/File:…*, chip *Voorbeeld*) en de paginatitel zoals Commons die toont, zodat duidelijk is dat het een voorbeeld van een wikipagina is.
+- Een categorie mag 255 tekens lang zijn (was 100), zoals een paginatitel op Commons (wens Olaf 8-12-2026).
+- In *Soorten afbeelding* staat de punaise achter de tekst, voor de prullenbak bij een eigen soort (wens Olaf 8-12-2026).
+- De alinea over de herkomst van de soortenlijst is uit het soortenvenster gehaald; ze staat nu in de documentatie (`docs/overdracht.md`; wens Olaf 8-12-2026).
+
 ## [0.59.0] - 2026-12-08
 
 ### Gewijzigd

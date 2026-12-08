@@ -237,3 +237,19 @@ def test_search_page_says_where_the_next_page_starts(tmp_path):
     hits, following = client.search_page("astalo", "nl", start=10)
     assert hits == [{"q": "Q99", "label": "laatste", "beschrijving": "taxon"}] and following is None  # no more
     assert client.search_items("astalo", "nl")[0]["q"] == "Q0"
+
+
+def test_search_categories_ten_at_a_time(tmp_path):
+    client = CommonsClient(FixtureFetcher(), cache_dir=tmp_path)
+    base = {"list": "prefixsearch", "pssearch": "Media contributed", "psnamespace": "14", "pslimit": "10"}
+    first = client.api_url(base)
+    second = client.api_url({**base, "psoffset": "10"})
+    client.fetcher.extra = {
+        first: {"continue": {"psoffset": 10}, "query": {"prefixsearch": [{"title": f"Category:Media contributed {i}"} for i in range(10)]}},
+        second: {"query": {"prefixsearch": [{"title": "Category:Media contributed by Koninklijke Bibliotheek"}]}},
+    }
+    names, following = client.search_categories("Category:Media  contributed")
+    assert len(names) == 10 and names[0] == "Media contributed 0" and following == 10
+    names, following = client.search_categories("Media contributed", start=10)
+    assert names == ["Media contributed by Koninklijke Bibliotheek"] and following is None
+    assert client.search_categories("  ") == ([], None)

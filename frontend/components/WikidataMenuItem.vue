@@ -26,7 +26,9 @@
       <span v-if="item.description" class="cdx-menu-item__text__description"><bdi>{{ item.description }}</bdi></span>
     </span>
     <!-- mousedown.prevent keeps the focus in the field (the menu stays), .stop keeps the row from choosing. -->
-    <a v-if="item.q" class="cc-wikidata-regel-q" :href="wikidataUrl(item.q)" target="_blank" rel="noopener" v-tooltip="t('wikidata.open_item', { q: item.q })" @mousedown.stop.prevent @click.stop>{{ item.q }}</a>
+    <!-- A category on Commons (WikidataLookup source="categorie"): the link opens it on Commons. -->
+    <a v-if="item.link" class="cc-wikidata-regel-q" :href="item.link" target="_blank" rel="noopener" v-tooltip="item.linkText" @mousedown.stop.prevent @click.stop>{{ item.linkText }}</a>
+    <a v-else-if="item.q" class="cc-wikidata-regel-q" :href="wikidataUrl(item.q)" target="_blank" rel="noopener" v-tooltip="t('wikidata.open_item', { q: item.q })" @mousedown.stop.prevent @click.stop>{{ item.q }}</a>
   </span>
 </template>
 

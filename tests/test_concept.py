@@ -424,3 +424,17 @@ def test_art_photo_is_taken_over_as_art_photo():
         assert kept in out, kept
     assert "De hele zaal" not in out and "Nachtwacht" not in out
     assert "|title={{nl|1=hond}}{{en|1=dog}}" in out
+
+
+def test_book_cutout_has_its_own_title_and_says_where_it_comes_from():
+    """Olaf 8-12-2026: the title is the cut-out's own (also in {{Book}}), and the description says it
+    is a cut-out from the work, with a link to the original file."""
+    book = kb_file("{{Book\n|Author=X\n|Title=Buiten! Waar de vogels fluiten\n|Source=KB\n}}\n== {{int:license-header}} ==\n{{PD-old}}")
+    book["werk"] = {"label": "Buiten! Waar de vogels fluiten"}
+    obj = {"id": "o", "label": "man", "bijschrift": {"tekst": "man met gekke spencer"}}
+    text = concept.concept(book, obj)["wikitekst"]
+    assert "|Title={{nl|1=man met gekke spencer}}" in text and "|Title=Buiten!" not in text
+    assert "{{nl|1=man met gekke spencer. Uitsnede uit ''Buiten! Waar de vogels fluiten'' ([[:File:Band.jpeg]]).}}" in text
+    assert "{{en|1=Cut-out from ''Buiten! Waar de vogels fluiten'' ([[:File:Band.jpeg]]).}}" in text
+    # Without a Wikidata item of the work: the original's file name.
+    assert "Uitsnede uit ''Band'' ([[:File:Band.jpeg]])." in concept.concept(kb_file(), obj)["wikitekst"]

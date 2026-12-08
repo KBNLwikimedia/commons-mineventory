@@ -13,6 +13,8 @@
     (an own kind that is already in the list of kinds).
   Used for an own kind of image, depicts in the cut-out window and the Commons concept, another
   item for a row, adding an item for the original, and an item value in the structured data.
+  - source="categorie": the same field and menu for categories on Commons (wish Olaf 8-12-2026):
+    hits {naam}, on the right a link to the category; "select" gives the hit.
 -->
 <template>
   <cdx-lookup
@@ -27,7 +29,7 @@
     :placeholder="placeholder"
     :aria-label="label"
     :disabled="disabled"
-    :maxlength="LIMITS.short"
+    :maxlength="limit"
     clearable
     @update:input-value="typed"
     @update:selected="picked"
@@ -37,12 +39,12 @@
     <template #menu-item="{ menuItem }"><wikidata-menu-item :item="menuItem" @more="loadMore" /></template>
     <!-- While waiting: "searching", not "nothing found" (the answer is not there yet). -->
     <template #no-results>
-      {{ state === "none" ? t("describe.search_none", { term: (text || "").trim() }) : t("describe.search_busy") }}
+      {{ state === "none" ? t(categories ? "category.search_none" : "describe.search_none", { term: (text || "").trim() }) : t(categories ? "category.search_busy" : "describe.search_busy") }}
       <!-- Nothing found here: the search page of Wikidata may still find it (wish Olaf 8-12-2026). -->
-      <a v-if="state === 'none'" class="cc-wikidata-zoekpagina" :href="wikidataSearchUrl(text)" target="_blank" rel="noopener" @mousedown.prevent>{{ t("wikidata.search_page", { term: (text || "").trim() }) }}</a>
+      <a v-if="state === 'none'" class="cc-wikidata-zoekpagina" :href="(categories ? categorySearchUrl : wikidataSearchUrl)(text)" target="_blank" rel="noopener" @mousedown.prevent>{{ t(categories ? "category.search_page" : "wikidata.search_page", { term: (text || "").trim() }) }}</a>
     </template>
   </cdx-lookup>
-  <char-count :text="text" :max="LIMITS.short" />
+  <char-count :text="text" :max="limit" />
 </template>
 
 <script setup>
@@ -50,8 +52,9 @@ import { computed, inject, nextTick, onMounted, ref } from "vue";
 import { CdxLookup } from "@wikimedia/codex";
 import { cdxIconSearch } from "@wikimedia/codex-icons";
 import { useT } from "../i18n.js";
-import { MORE, SEARCH, loadMoreInto, useWikidataSearch } from "../wikidata-search.js";
-import { wikidataSearchUrl } from "../wikidata.js";
+import { MORE, SEARCH, loadMoreInto, useCategorySearch, useWikidataSearch } from "../wikidata-search.js";
+import { categorySearchUrl, wikidataSearchUrl } from "../wikidata.js";
+import { commonsFileUrl } from "../state.js";
 import WikidataMenuItem from "./WikidataMenuItem.vue";
 import CharCount from "./CharCount.vue";
 import { LIMITS } from "../limits.js";
@@ -64,16 +67,23 @@ const props = defineProps({
   start: { type: String, default: "" },
   id: { type: String, default: "" },
   known: { type: Function, default: null },
+  // "wikidata" (items) or "categorie" (categories on Commons).
+  source: { type: String, default: "wikidata" },
 });
 const text = defineModel("text", { type: String, default: "" });
 const emit = defineEmits(["select"]);
 const t = useT();
 const language = inject("language", "nl");
-const { hits, state, search, clear, more, moreItem } = useWikidataSearch(language, t);
+const categories = props.source === "categorie";
+const { hits, state, search, clear, more, moreItem } = categories ? useCategorySearch(t) : useWikidataSearch(language, t);
+// A category is a page title on Commons: at most 255 bytes there (wish Olaf 8-12-2026).
+const limit = categories ? LIMITS.category : LIMITS.short;
+const valueOf = (hit) => (categories ? hit.naam : hit.q);
 const selected = ref(null);
 
 const menuItems = computed(() =>
   hits.value.map((hit) => {
+    if (categories) return { value: hit.naam, label: hit.naam, link: commonsFileUrl(`Category:${hit.naam}`), linkText: t("category.open") };
     const mark = props.known?.(hit.q) || "";
     return {
       value: hit.q,
@@ -95,7 +105,7 @@ async function picked(q) {
   if (!q) return;
   if (q === MORE) return loadMore(true);
   if (q === SEARCH) return window.open(moreItem.value?.url, "_blank", "noopener");
-  const hit = hits.value.find((one) => one.q === q);
+  const hit = hits.value.find((one) => valueOf(one) === q);
   if (!hit) return;
   selected.value = q;
   clear();

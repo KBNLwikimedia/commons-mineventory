@@ -1,17 +1,11 @@
-// Searching Wikidata items (through the server, a read), shared by every search
-// field: a short pause after typing, at least two letters, and an answer that
-// arrives after a newer question is ignored. stop() ends a pending search when
-// the component closes.
+// Wikidata through the server (reads): searching items, their labels, links and images. The search
+// while you type (a short pause, at least two letters, older answers ignored, 10 at a time) is
+// useSearch in wikidata-search.js, for Wikidata and for categories on Commons alike.
 
 import { API, get, query } from "./api.js";
 
 export const DELAY_MS = 300;
 export const MIN_LETTERS = 2;
-
-/* A hit as an item for a Codex menu: label, "Q… · description", and the hit itself. */
-export function menuItem(hit) {
-  return { value: hit.q, label: hit.label, description: [hit.q, hit.beschrijving].filter(Boolean).join(" · "), hit };
-}
 
 /* Whether a value is a Q-id of a Wikidata item (Q144), as cutter/ids.py checks it. */
 export const isQid = (value) => /^Q[1-9]\d*$/.test(String(value || ""));
@@ -24,6 +18,17 @@ export const wikidataUrl = (id) => `https://www.wikidata.org/wiki/${/^P\d+$/.tes
    more hits and the item was not among them (wish Olaf 8-12-2026). */
 export const wikidataSearchUrl = (text) =>
   `https://www.wikidata.org/w/index.php?${new URLSearchParams({ search: (text || "").trim(), title: "Special:Search", fulltext: "1", ns0: "1", ns120: "1" })}`;
+
+/* One page of categories on Commons that start with `term` ({resultaten: [{naam}], verder}), for the
+   category field of the Commons concept (wish Olaf 8-12-2026). */
+export async function categoryPage(term, from = 0) {
+  const answer = await get(`${API}/commons/categorieen${query({ categorie: term, ...(from ? { vanaf: from } : {}) })}`);
+  return { resultaten: answer.resultaten || [], verder: answer.verder ?? null };
+}
+
+/* The search page of Commons for categories (full text), for when the menu has no more hits. */
+export const categorySearchUrl = (text) =>
+  `https://commons.wikimedia.org/w/index.php?${new URLSearchParams({ search: (text || "").trim(), title: "Special:Search", fulltext: "1", ns14: "1" })}`;
 
 /* The image (P18) of a Wikidata item, through our own server. */
 export const itemImage = (q, width = 120) => `${API}/wikidata/${q}/afbeelding?w=${width}`;
@@ -92,40 +97,4 @@ export async function searchItems(term, language) {
 export async function searchPage(term, language, from = 0) {
   const answer = await get(`${API}/wikidata/zoek${query({ q: term, taal: language, ...(from ? { vanaf: from } : {}) })}`);
   return { resultaten: answer.resultaten || [], verder: answer.verder ?? null };
-}
-
-/* A searcher for one field. search(text, apply) calls apply(items, done, next): items
-   are menu items; done is false while waiting and true once an answer is in; next is where
-   the next page starts (null: no more). */
-export function wikidataSearcher(language) {
-  let timer = null;
-  let asked = 0;
-  return {
-    search(text, apply) {
-      clearTimeout(timer);
-      const mine = ++asked;
-      const term = (text || "").trim();
-      if (term.length < MIN_LETTERS) {
-        apply([], false);
-        return;
-      }
-      apply(null, false);
-      timer = setTimeout(async () => {
-        let items = [];
-        let next = null;
-        try {
-          const page = await searchPage(term, language);
-          items = page.resultaten.map(menuItem);
-          next = page.verder;
-        } catch {
-          items = [];
-        }
-        if (mine === asked) apply(items, true, next); // an older answer after a newer question: ignored
-      }, DELAY_MS);
-    },
-    stop() {
-      clearTimeout(timer);
-      asked += 1;
-    },
-  };
 }

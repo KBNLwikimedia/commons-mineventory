@@ -18,6 +18,7 @@ SHORT = {
     "term": 100,
     "label": 200,
     "q": 100,  # an own search on Wikidata
+    "categorie": 255,  # a category on Commons (a page title: at most 255 bytes there)
     "bijschrift": 250,  # as a caption on Commons
     "hint": 300,  # a hint for the AI
     "aanwijzing": 300,

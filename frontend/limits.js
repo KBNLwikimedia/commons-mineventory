@@ -7,6 +7,7 @@ export const LIMITS = {
   search: 300, // a search with several terms ("man, sailor hat")
   hint: 300, // a hint for the AI
   caption: 250, // a caption, as on Commons
+  category: 255, // a category on Commons (a page title: 255 bytes there)
   filename: 240, // a file name on Commons (255 bytes there; room for "(2)", cutter/concept.py)
   reason: 300, // a reason, such as why a trademark may be shown
   meta: 500, // a line of metadata on Commons: the maker, the date

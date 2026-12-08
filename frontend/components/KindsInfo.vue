@@ -2,8 +2,8 @@
   The kinds of image the AI chooses from when it describes a cut-out, in an (i) window (wish Olaf
   4/5-12-2026): every kind in the interface language with its Wikidata item, in two columns; the
   kinds users added (kinds.js, cutter/soorten.py) with a button to remove them (with Undo), and a
-  field to add a Wikidata item as a kind. Then what the kind is used for and where the list comes
-  from. Used for "list of kinds" under "Laten beschrijven" and beside the kind of a description.
+  field to add a Wikidata item as a kind. Then what the kind is used for (where the list comes from is in the
+  documentation, not in the app: wish Olaf 8-12-2026). Used for "list of kinds" under "Laten beschrijven" and beside the kind of a description.
 -->
 <template>
   <info-dialog ref="dialog" wide :no-icon="!!text" :title="t('kinds.title')" :label="t('kinds.label')" :text="text" :paragraphs="[t('kinds.intro', { n: list.length })]" @opened="opened">
@@ -31,6 +31,12 @@
       <p v-else-if="!shownList.length" class="cc-uitleg">{{ t("kinds.own_none") }}</p>
       <ul v-else class="cc-info-lijst cc-soorten-lijst">
         <li v-for="kind in shownList" :key="kind.soort" :class="{ 'cc-soort-vast': kind.soort === fixed }">
+          <marked-text :text="kind.name" :search="searchText" /><template v-if="kind.q">{{ " · " }}<qid-link :q="kind.q" /></template>
+          <template v-if="kind.description.text">
+            {{ " " }}<span class="cc-soort-omschrijving" :lang="kind.description.lang || undefined"><marked-text :text="kind.description.text" :search="searchText" /></span><language-mark :lang="kind.description.lang" />
+          </template>
+          <template v-if="kind.own">{{ " " }}<span class="cc-soort-eigen">{{ t("kinds.own_mark") }}</span></template>
+          <!-- After the text (wish Olaf 8-12-2026): the pin, then for an own kind the bin. -->
           <cdx-button
             v-if="mid"
             weight="quiet"
@@ -45,12 +51,7 @@
           >
             <cdx-icon :icon="cdxIconPushPin" size="small" />
           </cdx-button>
-          <marked-text :text="kind.name" :search="searchText" /><template v-if="kind.q">{{ " · " }}<qid-link :q="kind.q" /></template>
-          <template v-if="kind.description.text">
-            {{ " " }}<span class="cc-soort-omschrijving" :lang="kind.description.lang || undefined"><marked-text :text="kind.description.text" :search="searchText" /></span><language-mark :lang="kind.description.lang" />
-          </template>
           <template v-if="kind.own">
-            {{ " " }}<span class="cc-soort-eigen">{{ t("kinds.own_mark") }}</span>
             <cdx-button action="destructive" weight="quiet" size="small" class="cc-soort-weg" :disabled="busy" :aria-label="t('kinds.remove', { name: kind.name })" v-tooltip="t('kinds.remove', { name: kind.name })" @click="remove(kind)">
               <cdx-icon :icon="cdxIconTrash" size="small" />
             </cdx-button>
@@ -59,16 +60,12 @@
       </ul>
     </section>
     <p class="cc-uitleg"><em-text :text="t('kinds.use')" /></p>
-    <p class="cc-uitleg">
-      <linked-text :text="t('kinds.origin')" :links="{ kb: { href: KB_CATEGORY, label: t('kinds.origin_kb') } }" />
-    </p>
   </info-dialog>
 </template>
 
 <script setup>
 import CharCount from "./CharCount.vue";
 import { LIMITS } from "../limits.js";
-import LinkedText from "./LinkedText.vue";
 import { computed, inject, ref } from "vue";
 import { CdxButton, CdxIcon, CdxSearchInput, CdxToggleButtonGroup } from "@wikimedia/codex";
 import { cdxIconPushPin, cdxIconTrash } from "@wikimedia/codex-icons";
@@ -90,7 +87,6 @@ const props = defineProps({
   // The Commons file of the cut-out (M-id): with it, a kind can be fixed for that file.
   mid: { type: String, default: "" },
 });
-const KB_CATEGORY = "https://commons.wikimedia.org/wiki/Category:Media_contributed_by_Koninklijke_Bibliotheek";
 const t = useT();
 const language = inject("language", "nl");
 const kinds = useKinds(inject("config"));

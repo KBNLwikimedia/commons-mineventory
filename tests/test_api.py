@@ -114,7 +114,7 @@ def test_detect_select_save_and_export(http):
     wikitext = archive.read(f"wikitekst/{ids[0]}.txt").decode("utf-8")
     assert "{{Extracted from|" + ALBUM + "}}" in wikitext
     exported = http.get(f"/api/v1/bestand/{ALBUM_MID}/export?formaat=json").get_json()
-    assert exported["objecten"][0]["commons"]["bestandsnaam"].endswith(".jpg")
+    assert exported["objecten"][0]["commons"]["bestandsnaam"].endswith(".png")  # with a shape: PNG, as on the Cut-out tab (Olaf 8-12-2026)
     assert http.get(f"/api/v1/bestand/{ALBUM_MID}/export?formaat=iiif").status_code == 400
 
 
@@ -438,6 +438,26 @@ def test_concept_carries_the_ai_texts(http):
     http.post(url + "/beschrijving", json={})
     ai = http.get(url + "/commons").get_json()["ai"]
     assert ai["caption"]["en"] == "Coat of arms" and ai["beschrijving"]["nl"].startswith("Voorbeeldbeschrijving")
+
+
+def test_own_caption_goes_through_the_concept_until_there_is_an_ai_description(http):
+    """Olaf 8-12-2026: a caption written by hand (no AI description) becomes the Commons caption, the
+    start of the file name and the description; saving the concept (the editor sends all of it) keeps
+    only what differs from the proposal, so a caption written later still comes through."""
+    obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
+    url = f"{PAGE}/objecten/{obj['id']}"
+    draft = http.get(url + "/commons").get_json()
+    editable = {k: draft[k] for k in ("bestandsnaam", "formaat", "beschrijving", "caption", "datum", "maker", "categorieen")}
+    editable["categorieen"] = draft["categorieen"] + [{"naam": "Coats of arms", "gekozen": True}]
+    http.patch(url + "/commons", json=editable)  # the whole concept, with one change: a category
+    http.patch(url, json={"bijschrift": {"tekst": "man met gekke spencer"}})
+    after = http.get(url + "/commons").get_json()
+    assert after["caption"]["nl"] == "man met gekke spencer"
+    assert after["beschrijving"]["nl"] == "man met gekke spencer"
+    assert after["bestandsnaam"].lower().startswith("man met gekke spencer")
+    assert any(c["naam"] == "Coats of arms" for c in after["categorieen"])  # the change stays
+    http.post(url + "/beschrijving", json={})  # an AI description: that one comes first again
+    assert http.get(url + "/commons").get_json()["caption"]["nl"] != "man met gekke spencer"
 
 
 def test_cutout_view_or_download_with_the_concept_name(http):

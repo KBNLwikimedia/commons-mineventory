@@ -7,6 +7,10 @@
 <template>
   <div v-if="concept" class="cc-concept">
     <cdx-message v-if="!concept.upload_toegestaan" type="warning" :inline="true">{{ t("concept.not_allowed") }}</cdx-message>
+    <!-- Three blocks, each in its own box with its own head, as on the other tabs (wish Olaf
+         8-12-2026): the file, how it comes on Commons, and the region on the original. -->
+    <section class="cc-blok cc-concept-bestand">
+    <h4 class="cc-blok-kop">{{ t("concept.block_file") }}</h4>
     <!-- Left: rights label, file name and format; right: the cut-out as it goes to Commons. -->
     <div class="cc-concept-kop">
       <div class="cc-concept-links">
@@ -17,7 +21,7 @@
         <div class="cc-naam-formaat">
           <cdx-field class="cc-naam-veld">
             <template #label>{{ t("concept.filename") }}</template>
-            <template #help-text>{{ t("concept.filename_help") }} {{ t(`concept.format_${draft.formaat}`) }}</template>
+            <template #help-text>{{ t("concept.filename_help") }}</template>
             <cdx-text-input v-model="draft.bestandsnaam" :maxlength="LIMITS.filename" /><char-count :text="draft.bestandsnaam" :max="LIMITS.filename" />
           </cdx-field>
           <cdx-field :is-fieldset="true" class="cc-formaat-veld">
@@ -35,19 +39,29 @@
       <cdx-text-input v-model="draft.merk_bevestigd" :maxlength="LIMITS.reason" /><char-count :text="draft.merk_bevestigd" :max="LIMITS.reason" />
     </cdx-field>
 
-    <div class="cc-knoppen">
+    <div class="cc-knoppen cc-concept-voet">
       <cdx-button action="progressive" :disabled="saving" @click="reset">{{ t("concept.reset") }}</cdx-button>
+      <span class="cc-klein cc-uitleg cc-opslagstatus" role="status">{{ saving ? t("concept.saving") : t("concept.autosave") }}</span>
     </div>
     <!-- After "reset": green, with Undo (the concept as it was, wish Olaf 13-11-2026). -->
     <undo-message :note="resetNote" />
-    <p class="cc-klein cc-opslagstatus" role="status">{{ saving ? t("concept.saving") : t("concept.autosave") }}</p>
     <cdx-message v-if="message" :type="messageType" :inline="true">{{ message }}</cdx-message>
+    </section>
 
     <!-- The file page as on Commons: two tabs, "File information" and "Structured data", with
          Edit / [edit] links in the same places; a pencil on every row too. -->
-    <section class="cc-commons-pagina">
-      <h3 class="cc-blok-kop">{{ t("concept.preview") }}</h3>
-      <p class="cc-klein">{{ concept.samenvatting }}</p>
+    <section class="cc-blok cc-commons-pagina">
+      <h4 class="cc-blok-kop">{{ t("concept.preview") }}</h4>
+      <p class="cc-klein cc-uitleg"><strong>{{ t("concept.summary_label") }}:</strong> {{ concept.samenvatting }}</p>
+      <!-- A window with the file page as on Commons, set apart from the app (wish Olaf 8-12-2026): a
+           bar with the address and "Voorbeeld", then the page with its title, as Commons shows it. -->
+      <div class="cc-commons-venster" role="region" :aria-label="t('concept.preview_label')">
+        <div class="cc-commons-venster-balk">
+          <span class="cc-commons-venster-adres">commons.wikimedia.org/wiki/File:{{ draft.bestandsnaam }}</span>
+          <cdx-info-chip>{{ t("concept.preview_label") }}</cdx-info-chip>
+        </div>
+        <div class="cc-commons-venster-pagina">
+          <p class="cc-commons-venster-titel">File:{{ draft.bestandsnaam }}</p>
       <cdx-tabs v-model:active="pageTab" class="cc-commons-tabs">
         <cdx-tab name="info" :label="t('concept.tab_info')">
           <!-- Captions: on Commons above the summary, with Edit at the right. -->
@@ -83,8 +97,10 @@
                 <button type="button" class="cc-categorie-weg" :aria-label="`${t('actions.remove')}: ${category.naam}`" v-tooltip="t('actions.remove')" @click="category.gekozen = false">×</button>
               </span>
             </template>
-            <form class="cc-categorie-erbij" @submit.prevent="addCategory">
-              <cdx-text-input clearable v-model="newCategory" :maxlength="LIMITS.short" :placeholder="t('concept.category_add')" :aria-label="t('concept.category_add')" /><char-count :text="newCategory" :max="LIMITS.short" />
+            <!-- While you type, the categories on Commons that start with it, in the same menu as the
+                 Wikidata searches (wish Olaf 8-12-2026); + adds what you typed, also a new category. -->
+            <form class="cc-categorie-erbij" @submit.prevent="addCategory(newCategory)">
+              <wikidata-lookup source="categorie" v-model:text="newCategory" :placeholder="t('concept.category_add')" :label="t('concept.category_search')" @select="(hit) => addCategory(hit.naam)" />
               <cdx-button action="progressive" type="submit" :disabled="!newCategory.trim()" :aria-label="t('concept.category_add')" v-tooltip="t('concept.category_add')">+</cdx-button>
             </form>
             <span v-if="draft.categorieen.some((c) => !c.gekozen)" class="cc-klein cc-categorie-uit">
@@ -122,10 +138,14 @@
           <pre v-else class="cc-wikitekst">{{ JSON.stringify(concept.sdc, null, 2) }}</pre>
         </cdx-tab>
       </cdx-tabs>
+        </div>
+      </div>
+    </section>
 
-      <!-- The other way round: what the original would get, the cut-out as a region (phase 2). -->
-      <div class="cc-voorbeeld-kop">
-        <h4>{{ t("concept.original_regions") }}</h4>
+    <!-- The other way round: what the original would get, the cut-out as a region (phase 2). -->
+    <section class="cc-blok">
+      <div class="cc-voorbeeld-kop cc-blok-kopregel">
+        <h4 class="cc-blok-kop">{{ t("concept.original_regions") }}</h4>
         <cdx-toggle-button-group v-if="concept.origineel?.sdc.claims.length" v-model="originalView" :buttons="views" :aria-label="t('concept.view')" />
       </div>
       <p v-if="!concept.origineel" class="cc-klein">{{ t("concept.original_regions_na") }}</p>
@@ -210,7 +230,7 @@ import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
 import {
-  CdxButton, CdxCheckbox, CdxDialog, CdxField, CdxIcon, CdxMenuButton, CdxMessage, CdxTab, CdxTabs, CdxToggleButtonGroup, CdxTextArea, CdxTextInput,
+  CdxButton, CdxCheckbox, CdxDialog, CdxField, CdxIcon, CdxInfoChip, CdxMenuButton, CdxMessage, CdxTab, CdxTabs, CdxToggleButtonGroup, CdxTextArea, CdxTextInput,
 } from "@wikimedia/codex";
 import { cdxIconCopy, cdxIconEllipsis } from "@wikimedia/codex-icons";
 import { API, errorText, get, objectPath, patch, query, withBusy } from "../api.js";
@@ -227,7 +247,7 @@ import UndoMessage from "./UndoMessage.vue";
 import { useUndoMessage } from "../undo.js";
 
 const props = defineProps({ mid: { type: String, required: true }, n: { type: Number, required: true }, objectId: { type: String, required: true } });
-const emit = defineEmits(["saved", "texts-changed"]);
+const emit = defineEmits(["saved", "texts-changed", "format"]);
 const t = useT();
 // The message after "reset", with Undo (undo.js).
 const resetNote = useUndoMessage(t);
@@ -626,9 +646,12 @@ function undoFill(field, language, target = draft.value) {
 }
 
 
-function addCategory() {
-  const name = newCategory.value.trim().replace(/^Category:/i, "");
-  if (name) draft.value.categorieen.push({ naam: name, gekozen: true });
+function addCategory(text) {
+  const name = String(text || "").trim().replace(/^Category:/i, "");
+  // Each category once: one that is there (also switched off) is switched on again.
+  const there = draft.value.categorieen.find((category) => category.naam === name);
+  if (there) there.gekozen = true;
+  else if (name) draft.value.categorieen.push({ naam: name, gekozen: true });
   newCategory.value = "";
 }
 
@@ -650,5 +673,11 @@ async function copy(text) {
   }
 }
 
-defineExpose({ reload, addDepicts, removeDepicts, depicts, hiddenProposals, hideProposal, openEdit });
+// The format (PNG or JPG) is one choice for the Cut-out tab and the Commons concept (wish Olaf
+// 8-12-2026): the concept holds it; the Cut-out tab hears every change and can set it.
+watch(() => draft.value?.formaat, (format) => format && emit("format", format), { immediate: true });
+function setFormat(format) {
+  if (draft.value && draft.value.formaat !== format) draft.value.formaat = format; // saved like any change
+}
+defineExpose({ reload, addDepicts, removeDepicts, depicts, hiddenProposals, hideProposal, openEdit, setFormat });
 </script>

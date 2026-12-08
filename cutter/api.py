@@ -1125,6 +1125,16 @@ def search_wikidata():
     return jsonify({"resultaten": hits, "verder": following})
 
 
+@api.get("/commons/categorieen")
+def search_categories():
+    """Categories on Commons that start with `categorie` (free, a read): 10 at a time with `vanaf`, `verder`
+    where the next ones start (null: no more), for the category field (wish Olaf 8-12-2026)."""
+    start = request.args.get("vanaf", "0")
+    start = int(start) if start.isdigit() and int(start) <= 10000 else 0
+    names, following = _client().search_categories(_text_arg("categorie") or "", start)
+    return jsonify({"resultaten": [{"naam": name} for name in names], "verder": following})
+
+
 @api.get("/wikidata/items")
 def wikidata_items():
     """Label and description (nl, en, and "andere": another language when neither has one) of up
@@ -1211,7 +1221,11 @@ def patch_concept(mid, n, object_id):
             concept.validate_patch(body)
         except ValueError as exc:
             raise DetectionError(str(exc), status=400, code="invalid_concept")
-        stored = {**(obj.get("commons") or {}), **body}
+        # Only what differs from the proposal of the app is kept (wish Olaf 8-12-2026): the editor
+        # sends the whole concept, and a field kept as it was would no longer follow the proposal
+        # (a caption written later, an AI description made later).
+        proposal = concept.default_concept(file, obj)
+        stored = {key: value for key, value in {**(obj.get("commons") or {}), **body}.items() if key not in proposal or proposal[key] != value}
     service.set_field(file, n, object_id, "commons", stored)
     return jsonify(_concept(file, n, service._find(file, n, object_id)))
 

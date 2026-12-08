@@ -660,6 +660,23 @@ class CommonsClient:
         following = data.get("search-continue")
         return hits, following if isinstance(following, int) and following > start and hits else None
 
+    def search_categories(self, text, start=0, limit=SEARCH_PAGE):
+        """Categories on Commons whose name starts with `text` (a read, cached), 10 at a time, for the
+        category field of the Commons concept (wish Olaf 8-12-2026): ([names without "Category:"],
+        where the next page starts or None)."""
+        text = " ".join((text or "").split()).removeprefix("Category:").removeprefix("category:")[:255]
+        if not text:
+            return [], None
+        params = {"list": "prefixsearch", "pssearch": text, "psnamespace": "14", "pslimit": str(limit)}
+        if start:
+            params["psoffset"] = str(start)
+        data = self._json(params)
+        names = [str(hit.get("title") or "").split(":", 1)[-1] for hit in (data.get("query") or {}).get("prefixsearch") or []]
+        names = [name for name in names if name]
+        following = ((data.get("continue") or {}).get("psoffset"))
+        following = int(following) if str(following or "").isdigit() else None
+        return names, following if following and following > start and names else None
+
     def depicted_by_extracted(self, file):
         """Q-ids depicted (P180) on the existing cut-outs named in {{Image
         extracted}}, so regions already cut out can be marked (7.5)."""
