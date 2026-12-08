@@ -1760,3 +1760,36 @@ it("keeps the tooltip out of what Vue renders, so an element can move (tooltip.j
   wrapper.unmount();
   expect(document.body.querySelectorAll(".cdx-tooltip")).toHaveLength(before);
 });
+
+describe("OriginalRow", () => {
+  it("opens the search for another item with the pencil and closes it with the pencil again, without Annuleren", async () => {
+    const { default: OriginalRow } = await import("./components/OriginalRow.vue");
+    const row = { key: "k", q: "Q8074", label: "wolk", checked: true, beschrijving: "" };
+    const options = { global: { provide: { t: (key) => key, language: "nl" }, stubs: { WikidataLookup: true } } };
+    const closed = mount(OriginalRow, { props: { row, changeable: true }, ...options });
+    await closed.get("button[aria-expanded]").trigger("click");
+    expect(closed.emitted("other")).toHaveLength(1);
+    const open = mount(OriginalRow, { props: { row, changeable: true, searching: true }, ...options });
+    const pencil = open.get("button[aria-expanded='true']");
+    expect(pencil.attributes("aria-label")).toBe("original.other_item_close");
+    expect(open.text()).not.toContain("actions.cancel");
+    await pencil.trigger("click");
+    expect(open.emitted("cancel")).toHaveLength(1);
+    expect(open.emitted("other")).toBeUndefined();
+  });
+});
+
+describe("EditPencil", () => {
+  it("says it closes what it opened when open, and only opens without open", async () => {
+    const { default: EditPencil } = await import("./components/EditPencil.vue");
+    const options = { global: { provide: { t: (key) => key, language: "nl" } } };
+    const plain = mount(EditPencil, { props: { label: "Soort" }, ...options });
+    expect(plain.get("button").attributes("aria-label")).toBe("lightbox.edit: Soort");
+    expect(plain.get("button").attributes("aria-expanded")).toBeUndefined();
+    const open = mount(EditPencil, { props: { label: "Soort", open: true }, ...options });
+    expect(open.get("button").attributes("aria-label")).toBe("edit.close: Soort");
+    expect(open.get("button").attributes("aria-expanded")).toBe("true");
+    const closed = mount(EditPencil, { props: { label: "Soort", open: false }, ...options });
+    expect(closed.get("button").attributes("aria-expanded")).toBe("false");
+  });
+});

@@ -595,7 +595,7 @@ details.cdx-accordion.cc-meer-uitleg .cdx-accordion__content { padding: 0.25rem 
 .cc-soort-veld .cc-soort-q { margin-left: 0.25rem; font-size: var(--font-size-small, 0.875rem); }
 /* The menu of kinds: one line per kind, little space between them (wish Olaf 6-12-2026). */
 /* KindPicker: one Codex field to search the list of kinds and to add a Wikidata item (wish Olaf 6-12-2026). */
-.cc-soort-bewerken { display: flex; align-items: flex-end; gap: 0.4rem; flex-wrap: wrap; }
+.cc-soort-bewerken { display: flex; align-items: flex-end; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.3rem; }
 .cc-soort-kiezer.cdx-field { width: 30rem; max-width: 100%; margin: 0; }
 /* The menu of every Wikidata search (WikidataLookup, KindPicker) compact (wish Olaf 6-12-2026): name and
    (Q-id) on one line with the Wikidata description small behind it, cut off with "…". */

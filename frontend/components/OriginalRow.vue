@@ -1,7 +1,7 @@
 <!--
   One row of "Gegevens van deze afbeelding" (OriginalData.vue): a proposal or a search term
   without objects, as a table row with fixed columns (as step 1). Tick box, the item's image,
-  its Wikidata link, the pencil for another item (with its search, free), Q-id, description
+  its Wikidata link, the pencil for another item (opens and closes its search, free), Q-id, description
   and the bin. Slot "source" holds where the row comes from; the default slot the column
   "with location". The parent keeps which row
   searches and the larger view of an image (zoom/unzoom); the search is WikidataLookup.vue.
@@ -17,7 +17,9 @@
       <div class="cc-origineel-item">
         <div class="cc-sdc-itemkop">
           <a class="cc-sdc-label" :href="wikidataUrl(row.q)" target="_blank" rel="noopener">{{ row.label }}</a><language-mark :lang="row.labelTaal" />
-          <cdx-button v-if="changeable" action="progressive" weight="quiet" size="small" :aria-label="t('original.other_item')" v-tooltip="t('original.other_item')" @click="emit('other')">
+          <!-- The pencil opens the search and, clicked again, closes it without choosing (wish Olaf
+               7-12-2026), so no separate Annuleren under the field. -->
+          <cdx-button v-if="changeable" action="progressive" weight="quiet" size="small" :aria-label="pencilText" :aria-expanded="searching" v-tooltip="pencilText" @click="emit(searching ? 'cancel' : 'other')">
             <cdx-icon :icon="cdxIconEdit" size="small" />
           </cdx-button>
         </div>
@@ -40,7 +42,6 @@
         :placeholder="t('original.search_placeholder')"
         @select="(hit) => emit('choose', hit)"
       />
-      <button type="button" class="cc-link" @click="emit('cancel')">{{ t("actions.cancel") }}</button>
     </div>
   </li>
 </template>
@@ -48,13 +49,14 @@
 <script setup>
 import { CdxButton, CdxIcon } from "@wikimedia/codex";
 import { cdxIconEdit, cdxIconTrash } from "@wikimedia/codex-icons";
+import { computed } from "vue";
 import { useT } from "../i18n.js";
 import { itemImage, wikidataUrl } from "../wikidata.js";
 import LanguageMark from "./LanguageMark.vue";
 import QidLink from "./QidLink.vue";
 import WikidataLookup from "./WikidataLookup.vue";
 
-defineProps({
+const props = defineProps({
   // A merged row of OriginalData (its tick box speaks for all its members).
   row: { type: Object, required: true },
   // From the AI (a search term or suggestion). No mark per row: one AI mark in the heading of the
@@ -67,6 +69,7 @@ defineProps({
 });
 const emit = defineEmits(["other", "choose", "cancel", "hide", "zoom", "unzoom"]);
 const t = useT();
+const pencilText = computed(() => t(props.searching ? "original.other_item_close" : "original.other_item"));
 // Without an image: a grey square that says so, so the rows stay aligned (wish Olaf).
 const noImage = (event) => event.target.parentElement?.classList.add("cc-zonder-beeld");
 </script>

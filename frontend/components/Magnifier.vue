@@ -357,21 +357,22 @@
                     <!-- The kind: chosen by the AI from the list, or by you (wish Olaf 5-12-2026): the pencil
                          opens the list of all kinds (also your own); the kinds before stay to go back to. -->
                     <dd class="cc-soort-veld">
-                      <div v-if="kindEditing" class="cc-soort-bewerken">
-                        <!-- One field to search the list and to add a Wikidata item to it (wish Olaf 6-12-2026). -->
-                        <kind-picker :selected="description.soort" :disabled="busy" @choose="chooseKind" @add="addAndChooseKind" />
-                        <cdx-button weight="quiet" size="small" @click="kindEditing = false">{{ t("actions.cancel") }}</cdx-button>
-                      </div>
-                      <template v-else>
+                      <!-- The line stays while the picker is open below it: its pencil closes the picker again,
+                           without choosing (wish Olaf 7-12-2026, as at Gegevens van deze afbeelding). -->
+                      <span class="cc-soort-regel">
                         {{ kindLabel(description.soort).text }}<language-mark v-if="kindLabel(description.soort).lang" :lang="kindLabel(description.soort).lang" />
                         <!-- Chosen by hand: the same small hand as after a text changed by hand (wish Olaf 6-12-2026). -->
                         <hand-edited v-if="description.soort_door === 'gebruiker'" :what="t('describe.kind').toLocaleLowerCase(language)" words="describe.chosen_what" />
                         <qid-link v-if="kindItem(description.soort)" class="cc-soort-q" :q="kindItem(description.soort)" />
-                        <edit-pencil :label="t('describe.kind')" :disabled="busy" @click="editKind" />
+                        <edit-pencil :label="t('describe.kind')" :disabled="busy" :open="kindEditing" @click="kindEditing = !kindEditing" />
                         <!-- In words, not an (i): the kind comes from the list of kinds (wish Olaf 6-12-2026). -->
                         {{ " · " }}<kinds-info :ref="keepKindsWindow" :text="t('kinds.from_list')" />
                         <template v-if="description.soort_door !== 'gebruiker'"> · {{ t("describe.certainty") }}: {{ fixedValue("certainty", description.zekerheid) }}</template>
-                      </template>
+                      </span>
+                      <div v-if="kindEditing" class="cc-soort-bewerken">
+                        <!-- One field to search the list and to add a Wikidata item to it (wish Olaf 6-12-2026). -->
+                        <kind-picker :selected="description.soort" :disabled="busy" @choose="chooseKind" @add="addAndChooseKind" />
+                      </div>
                       <undo-message :note="kindNote" />
                       <!-- Folded (wish Olaf 6-12-2026); open right after you chose another kind. -->
                       <template v-if="kindHistory.length">
@@ -1071,10 +1072,7 @@ const description = computed(() => props.object.beschrijving || null);
 // your own); the kinds before are in soort_geschiedenis (versies.py; removeVersions as everywhere).
 useKinds(config); // fills the list of kinds for the whole page (kinds.js)
 const kindEditing = ref(false);
-// The pencil opens KindPicker: a search field on the list, with Wikidata below it.
-function editKind() {
-  kindEditing.value = true;
-}
+// The pencil opens KindPicker (a search field on the list, with Wikidata below it) and closes it again.
 const kindNote = useUndoMessage(t);
 const kindLabel = (kind) => kindName(kind, t, language);
 const kindHistory = computed(() => props.object.soort_geschiedenis || []);

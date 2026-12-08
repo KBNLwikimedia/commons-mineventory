@@ -5,6 +5,13 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.57.3] - 2026-12-08
+
+### Gewijzigd
+
+- *Gegevens van deze afbeelding*: het potlood bij een item opent het zoekveld voor een ander item en sluit het weer bij een tweede klik (tooltip *Zoeken sluiten, dit item houden*); de aparte link *Annuleren* onder het veld is weg (wens Olaf 7-12-2026).
+- Zo ook bij *Soort* in het uitsnedevenster: de regel met de soort en het potlood blijft staan, de soortkiezer komt eronder, en een tweede klik op het potlood sluit hem zonder iets te wijzigen (tooltip *Sluiten zonder te wijzigen*); de knop *Annuleren* is weg. `EditPencil.vue` kan dat nu overal (`open`).
+
 ## [0.57.2] - 2026-12-07
 
 ### Gewijzigd
