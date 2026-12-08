@@ -746,7 +746,7 @@
       </cdx-tab>
 
       <cdx-tab v-if="!inTrash" name="commons" :label="t('concept.tab')">
-        <concept-editor ref="editor" :mid="file.mid" :n="n" :object-id="object.id" @texts-changed="emit('changed', $event)" @format="(format) => (view = format)" />
+        <concept-editor ref="editor" :mid="file.mid" :n="n" :object-id="object.id" :file-title="file.titel" @texts-changed="emit('changed', $event)" @format="(format) => (view = format)" />
       </cdx-tab>
     </cdx-tabs>
     <cdx-message v-if="error" type="error" :inline="true">{{ error }}</cdx-message>

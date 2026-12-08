@@ -32,7 +32,8 @@
       </div>
       <cutout-preview :src="previewUrl" :caption="t('concept.preview_image')" />
     </div>
-    <cdx-checkbox v-model="draft.image_extracted">{{ t("concept.image_extracted") }}</cdx-checkbox>
+    <!-- The template's name and the original are links to their pages on Commons (wish Olaf 8-12-2026). -->
+    <cdx-checkbox v-model="draft.image_extracted"><linked-text :text="t('concept.image_extracted')" :links="{ template: { href: IMAGE_EXTRACTED_URL, label: '{{Image extracted}}' }, original: { href: fileTitle ? commonsFileUrl(fileTitle) : `https://commons.wikimedia.org/wiki/Special:EntityPage/${mid}`, label: t('concept.original_image') } }" /></cdx-checkbox>
     <cdx-field v-if="concept.rechten.labels.includes('merk')">
       <template #label>{{ t("concept.trademark") }}</template>
       <template #help-text>{{ t("concept.trademark_help") }}</template>
@@ -51,7 +52,13 @@
     <!-- The file page as on Commons: two tabs, "File information" and "Structured data", with
          Edit / [edit] links in the same places; a pencil on every row too. -->
     <section class="cc-blok cc-commons-pagina">
-      <h4 class="cc-blok-kop">{{ t("concept.preview") }}</h4>
+      <!-- Copying the wikitext is the main action here: on the right in the head of the block, outside
+           the page that imitates Commons, with its message right under it (wish Olaf 8-12-2026). -->
+      <div class="cc-voorbeeld-kop cc-blok-kopregel">
+        <h4 class="cc-blok-kop">{{ t("concept.preview") }}</h4>
+        <cdx-button action="progressive" @click="copy(concept.wikitekst)"><cdx-icon :icon="cdxIconCopy" /> {{ t("concept.copy") }}</cdx-button>
+      </div>
+      <cdx-message v-if="copyMessage" :type="copyType" :inline="true">{{ copyMessage }}</cdx-message>
       <p class="cc-klein cc-uitleg"><strong>{{ t("concept.summary_label") }}:</strong> {{ concept.samenvatting }}</p>
       <!-- A window with the file page as on Commons, set apart from the app (wish Olaf 8-12-2026): a
            bar with the address and "Voorbeeld", then the page with its title, as Commons shows it. -->
@@ -110,7 +117,6 @@
               </template>
             </span>
           </div>
-          <cdx-button action="progressive" size="small" @click="copy(concept.wikitekst)"><cdx-icon :icon="cdxIconCopy" /> {{ t("concept.copy") }}</cdx-button>
         </cdx-tab>
 
         <cdx-tab name="sdc" :label="t('concept.tab_sdc')">
@@ -226,6 +232,7 @@ import { useDebounce } from "../timing.js";
 import { commonsFileUrl } from "../state.js";
 import UndoLink from "./UndoLink.vue";
 import EmText from "./EmText.vue";
+import LinkedText from "./LinkedText.vue";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
@@ -246,7 +253,13 @@ import SourceNote from "./SourceNote.vue";
 import UndoMessage from "./UndoMessage.vue";
 import { useUndoMessage } from "../undo.js";
 
-const props = defineProps({ mid: { type: String, required: true }, n: { type: Number, required: true }, objectId: { type: String, required: true } });
+const props = defineProps({
+  mid: { type: String, required: true },
+  n: { type: Number, required: true },
+  objectId: { type: String, required: true },
+  // The title of the original on Commons ("File:…"), for links to it.
+  fileTitle: { type: String, default: "" },
+});
 const emit = defineEmits(["saved", "texts-changed", "format"]);
 const t = useT();
 // The message after "reset", with Undo (undo.js).
@@ -466,6 +479,7 @@ const previewUrl = computed(() => {
 const AUTOSAVE_MS = 600;
 let lastSaved = "";
 let saveTimer = null;
+const IMAGE_EXTRACTED_URL = "https://commons.wikimedia.org/wiki/Template:Image_extracted";
 const bodyOf = (d) => ({ ...d, merk_bevestigd: (d.merk_bevestigd || "").trim() || null });
 
 function fill(data) {
@@ -512,7 +526,11 @@ async function reload() {
     messageType.value = "error";
   }
 }
+// The message of copying the wikitext, under its button.
+const copyMessage = ref("");
+const copyType = ref("success");
 watch(path, (now, before) => {
+  copyMessage.value = ""; // the message of copying belongs to the previous object
   // Another object: a change of the previous one is saved there, never on this one.
   if (before && saveTimer && draft.value && JSON.stringify(bodyOf(draft.value)) !== lastSaved) {
     send(bodyOf(draft.value), { target: before });
@@ -665,11 +683,11 @@ async function addDepicts(item, persist = true) {
 async function copy(text) {
   try {
     await navigator.clipboard.writeText(text);
-    message.value = t("concept.copied");
-    messageType.value = "success";
+    copyMessage.value = t("concept.copied");
+    copyType.value = "success";
   } catch {
-    message.value = t("concept.copy_failed");
-    messageType.value = "error";
+    copyMessage.value = t("concept.copy_failed");
+    copyType.value = "error";
   }
 }
 

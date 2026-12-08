@@ -5,6 +5,16 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.60.1] - 2026-12-08
+
+### Gewijzigd
+
+- Het vinkje voor {{Image extracted}} in het Commons-concept heet nu *Het sjabloon {{Image extracted}} toevoegen aan de oorspronkelijke afbeelding (waar deze uitsnede uit afkomstig is)*, zonder *fase 2*; de naam van het sjabloon en *oorspronkelijke afbeelding* zijn links naar hun pagina op Commons (wens Olaf 8-12-2026).
+- Het voorbeeld van de bestandspagina in het Commons-concept lijkt meer op Commons zelf (wens Olaf 8-12-2026): het informatieblok in een lichtgrijs kader, de veldnamen vet en rechts uitgelijnd op lavendel, *Summary* in schreefletter met een lijn eronder, en de kaders in de randkleur van de pagina. De app laadt de opmaak van Commons niet (privacy); ze bootst die na met eigen CSS, alleen binnen het voorbeeld.
+- *Gestructureerde gegevens* in het Commons-concept compacter (wens Olaf 8-12-2026; bewust compacter dan op Commons zelf): per eigenschap de naam vet in een linkerkolom, met *Bewerken* of *uit het bestand* eronder, en de waarden niet vet direct ernaast. Op een smal scherm komen de waarden onder de naam.
+- *Wikitekst kopiëren* staat nu rechts in de kop van het blok *Zo komt de uitsnede op Commons*, als gewone knop, buiten de nagebootste pagina; de melding *gekopieerd* komt direct eronder (wens Olaf 8-12-2026). Eerst stond hij klein onderaan onder de categorieën.
+- In het voorbeeld van de bestandspagina staan de tabbladen *Bestandsinformatie* / *Gestructureerde gegevens* en de captions nu op 14 pixels, zoals Commons de inhoud van een bestandspagina toont (wens Olaf 8-12-2026).
+
 ## [0.60.0] - 2026-12-08
 
 ### Toegevoegd
