@@ -41,8 +41,9 @@
         </li>
       </ul>
     </template>
-    <!-- More than text, e.g. a list with links (KindsInfo.vue), after the paragraphs. -->
-    <slot />
+    <!-- More than text, e.g. a list with links (KindsInfo.vue), after the paragraphs. A link that jumps
+         into the page closes the window first with `close` (DetectionPanel.vue). -->
+    <slot :close="() => (open = false)" />
   </cdx-dialog>
 </template>
 

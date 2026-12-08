@@ -30,7 +30,8 @@
         <button type="button" class="cc-link" @click="backToDraft">{{ t("original.draft_back") }}</button>
       </template>
     </cdx-message>
-    <busy-note v-if="loading" :message="t('original.loading')" />
+    <!-- What comes from Commons, as grey lines until it is there (wish Olaf 8-12-2026). -->
+    <skeleton-text v-if="loading" :lines="6" :label="t('original.loading')" />
     <cdx-message v-if="error" type="error">{{ error }}</cdx-message>
 
     <template v-if="data">
@@ -52,7 +53,7 @@
               <a class="cc-sdc-eigenschap" :href="wikidataUrl('P180')" target="_blank" rel="noopener">{{ t("original.sdc_depicts_property") }}</a>
             </div>
           </div>
-          <p class="cc-uitleg">{{ t("original.existing_counts", { found: foundItems.length, total: commonsItems.length }) }} {{ foundItems.length ? t("original.add_position_help") : "" }}</p>
+          <p class="cc-uitleg">{{ t("original.existing_counts", { found: foundItems.length, total: commonsItems.length }) }} {{ foundItems.length ? t("original.add_position_help") : "" }} <field-info v-if="foundItems.length" topic="original.add_position_help_info" /></p>
           <!-- A table with fixed columns (wish Olaf 13-11-2026): every row lines up. The tick box
                sits in the column that says what it does, "Add location (bounding box)", with
                All · None · Invert right above it in the header (wish Olaf 15-11-2026). -->
@@ -112,7 +113,7 @@
                 </span>
               </div>
               <div v-if="item.canAddPosition && item.objects.length > 1 && openItems[item.q]" class="cc-sdc-objecten">
-                <p class="cc-uitleg"><em-text :text="t('original.boxes_help', { item: item.label })" /></p>
+                <p class="cc-uitleg"><em-text :text="t('original.boxes_help', { item: item.label })" /> <field-info topic="original.boxes_help_info" /></p>
                 <tick-links
                   class="cc-klein cc-sdc-selectie"
                   @all="setBoxes(item, item.objects.map((o) => o.id))"
@@ -146,7 +147,7 @@
       <!-- 2. New depicts: the proposals, search terms without objects, an item of your own. -->
       <section v-show="step === 'nieuw'" class="cc-origineel-stap">
         <h3 class="cc-origineel-stapkop">{{ t("original.step_n", { n: stepNumber("nieuw"), total: steps.length }) }} · {{ t("original.step_new") }}</h3>
-        <p class="cc-uitleg"><em-text :text="t('original.new_intro')" /></p>
+        <p class="cc-uitleg"><em-text :text="t('original.new_intro')" /> <field-info topic="original.new_intro_info" /></p>
         <!-- As step 1 and the Structured data tab on Commons (wish Olaf 13-11-2026): a framed block,
              the search to add an item on top, then one table with fixed columns. -->
         <div class="cc-sdc-blok">
@@ -243,7 +244,7 @@
         <h3 class="cc-origineel-stapkop">{{ t("original.step_n", { n: stepNumber("bijschriften"), total: steps.length }) }} · {{ t("original.step_captions") }}</h3>
         <p class="cc-uitleg">{{ t("original.captions_intro") }}</p>
         <div v-if="data.ai_caption.beschrijvingsniveau && data.ai_caption.beschrijvingsniveau !== 'caption'" class="cc-origineel-caption-vraag">
-          <p class="cc-uitleg">{{ t("original.caption_level_note") }}</p>
+          <p class="cc-uitleg">{{ t("original.caption_level_note") }} <field-info topic="original.caption_level_note_info" /></p>
           <!-- Ask the AI for a Commons caption (paid, with the confirmation of the app); the
                current description goes to Earlier descriptions. Or shorten it here, free. -->
           <cdx-button action="progressive" :disabled="busy" @click="emit('ask-caption')">
@@ -375,6 +376,8 @@
 </template>
 
 <script setup>
+import SkeletonText from "./SkeletonText.vue";
+import FieldInfo from "./FieldInfo.vue";
 import BackToDefault from "./BackToDefault.vue";
 import EmText from "./EmText.vue";
 import { plainText } from "../emphasis.js";

@@ -328,8 +328,10 @@ h4.cc-blok-kop { font-size: var(--font-size-medium, 1rem); }
 .viewer .tooltip small { color: var(--cc-tekst-zacht); margin-top: 0.25rem; }
 
 /* -- Magnifier and concept ------------------------------------------------------ */
-/* A confirmation always lies on top of other dialogs (e.g. the magnifier). */
-.cdx-dialog-backdrop:has(.cc-bevestig), .cdx-dialog-backdrop:has(.cc-ai-uitleg) { z-index: 401; }
+/* A confirmation always lies on top of other dialogs (e.g. the magnifier), and so does the question before
+   the AI describes the image, asked from the window with the description, and the large view of an image
+   opened from such a window (wish Olaf 9-12-2026). */
+.cdx-dialog-backdrop:has(.cc-bevestig), .cdx-dialog-backdrop:has(.cc-ai-uitleg), .cdx-dialog-backdrop:has(.cc-pagina-beschrijven), .cdx-dialog-backdrop:has(> .cc-lightbox) { z-index: 401; }
 .cc-ai-uitleg.cdx-dialog { max-width: 34rem; }
 /* A dialog opened from inside another (the AI explanation in the magnifier) is placed
    by Codex inside the outer backdrop, before the outer dialog: lift it above it. */
@@ -567,10 +569,6 @@ span.cc-facet-duim { display: inline-block; cursor: default; }
 .cc-facetten-lijst details.cc-facet-meer .cdx-accordion__header { font-size: var(--font-size-small, 0.875rem); font-weight: 400; color: var(--color-progressive, #36c); }
 .cc-facetten-lijst details.cc-facet-meer .cdx-accordion__content { padding: 0.25rem 0 0; }
 /* A small fold for extra explanation under a block ("More explanation"): grey and small like cc-uitleg. */
-details.cdx-accordion.cc-meer-uitleg { border: 0; margin-top: 0.25rem; }
-details.cdx-accordion.cc-meer-uitleg > summary { padding: 0.1rem 0 !important; min-height: 0 !important; }
-details.cdx-accordion.cc-meer-uitleg > summary .cdx-accordion__header__title { font-size: var(--font-size-small, 0.875rem); font-weight: 400; color: var(--color-subtle, #54595d); }
-details.cdx-accordion.cc-meer-uitleg .cdx-accordion__content { padding: 0.25rem 0 0; }
 /* An (i) with text inside a line of explanation: as small and light as the explanation itself. */
 .cc-uitleg .cdx-button.cc-info-knop, dd.cc-soort-veld .cdx-button.cc-info-knop.cdx-button--weight-quiet { font-size: inherit; font-weight: 400; min-height: 0; padding: 0 0.2rem; vertical-align: baseline; }
 /* The kinds of image in their (i) window: two columns where there is room (KindsInfo.vue). */
@@ -674,9 +672,15 @@ button.cc-kaart-oog { border: 0; background: none; cursor: pointer; }
 .cc-modus-keuze + .cc-modus-keuze { margin-top: 0.75rem; }
 .cc-modus-keuze p { margin: 0.25rem 0 0; }
 /* The lock pin in a section title: faint until used; locked it is blue and the title no longer folds. */
-/* At the far right of the title (wish Olaf), not right after the text. */
-.cc-paneel > details > summary { position: relative; padding-right: 2.5rem; }
-.cc-paneel > details > summary .cc-slot { position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); }
+/* Right after the (i) of the title, where it is at hand also when the panel is wide (wish Olaf 9-12-2026;
+   it used to sit at the far right). */
+.cc-paneel > details > summary .cc-slot { margin-left: 0.15rem; }
+/* The five sections of the panel as framed blocks (Codex accordion "outline"), apart from each other, with
+   a light grey heading; an open section has a line under its heading (wish Olaf 9-12-2026). */
+.cc-paneel > details.cdx-accordion.cc-sectie { margin: 0 0 0.75rem; border-radius: 2px; background: var(--background-color-base, #fff); }
+.cc-paneel > details.cdx-accordion.cc-sectie > summary { background: var(--background-color-interactive-subtle, #f8f9fa); border-radius: 2px; }
+.cc-paneel > details.cdx-accordion.cc-sectie[open] > summary { border-bottom: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 2px 2px 0 0; }
+.cc-paneel > details.cdx-accordion.cc-sectie > summary:hover { background: var(--background-color-interactive-subtle--hover, #eaecf0); }
 /* Open lock: a faint grey icon, no frame. Locked: a white lock on a filled blue square, so the two
    are told apart at a glance (wish Olaf). */
 .cc-slot { border: 1px solid transparent; border-radius: 4px; background: none; padding: 0.25rem; cursor: pointer; opacity: 0.45; vertical-align: middle; line-height: 1; }
@@ -762,7 +766,6 @@ button.cc-kaart-oog { border: 0; background: none; cursor: pointer; }
 .cc-bewaar-regel { margin: 0; }
 .cc-verloopt { font-style: italic; font-weight: bold; color: var(--color-base, #202122); white-space: nowrap; }
 .cc-verloopt.cc-verloopt-bijna { color: var(--color-warning, #ac6600); }
-.cc-vergroter-beeld.cc-laden { min-height: 12rem; display: flex; align-items: center; justify-content: center; }
 .cc-beeld-laden { width: min(24rem, 80%); background: var(--background-color-base, #fff); padding: 0.75rem 1rem; border: 1px solid var(--cc-rand); border-radius: 2px; }
 .cc-beeld-laden p { margin: 0.4rem 0 0; }
 /* Lightbox (Lightbox.vue): a large view of the image, to read the text in it. */
@@ -776,7 +779,6 @@ button.cc-kaart-oog { border: 0; background: none; cursor: pointer; }
 .cc-lightbox-inhoud { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); gap: 1rem; }
 .cc-lightbox-inhoud.met-teksten { grid-template-columns: minmax(0, 1fr) minmax(18rem, 28rem); }
 .cc-lightbox-beeld { min-height: 0; overflow: auto; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; display: flex; }
-.cc-lightbox-beeld .cc-beeld-laden { margin: auto; }
 .cc-lightbox-teksten { overflow: auto; }
 .cc-lightbox-teksten h3 { font-size: var(--font-size-small, 0.875rem); margin: 0 0 0.25rem; }
 .cc-lightbox-tekst { white-space: pre-line; margin: 0 0 1rem; font-size: var(--font-size-medium, 1rem); line-height: 1.5; }
@@ -925,6 +927,15 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-skelet { background: linear-gradient(100deg, #eaecf0 40%, #f8f9fa 50%, #eaecf0 60%) #eaecf0; background-size: 200% 100%; animation: cc-skelet 1.4s linear infinite; }
 @keyframes cc-skelet { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .cc-skelet { animation: none; } }
+/* Loading content (wish Olaf 8-12-2026): a skeleton in the shape of what comes, with at most a short text
+   in a pill on it (BusyNote.vue with overlay); a progress bar only while waiting for an action. */
+.cc-laadnotitie { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 2; width: max-content; max-width: min(28rem, 90%); margin: 0; padding: 0.2rem 0.75rem; text-align: center; background: var(--background-color-base, #fff); border-radius: 999px; pointer-events: none; }
+.cc-laadnotitie p { margin: 0; color: var(--color-subtle, #54595d); }
+.cc-zoombeeld-houder { position: relative; }
+.cc-skelet-werkblad, .cc-skelet-voorbeeld, .cc-lightbox-skelet { position: relative; }
+.cc-skelet-voorbeeld { height: 68vh; border: 1px solid var(--cc-rand); }
+.cc-lightbox-skelet, .cc-lightbox-beeld .cc-beeld-laden { margin: auto; flex: none; }
+.cc-skelet-tekst { display: flex; flex-direction: column; gap: 0.6rem; margin: 0.75rem 0; }
 
 /* A slider with its label and the chosen value in words (DetailSlider.vue, the certainty in Wat je vond). */
 .cc-schuif { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; margin: 0.5rem 0; }
@@ -934,7 +945,10 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
    grid cell), so it does not jump between beside and under the slider (wish Olaf 12-11-2026). */
 /* Responsive: with room beside the slider it stays there; without, the whole value goes under the
    slider; narrower still, it wraps within the width (max-width) instead of running out of view. */
-.cc-schuif-waarde { font-size: var(--font-size-small, 0.875rem); display: inline-grid; flex: 0 0 auto; max-width: 100%; }
+/* What the slider is set to, and the explanation under a slider: one step smaller than the label of the slider
+   and grey, so they read as part of the slider, not as a paragraph of their own (wish Olaf 9-12-2026). */
+.cc-schuif-waarde { display: inline-grid; flex: 0 0 auto; max-width: 100%; }
+.cc-schuif .cc-schuif-waarde, details.cc-ai-bijsturing .cc-schuif .cc-schuif-waarde, .cc-schuif .cc-uitleg, details.cc-ai-bijsturing .cc-schuif .cc-uitleg { font-size: var(--font-size-x-small, 0.75rem); color: var(--cc-tekst-zacht); }
 .cc-schuif-waarde > span { grid-area: 1 / 1; }
 .cc-schuif-waarde > .cc-schuif-waarde-verborgen { visibility: hidden; }
 /* The Commons-caption switch right behind the length slider: the logo and the switch, no text. */
@@ -1048,6 +1062,9 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 /* Always side by side; in a narrow column the button texts wrap instead of the buttons. */
 .cc-termen-knoppen { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.75rem; row-gap: 0.25rem; margin-top: 0.15rem; } /* wraps in a narrow column instead of cutting the buttons off */
 .cc-termen-knoppen .cdx-button { white-space: normal; text-align: left; min-width: 0; max-width: none; height: auto; }
+/* Ask a part anew or remove it (wish Olaf 8-12-2026): framed Codex buttons, so they read as buttons, not as
+   loose blue text; in the small Codex text size, never larger than the heading of their part (14px). */
+.cc-termen-knoppen .cdx-button.cdx-button--size-small { font-size: var(--font-size-small, 0.875rem); padding-top: 0.15rem; padding-bottom: 0.15rem; }
 .cc-termen-bron .cc-schuif-compact input[type="range"] { max-width: 9rem; }
 
 /* The objects the latest search message is about (ObjectList.vue): a green outline. */
@@ -1058,9 +1075,11 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 /* Earlier versions as a carousel (VersionCarousel.vue): bar, one version, dots. */
 .cc-versies { border: 1px solid var(--cc-rand); border-radius: 2px; padding: 0.4rem 0.6rem 0.5rem; background: var(--background-color-interactive-subtle, #f8f9fa); }
 .cc-versies:focus-visible { outline: 2px solid var(--color-progressive, #36c); outline-offset: 1px; }
-.cc-versies-balk { display: flex; align-items: center; gap: 0.25rem; margin-bottom: 0.25rem; }
+.cc-versies-balk { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin-bottom: 0.25rem; }
 .cc-versies-positie { font-size: var(--font-size-small, 0.875rem); font-variant-numeric: tabular-nums; min-width: 4.5rem; text-align: center; }
-.cc-versies-acties { margin-left: auto; display: inline-flex; align-items: center; gap: 0.25rem; }
+/* In a narrow column the buttons wrap instead of running off the edge: first under the arrows, then
+   Delete under Use (wish Olaf 9-12-2026). */
+.cc-versies-acties { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.25rem; max-width: 100%; }
 .cc-versies-inhoud .cc-geschiedenis-tekstblok { display: flex; flex-direction: column; gap: 0.5rem; }
 /* An earlier version as labelled fields (wish Olaf 13-11-2026): a small grey heading above each
    field; the text read from the image in a block of its own; the meta line apart at the bottom. */
@@ -1084,8 +1103,10 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-versies-voet { display: flex; justify-content: flex-end; margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px solid var(--cc-rand); }
 .cc-versies-stip:focus-visible { outline: 2px solid var(--color-progressive, #36c); outline-offset: 2px; }
 
-/* The two parts of the AI suggestions (description, search terms), each folding away (DetectionPanel.vue). */
-.cc-deel-uitklap > summary .cdx-accordion__header__title { font-size: var(--font-size-medium, 1rem); }
+/* The parts inside a section of the right panel (description, search terms, point, draw, …), each folding
+   away (DetectionPanel.vue): a level below the section (h4) and one Codex size smaller than its title, so
+   a part never looks bigger than its section (wish Olaf 8-12-2026). */
+details.cdx-accordion.cc-deel-uitklap > summary .cdx-accordion__header__title { font-size: var(--font-size-small, 0.875rem); }
 /* Earlier versions folded under a title (VersionCarousel.vue with title): small, as the text around it (wish Olaf 6-12-2026). */
 details.cdx-accordion.cc-versies-uitklap > summary .cdx-accordion__header__title { font-size: var(--font-size-x-small, 0.75rem); }
 details.cdx-accordion.cc-versies-uitklap > summary { padding-top: 0.25rem; padding-bottom: 0.25rem; }
@@ -1343,7 +1364,6 @@ details.cc-ai-bijsturing .cdx-field__help-text,
 details.cc-ai-bijsturing .cc-uitleg,
 details.cc-ai-bijsturing details.cc-ai-bijsturing-deel > summary .cdx-accordion__header__description { font-size: var(--font-size-small, 0.875rem); line-height: 1.4; }
 details.cc-ai-bijsturing .cdx-radio .cdx-label__label__text { font-size: var(--font-size-small, 0.875rem); font-weight: 400; }
-details.cc-ai-bijsturing .cc-schuif-waarde { font-size: var(--font-size-small, 0.875rem); }
 
 /* "Naar Commons" step by step (wish Olaf 13-11-2026): StepBar.vue and the steps of OriginalData.vue. */
 .cc-stappen { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; margin: 0 0 0.75rem; padding: 0; counter-reset: none; }
@@ -1415,6 +1435,18 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: var(--font-size-small, 0
 .cc-sdc-blok .cc-sdc-kies { margin-left: 0; }
 .cc-sdc-blok .cc-sdc-item { padding: 0.3rem 0.5rem; min-height: 2.6rem; display: flex; flex-direction: column; justify-content: center; }
 .cc-origineel.cdx-dialog { max-width: 66rem; width: 95vw; height: min(calc(100vh - 2rem), 56rem); }
+/* The description of the image in a window of its own, as large as "Naar Commons" (wish Olaf 9-12-2026);
+   in the panel only its beginning, at most three lines. */
+.cc-beschrijving-venster.cdx-dialog { max-width: 66rem; width: 95vw; height: min(calc(100vh - 2rem), 56rem); }
+.cc-beschrijving-venster.cdx-dialog .cdx-dialog__body { flex-grow: 1; }
+/* The image at the top right of the window, staying in view while the text scrolls; under the text when
+   the window is narrow (wish Olaf 9-12-2026). */
+.cc-beschrijving-venster-inhoud { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, 16rem); gap: 1rem; align-items: start; }
+.cc-beschrijving-venster-tekst { min-width: 0; grid-column: 1; grid-row: 1; }
+.cc-beschrijving-venster-beeld { grid-column: 2; grid-row: 1; position: sticky; top: 0; margin: 0; }
+@media (max-width: 40rem) { .cc-beschrijving-venster-inhoud { grid-template-columns: minmax(0, 1fr); } .cc-beschrijving-venster-beeld { grid-column: 1; grid-row: auto; position: static; } }
+.cc-beschrijving-kort { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cc-beschrijving-regel { margin: 0.25rem 0 0.5rem; }
 /* The draft line at the bottom: small and grey, so it does not draw attention from the steps (wish Olaf 13-11-2026). */
 .cc-origineel .cc-origineel-concept-regel { font-size: var(--font-size-x-small, 0.75rem); color: var(--color-subtle, #54595d); }
 .cc-origineel .cc-origineel-concept-regel .cc-info-knop,
@@ -1631,3 +1663,7 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: var(--font-size-small, 0
 /* The Weergave/Broncode buttons stay in exactly the same place when you switch (wish Olaf 8-12-2026): at the top of
    the line, whatever the length of the explanation beside them; the head of a block stays centred. */
 .cc-blok-kopregel.cc-voorbeeld-kop { align-items: center; }
+
+/* The explanation under the space slider (Ruimte rond de uitsnede), as under every slider: one step smaller
+   than its label (wish Olaf 9-12-2026); last in the file, so it wins over the rules of the panels above. */
+.cc-marge .cc-klein, .cc-bulk-beschrijven .cc-marge .cc-klein, .cc-ai-sturing .cc-concept-links .cc-marge .cc-klein, details.cc-ai-bijsturing .cc-marge .cc-klein { font-size: var(--font-size-x-small, 0.75rem); }

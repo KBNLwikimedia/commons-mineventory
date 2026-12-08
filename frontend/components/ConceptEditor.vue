@@ -163,7 +163,7 @@
       <p v-else-if="!concept.origineel.regios.length" class="cc-klein cc-uitleg"><linked-text :text="t('concept.original_regions_none')" :links="{ depicts: { href: '#', label: t('concept.depicts_link'), em: true, onClick: goToDepicts } }" /></p>
       <template v-else>
         <!-- "het origineel" is a link to it on Commons (wish Olaf 8-12-2026), as in the line about {{Image extracted}}. -->
-        <p class="cc-klein cc-uitleg"><linked-text :text="t('concept.original_regions_help')" :links="{ original: { href: originalUrl, label: t('concept.the_original') } }" /></p>
+        <p class="cc-klein cc-uitleg"><linked-text :text="t('concept.original_regions_help')" :links="{ original: { href: originalUrl, label: t('concept.the_original') } }" /> <field-info topic="concept.original_regions_help_info" /></p>
         <ul v-if="concept.origineel.regios.some((r) => r.aanwezig)" class="cc-klein">
           <li v-for="r in concept.origineel.regios.filter((x) => x.aanwezig)" :key="r.q">{{ t("concept.original_region_present", { item: inLanguage(concept.sdc_labels?.[r.q], language) || r.q }) }}</li>
         </ul>
@@ -230,10 +230,13 @@
       </p>
     </cdx-dialog>
   </div>
-  <p v-else class="cc-klein">{{ t("concept.loading") }}</p>
+  <!-- The concept as grey lines until it is there (wish Olaf 8-12-2026). -->
+  <skeleton-text v-else :lines="8" :label="t('concept.loading')" />
 </template>
 
 <script setup>
+import SkeletonText from "./SkeletonText.vue";
+import FieldInfo from "./FieldInfo.vue";
 import { useDebounce } from "../timing.js";
 import { commonsFileUrl } from "../state.js";
 import UndoLink from "./UndoLink.vue";

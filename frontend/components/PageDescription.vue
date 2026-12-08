@@ -17,17 +17,17 @@
       <!-- A description from before the four lengths has only one: the slider stays on it (wish Olaf 1-12-2026). -->
       <description-length v-model="descLevel" :disabled="busy || Boolean(editing) || oneLength" />
       <div ref="againButtons" class="cc-termen-knoppen">
-        <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy" v-tooltip="`${t('panel.part_again_help_beschrijving')} ${t('panel.parts_help')}`" @click="emit('again', descLevel)">
+        <cdx-button action="progressive" weight="normal" size="small" :disabled="busy" v-tooltip="`${t('panel.part_again_help_beschrijving')} ${t('panel.parts_help')}`" @click="emit('again', descLevel)">
           {{ t(hasDescription ? "panel.part_again_beschrijving" : "panel.part_ask_beschrijving") }} <span class="cc-kosten">{{ cost }}</span>
         </cdx-button>
-        <cdx-button v-if="hasDescription" action="destructive" weight="quiet" size="small" :disabled="busy" @click="emit('forget')">
+        <cdx-button v-if="hasDescription" action="destructive" weight="normal" size="small" :disabled="busy" @click="emit('forget')">
           <cdx-icon :icon="cdxIconTrash" size="small" /> {{ t("panel.part_forget_beschrijving_button") }}
         </cdx-button>
       </div>
       <!-- While the AI works: the waiting bar right under the button that asked (wish Olaf, 12-11-2026). -->
       <slot name="wachten" />
       <!-- Explanation under the buttons, like under the search terms (wish Olaf). -->
-      <p class="cc-uitleg cc-termen-uitleg">{{ t(oneLength ? "panel.description_help_one" : "panel.description_help") }} {{ t("panel.parts_help") }}</p>
+      <p class="cc-uitleg cc-termen-uitleg">{{ t(oneLength ? "panel.description_help_one" : "panel.description_help") }} <field-info topic="panel.description_help_info" /></p>
     </div>
     <!-- A description from before the four lengths has only the one it was asked in. -->
     <!-- Made with the four lengths, but the AI left this one empty: another message (asking anew helps). -->
@@ -81,7 +81,7 @@
     <undo-message :note="note" />
 
     <!-- Earlier descriptions of the image, to use again or to delete (free). -->
-    <cdx-accordion v-if="history.length" v-model="historyOpen" class="cc-beschrijving-blok">
+    <cdx-accordion v-if="history.length" v-model="historyOpen" class="cc-beschrijving-blok" heading-level="h5">
       <template #title>{{ t("describe.history", { n: history.length }) }}</template>
       <template #description>{{ t("describe.history_short") }}</template>
       <!-- One version at a time: Previous / Next, "2 of 5" and dots (VersionCarousel.vue). -->
@@ -108,6 +108,7 @@
 </template>
 
 <script setup>
+import FieldInfo from "./FieldInfo.vue";
 import BackToDefault from "./BackToDefault.vue";
 import CharCount from "./CharCount.vue";
 import { LIMITS } from "../limits.js";

@@ -62,16 +62,14 @@
           <template #side-head>
             <p class="cc-klein cc-uitsnede-maat">{{ t("magnifier.corner", { x: Math.round(object.box.x), y: Math.round(object.box.y) }) }}</p>
           </template>
-        <!-- While the cut-out is made (from a large original this can take a while): a progress bar and a text. -->
-        <div class="cc-vergroter-beeld" :class="{ 'cc-laden': imageState === 'loading' }" :aria-busy="imageState === 'loading' ? 'true' : 'false'">
-          <div v-if="imageState === 'loading'" class="cc-beeld-laden" role="status">
-            <cdx-progress-bar :inline="true" :aria-label="t('magnifier.loading')" />
-            <p class="cc-klein">{{ t("magnifier.loading") }}</p>
-          </div>
-          <cdx-message v-else-if="imageState === 'error'" type="error" :inline="true">{{ t("magnifier.load_error") }}</cdx-message>
+        <!-- While the cut-out is made (from a large original this can take a while): the viewer already
+             shows a pulsing skeleton in the size and place of the cut-out, with a short text on it (wish
+             Olaf 8-12-2026). -->
+        <div class="cc-vergroter-beeld">
+          <cdx-message v-if="imageState === 'error'" type="error" :inline="true">{{ t("magnifier.load_error") }}</cdx-message>
           <zoom-image
             v-show="imageState !== 'error'"
-            :class="{ 'cc-onzichtbaar': imageState === 'loading' }"
+            :loading-text="t('magnifier.loading')"
             :src="imageUrl"
             :width="object.box.w"
             :height="object.box.h"
@@ -156,7 +154,7 @@
             <undo-message :note="captionNote" />
             <!-- What the caption is for, in plain words for someone new to the app (wish Olaf 2-12-2026). -->
             <p class="cc-uitleg cc-bijschrift-uitleg">
-              <linked-text :text="t('magnifier.caption_help')" :links="{ describe_tab: { href: describeTabUrl, label: t('describe.title'), em: true, onClick: showDescribeTab } }" />
+              <em-text :text="t('magnifier.caption_help')" /> <field-info topic="magnifier.caption_help_info" />
             </p>
             <!-- Earlier captions, one at a time, as with the descriptions and prompts (wish Olaf 2-12-2026):
                  use one again, remove one, or all of them when there are more than five; Undo after each. -->
@@ -586,7 +584,7 @@
                     <template #description>{{ promptLine(t, promptInfo, formatTime) }}</template>
                   <!-- As for the whole image (wish Olaf 2-12-2026): the prompt that goes, straight in a field to
                        edit; Save when changed, Undo the change, or back to the app's prompt. -->
-                  <p class="cc-uitleg"><em-text :text="t('describe.prompt_help')" /></p>
+                  <p class="cc-uitleg"><em-text :text="t('describe.prompt_help')" /> <field-info topic="describe.prompt_help_info" /></p>
                   <cdx-text-area v-model="ownDraft" :maxlength="LIMITS.long" :rows="12" class="cc-eigen-prompt-veld" :disabled="!promptInfo" :aria-label="t('pagedescribe.prompt_title')" /><char-count :text="ownDraft" :max="LIMITS.long" />
                   <!-- Your short description of it, kept with it and shown in the earlier prompts (wish Olaf 2-12-2026). -->
                   <prompt-label-field v-model="ownLabel" :disabled="!labelEditable" />
@@ -682,6 +680,7 @@
                        length (free: all lengths came in one answer), the text pointed at (wish Olaf 6-12-2026). -->
                   <p class="cc-uitleg">
                     <linked-text :text="t(description ? 'describe.suggestions_help' : 'describe.suggestions_help_undescribed')" :links="{ long: { href: describeTabUrl, label: t(description ? 'describe.long_description' : 'describe.describe_first'), onClick: showLongDescription } }" />
+                    <field-info topic="describe.suggestions_help_info" />
                   </p>
                   <!-- Ready-made proposals, as for the whole image (wish Olaf 17-11-2026): from the name of
                        the cut-out, an item it has, and the AI description (also what its longest length
@@ -724,7 +723,7 @@
                   <div class="cc-termen-bron cc-object-termen">
                     <detail-slider v-model="termLevel" :disabled="busy || termsBusy" :levels="TERM_LEVELS" prefix="objterms" compact />
                     <div class="cc-termen-knoppen">
-                      <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy || termsBusy" v-tooltip="plainText(t('describe.terms_from_text_help'))" @click="termsFromDescription">
+                      <cdx-button action="progressive" weight="normal" size="small" :disabled="busy || termsBusy" v-tooltip="plainText(t('describe.terms_from_text_help'))" @click="termsFromDescription">
                         {{ t("describe.terms_from_text") }} <span class="cc-kosten">{{ termsCostLabel }}</span>
                       </cdx-button>
                     </div>
@@ -1501,6 +1500,14 @@ async function loadHistory() {
   }
 }
 loadHistory();
+
+// The caption feeds the proposal of the Commons concept (file name, title, captions, description;
+// wish Olaf 8-12-2026): a saved, undone or reused caption shows there at once. Another object
+// reloads the concept by itself.
+watch(
+  () => [props.object.id, props.object.bijschrift?.tekst || ""],
+  ([id, text], [before, textBefore]) => id === before && text !== textBefore && editor.value?.reload(),
+);
 
 // A description changed on the server (asked, used again, removed, put back): show it everywhere.
 function showDescription(changed) {

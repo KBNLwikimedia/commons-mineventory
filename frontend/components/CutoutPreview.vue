@@ -6,14 +6,14 @@
 <template>
   <figure class="cc-concept-voorbeeld">
     <button v-if="large" type="button" class="cc-voorbeeld-knop" v-tooltip="t('lightbox.open')" :aria-label="t('lightbox.open')" @click="open = true">
-      <img :src="src" :alt="caption" />
+      <img :src="src" :alt="caption" @load="measure" />
       <span class="cc-voorbeeld-vergroot" aria-hidden="true"><cdx-icon :icon="cdxIconZoomIn" size="small" /></span>
     </button>
-    <img v-else :src="src" :alt="caption" />
+    <img v-else :src="src" :alt="caption" @load="measure" />
     <!-- The link says what the large view offers: the image only, or also the text the AI
          read in and around it (to check and correct), or that it read none (to add it). -->
     <figcaption class="cc-klein">{{ caption }}<template v-if="large"> · <button type="button" class="cc-link" v-tooltip="linkHelp" @click="open = true">{{ linkText }}</button></template></figcaption>
-    <lightbox v-if="large" v-model:open="open" :src="large" :title="lightboxTitle || caption" :texts="texts" @save-text="emit('save-text', $event)" />
+    <lightbox v-if="large" v-model:open="open" :src="large" :title="lightboxTitle || caption" :texts="texts" :ratio="ratio" @save-text="emit('save-text', $event)" />
   </figure>
 </template>
 
@@ -41,4 +41,10 @@ const linkText = computed(() =>
   !props.texts.length ? t("lightbox.open_view") : readCount.value ? t("lightbox.open_texts", { n: readCount.value }) : t("lightbox.open_no_text")
 );
 const linkHelp = computed(() => (!props.texts.length ? t("lightbox.open_view_help") : readCount.value ? t("lightbox.open") : t("lightbox.open_no_text_help")));
+// The shape of the image (from this small preview), for the skeleton of the large view.
+const ratio = ref(0);
+function measure(event) {
+  const { naturalWidth: w, naturalHeight: h } = event.target;
+  if (w && h) ratio.value = w / h;
+}
 </script>

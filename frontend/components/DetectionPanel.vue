@@ -28,7 +28,7 @@
       <notice-list :notices="noticesAt('commons')" @dismiss="emit('dismiss-notice', $event)" />
 
       <!-- (1) The captions on Commons: read only. -->
-      <cdx-accordion v-if="commonsCaptions.length" v-model="open.captions" class="cc-deel-uitklap">
+      <cdx-accordion v-if="commonsCaptions.length" v-model="open.captions" class="cc-deel-uitklap" heading-level="h4">
         <template #title>{{ t("panel.commons_captions") }}</template>
         <ul class="cc-commons-captions">
           <li v-for="caption in commonsCaptions" :key="caption.lang"><span class="cc-taal-code">{{ caption.lang }}</span> {{ caption.text }}</li>
@@ -36,7 +36,7 @@
       </cdx-accordion>
 
       <!-- (2) Regions (depicts with a position) and file notes: free objects. -->
-      <cdx-accordion v-if="regionCount" v-model="open.regios" class="cc-deel-uitklap">
+      <cdx-accordion v-if="regionCount" v-model="open.regios" class="cc-deel-uitklap" heading-level="h4">
         <template #title>{{ t("panel.commons_regions") }}</template>
         <p class="cc-uitleg"><em-text :text="t('panel.from_commons_help')" /></p>
         <cdx-button action="progressive" :disabled="busy" @click="act('commons', 'detect', { modus: 'commons' })">
@@ -48,7 +48,7 @@
 
       <!-- (3) Depicts without a position: a chip per item; a click lets SAM find it (paid),
            and what is found gets that item as its depicts. Read only: the search word is the English label. -->
-      <cdx-accordion v-if="commonsDepicts.length" v-model="open.beeldtaf" class="cc-deel-uitklap" data-deel="beeldtaf">
+      <cdx-accordion v-if="commonsDepicts.length" v-model="open.beeldtaf" class="cc-deel-uitklap" heading-level="h4" data-deel="beeldtaf">
         <template #title>{{ t("panel.commons_depicts", { n: commonsDepicts.length }) }}</template>
         <!-- What Commons says, then at once the items (wish Olaf 27-11-2026); how they work under them. -->
         <div class="cc-uitleg cc-termen-uitleg">
@@ -56,6 +56,27 @@
             {{ t("panel.commons_depicts_intro_before") }}
             (<a :href="wikidataUrl('P180')" target="_blank" rel="noopener">P180</a>)
             {{ t("panel.commons_depicts_intro_after") }}
+            <!-- How it works, as a short list with links to the other ways, behind the (i) (wish Olaf
+                 8-12-2026, docs/hulpteksten.md; was the fold-out "More explanation"). A link closes the
+                 window and points to its section. -->
+            <info-dialog :title="t('panel.commons_depicts_info_title')">
+              <template #default="{ close }">
+              <ul class="cc-info-lijst">
+                <li><strong>{{ t("panel.commons_depicts_single") }}</strong> <em-text :text="t('panel.commons_depicts_click')" /></li>
+                <li v-if="!singleItem"><strong>{{ t("panel.commons_depicts_bulk") }}</strong> {{ t("panel.commons_depicts_untick") }}</li>
+                <li><strong>{{ t("panel.commons_depicts_results") }}</strong> {{ t("panel.terms_colours") }}</li>
+                <!-- Something new for depicts: the three ways, as links to their sections (wish Olaf). -->
+                <li>
+                  <strong>{{ t("panel.commons_depicts_add_new") }}</strong>
+                  <ul>
+                    <li>{{ t("panel.commons_depicts_try") }} <button type="button" class="cc-link" @click="close(); showSuggestions()">{{ t("panel.suggestions") }}</button></li>
+                    <li>{{ t("panel.commons_depicts_use") }} <button type="button" class="cc-link" @click="close(); showSearch()">{{ t("panel.search") }}</button> {{ t("panel.commons_depicts_below") }}</li>
+                    <li>{{ t("panel.commons_depicts_go") }} <button type="button" class="cc-link" @click="close(); showPointOrDraw()">{{ t("panel.point_or_draw") }}</button></li>
+                  </ul>
+                </li>
+              </ul>
+              </template>
+            </info-dialog>
           </p>
         </div>
         <!-- The tick-box links above the items they tick (wish Olaf 27-11-2026). With one item there is
@@ -106,27 +127,6 @@
         </div>
         <busy-note v-if="busy && where === 'commons-depicts'" :message="t('busy.sam')" />
         <result-message v-if="lastResult && resultAt === 'commons-depicts' && !busy" v-bind="resultProps(lastResult)" :busy="busy" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
-        <!-- The explanation as a short list (wish Olaf), under the items (wish Olaf 27-11-2026),
-             folded away under "More explanation" (wish Olaf 4-12-2026). -->
-        <cdx-accordion class="cc-meer-uitleg">
-          <template #title>{{ t("panel.more_explanation") }}</template>
-          <div class="cc-uitleg cc-termen-uitleg">
-          <ul class="cc-uitleg-lijst">
-            <li><strong>{{ t("panel.commons_depicts_single") }}</strong> <em-text :text="t('panel.commons_depicts_click')" /></li>
-            <li v-if="!singleItem"><strong>{{ t("panel.commons_depicts_bulk") }}</strong> {{ t("panel.commons_depicts_untick") }}</li>
-            <li><strong>{{ t("panel.commons_depicts_results") }}</strong> {{ t("panel.terms_colours") }}</li>
-            <!-- Something new for depicts: the three ways, as links to their sections (wish Olaf). -->
-            <li>
-              <strong>{{ t("panel.commons_depicts_add_new") }}</strong>
-              <ul>
-                <li>{{ t("panel.commons_depicts_try") }} <button type="button" class="cc-link" @click="showSuggestions">{{ t("panel.suggestions") }}</button></li>
-                <li>{{ t("panel.commons_depicts_use") }} <button type="button" class="cc-link" @click="showSearch">{{ t("panel.search") }}</button> {{ t("panel.commons_depicts_below") }}</li>
-                <li>{{ t("panel.commons_depicts_go") }} <button type="button" class="cc-link" @click="showPointOrDraw">{{ t("panel.point_or_draw") }}</button></li>
-              </ul>
-            </li>
-          </ul>
-          </div>
-        </cdx-accordion>
       </cdx-accordion>
     </cdx-accordion>
 
@@ -171,10 +171,34 @@
         <busy-note v-if="busy && where === 'inventory'" :message="t('busy.muse_page')" />
       </template>
       <template v-else>
-        <!-- (2) The AI's description of the image: editable, with its earlier versions (PageDescription.vue).
-             Each of the two parts folds away on its own (wish Olaf). -->
-        <cdx-accordion v-model="open.beschrijving" class="cc-deel-uitklap" data-deel="beschrijving">
+        <!-- (2) The AI's description of the image. In the panel only its beginning and a button; the
+             description itself, its lengths, the text in the image and the earlier versions are in a
+             window of their own (PageDescription.vue), so the panel keeps room for the search terms that
+             work on the image next to it (wish Olaf 9-12-2026, option A). -->
+        <cdx-accordion v-model="open.beschrijving" class="cc-deel-uitklap" heading-level="h4" data-deel="beschrijving">
           <template #title>{{ t("panel.part_title_beschrijving") }}</template>
+          <p v-if="descriptionLine" class="cc-ai-resultaat cc-beschrijving-regel"><span class="cc-beschrijving-kort">{{ descriptionLine }}</span> <ai-badge kind="pagina" :model="(inventory.delen?.beschrijving || inventory).model" :edited="Boolean(inventory.bewerkt)" /></p>
+          <p v-else class="cc-uitleg">{{ t("panel.part_none_beschrijving") }}</p>
+          <!-- The same size as the buttons of the search terms below it (wish Olaf 9-12-2026). -->
+          <div class="cc-termen-knoppen">
+            <cdx-button action="progressive" size="small" @click="descriptionOpen = true">{{ t("panel.description_open") }}</cdx-button>
+          </div>
+          <busy-note v-if="busy && where === 'beschrijving' && !descriptionOpen" :message="t('busy.muse_page')" />
+          <notice-list v-if="!descriptionOpen" :notices="noticesAt('ai-beschrijving')" @dismiss="emit('dismiss-notice', $event)" />
+        </cdx-accordion>
+        <cdx-dialog
+          v-model:open="descriptionOpen"
+          class="cc-beschrijving-venster"
+          :title="t('panel.part_title_beschrijving')"
+          :subtitle="file.titel"
+          :use-close-button="true"
+          :close-button-label="t('actions.close')"
+        >
+        <!-- The image itself at the top right, as a reference while reading (wish Olaf 9-12-2026); a click
+             shows it large. -->
+        <div class="cc-beschrijving-venster-inhoud">
+        <cutout-preview class="cc-beschrijving-venster-beeld" :src="`${pagePath(file.mid, page.n)}/afbeelding?w=480`" :large="`${pagePath(file.mid, page.n)}/afbeelding?w=2000`" :caption="t('panel.description_image')" :lightbox-title="file.titel" />
+        <div class="cc-beschrijving-venster-tekst">
         <page-description
           :mid="file.mid"
           :n="page.n"
@@ -188,20 +212,22 @@
           <template #wachten><busy-note v-if="busy && where === 'beschrijving'" :message="t('busy.muse_page')" /></template>
         </page-description>
         <notice-list :notices="noticesAt('ai-beschrijving')" @dismiss="emit('dismiss-notice', $event)" />
-        </cdx-accordion>
+        </div>
+        </div>
+        </cdx-dialog>
 
         <!-- (3) The search terms. -->
-        <cdx-accordion v-model="open.zoektermen" class="cc-deel-uitklap" data-deel="zoektermen">
+        <cdx-accordion v-model="open.zoektermen" class="cc-deel-uitklap" heading-level="h4" data-deel="zoektermen">
           <template #title>{{ t("panel.part_title_zoektermen") }}</template>
         <!-- First what makes the search terms (the level of detail, asking anew, removing), compact
              on one line; under it the terms themselves, the result of that (wish Olaf). -->
         <div class="cc-termen-bron">
           <!-- Always side by side, under the slider: ask anew, and remove all. -->
           <div class="cc-termen-knoppen">
-          <cdx-button action="progressive" weight="quiet" size="small" :disabled="busy" v-tooltip="`${t('panel.part_again_help_zoektermen')} ${t('panel.parts_help')}`" @click="act('zoektermen', 'inventory', { deel: 'zoektermen', detailniveau: detail })">
+          <cdx-button action="progressive" weight="normal" size="small" :disabled="busy" v-tooltip="`${t('panel.part_again_help_zoektermen')} ${t('panel.parts_help')}`" @click="act('zoektermen', 'inventory', { deel: 'zoektermen', detailniveau: detail })">
             {{ t(inventory.zoektermen?.length ? "panel.part_again_zoektermen" : "panel.part_ask_zoektermen") }} <span class="cc-kosten">{{ museCost(pageUsd ?? config.muse.pagina_usd) }}</span>
           </cdx-button>
-          <cdx-button v-if="inventory.zoektermen?.length" action="destructive" weight="quiet" size="small" :disabled="busy" @click="act('zoektermen', 'forget-inventory', { deel: 'zoektermen' })">
+          <cdx-button v-if="inventory.zoektermen?.length" action="destructive" weight="normal" size="small" :disabled="busy" @click="act('zoektermen', 'forget-inventory', { deel: 'zoektermen' })">
             <cdx-icon :icon="cdxIconTrash" size="small" /> {{ t("panel.part_forget_zoektermen_button") }}
           </cdx-button>
           </div>
@@ -308,7 +334,7 @@
       <template #title>{{ t("panel.point_or_draw") }} <info-dialog v-bind="info('point', 'panel.point_or_draw')" /> <section-lock v-bind="lockProps('point')" /></template>
       <p class="cc-uitleg cc-sectie-intro">{{ t("panel.point_or_draw_intro") }}</p>
       <!-- Two ways, each folding away on its own, as in the AI suggestions (wish Olaf). -->
-      <cdx-accordion v-model="open.aanwijzen" class="cc-deel-uitklap">
+      <cdx-accordion v-model="open.aanwijzen" class="cc-deel-uitklap" heading-level="h4">
         <template #title>{{ t("panel.part_title_point") }}</template>
       <div class="cc-modus-keuze">
         <cdx-toggle-switch :model-value="pointMode" @update:model-value="emit('point-mode', $event)">
@@ -324,7 +350,7 @@
         <result-message v-if="lastResult && resultAt === 'point' && !busy && lastResult.modus === 'punt'" v-bind="resultProps(lastResult)" :busy="busy" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
       </div>
       </cdx-accordion>
-      <cdx-accordion v-model="open.tekenen" class="cc-deel-uitklap">
+      <cdx-accordion v-model="open.tekenen" class="cc-deel-uitklap" heading-level="h4">
         <template #title>{{ t("panel.part_title_draw") }}</template>
       <div class="cc-modus-keuze">
         <cdx-toggle-switch :model-value="drawMode" @update:model-value="emit('draw-mode', $event)">
@@ -384,7 +410,7 @@ import EmText from "./EmText.vue";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, reactive, ref, watch } from "vue";
-import { CdxAccordion, CdxButton, CdxIcon, CdxMessage, CdxTextInput, CdxToggleSwitch } from "@wikimedia/codex";
+import { CdxAccordion, CdxButton, CdxDialog, CdxIcon, CdxMessage, CdxTextInput, CdxToggleSwitch } from "@wikimedia/codex";
 import { cdxIconTrash } from "@wikimedia/codex-icons";
 import SectionLock from "./SectionLock.vue";
 import TickLinks from "./TickLinks.vue";
@@ -399,6 +425,7 @@ import AiBadge from "./AiBadge.vue";
 import LanguageMark from "./LanguageMark.vue";
 import { statementName, wikidataUrl } from "../wikidata.js";
 import BusyNote from "./BusyNote.vue";
+import CutoutPreview from "./CutoutPreview.vue";
 import PageDescription from "./PageDescription.vue";
 import InfoDialog from "./InfoDialog.vue";
 import OriginalData from "./OriginalData.vue";
@@ -517,11 +544,14 @@ function guard(key, event) {
 }
 // What each of the five sections carries (v-bind): its state through setOpen, its name for the
 // lookup in setOpen (data-sectie), the look of a locked section and the guard on its title.
+// Each of the five sections is a framed Codex block (separation "outline"), with some room between them
+// and a light heading, so they read as five things and not as one long page (wish Olaf 9-12-2026).
 const sectionProps = (key) => ({
+  separation: "outline",
   modelValue: open[key],
   "data-sectie": key,
   "onUpdate:modelValue": (value) => setOpen(key, value),
-  class: { "cc-uitklap-vast": isLocked(key) },
+  class: { "cc-sectie": true, "cc-uitklap-vast": isLocked(key) },
   onClickCapture: (event) => guard(key, event),
 });
 // The lock pin in the title of such a section.
@@ -761,6 +791,16 @@ function termTitle(term) {
 // What the AI made for this image, as it is now (a part can have been removed, or the AI found
 // no text): one line each for the description, the text (only when there is some) and the search terms.
 const LENGTHS = ["kort", "normaal", "caption", "uitgebreid"];
+// The window with the description (wish Olaf 9-12-2026), and its beginning for the panel: kind and
+// description in the language of the app, as the window shows them first.
+const descriptionOpen = ref(false);
+const descriptionLine = computed(() => {
+  const inv = props.inventory || {};
+  const en = config.taal === "en";
+  const kind = en ? inv.paginasoort_en || inv.paginasoort : inv.paginasoort || inv.paginasoort_en;
+  const text = en ? inv.samenvatting_en || inv.samenvatting : inv.samenvatting || inv.samenvatting_en;
+  return [kind, text].filter(Boolean).join(" — ");
+});
 const madeLines = computed(() => {
   const inv = props.inventory || {};
   const lengths = LENGTHS.filter((level) => inv.beschrijvingen?.[level]).length || (inv.samenvatting || inv.paginasoort ? 1 : 0);
@@ -787,6 +827,11 @@ async function locateFromCommons() {
   await showPart("beeldtaf");
 }
 async function showPart(part) {
+  // The description is in its own window: the link opens that.
+  if (part === "beschrijving") {
+    descriptionOpen.value = true;
+    return;
+  }
   open[part] = true;
   await nextTick();
   pointTo(document.querySelector(`[data-deel="${part}"]`), { where: "start", focus: false });

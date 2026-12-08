@@ -1,7 +1,9 @@
-<!-- Waiting feedback right where the user clicked: a Codex progress bar and the elapsed seconds. -->
+<!-- Waiting feedback right where the user clicked: a Codex progress bar and the elapsed seconds.
+     With `overlay`: only the text, small, in a pill on a skeleton that is already pulsing (an image
+     that is still loading, wish Olaf 8-12-2026); its parent is position: relative. -->
 <template>
-  <div class="cc-bezig" role="status">
-    <cdx-progress-bar :inline="true" :aria-label="text" />
+  <div :class="overlay ? 'cc-laadnotitie' : 'cc-bezig'" role="status">
+    <cdx-progress-bar v-if="!overlay" :inline="true" :aria-label="text" />
     <p class="cc-klein">{{ text }}</p>
   </div>
 </template>
@@ -11,7 +13,7 @@ import { computed, onBeforeUnmount, ref } from "vue";
 import { CdxProgressBar } from "@wikimedia/codex";
 import { useT } from "../i18n.js";
 
-const props = defineProps({ message: { type: String, required: true } });
+const props = defineProps({ message: { type: String, required: true }, overlay: { type: Boolean, default: false } });
 const t = useT();
 const seconds = ref(0);
 const timer = setInterval(() => seconds.value++, 1000);

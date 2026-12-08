@@ -10,6 +10,7 @@
     <!-- What an object is and what a cut-out is: both are on this page. -->
     <p class="cc-uitleg cc-begrippen">
       <template v-for="(part, j) in t('terms.objects_cutouts').split('**')" :key="j"><strong v-if="j % 2">{{ part }}</strong><template v-else>{{ part }}</template></template>
+      <field-info topic="terms.objects_cutouts_info" />
     </p>
     <cdx-tabs v-model:active="tab" :framed="true">
       <cdx-tab name="objecten" :label="t('objects.tab_objects', { n: objects.length })">
@@ -179,7 +180,8 @@
           :describe="describePreview"
           @error="previewState = 'error'"
         />
-        <p v-else class="cc-leeg">{{ t("viewer.loading") }}</p>
+        <!-- Until the page of the file is known: the skeleton of the image area (wish Olaf 8-12-2026). -->
+        <div v-else class="cc-skelet cc-skelet-voorbeeld"><busy-note :overlay="true" :message="t('viewer.loading')" /></div>
       </template>
     </cdx-dialog>
     <confirm-dialog />
@@ -187,6 +189,8 @@
 </template>
 
 <script setup>
+import BusyNote from "./BusyNote.vue";
+import FieldInfo from "./FieldInfo.vue";
 import { computed, inject, onMounted, reactive, ref, watch } from "vue";
 import { CdxButton, CdxDialog, CdxIcon, CdxMessage, CdxTab, CdxTabs } from "@wikimedia/codex";
 import { cdxIconEye, cdxIconRestore, cdxIconTrash } from "@wikimedia/codex-icons";

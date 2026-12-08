@@ -1934,6 +1934,35 @@ describe("every free text field has a limit and the counter (wish Olaf 8-12-2026
   });
 });
 
+// The rule for help texts (docs/hulpteksten.md, Olaf 8-12-2026): a tooltip is one short line, an
+// explanation in view is short; anything longer goes behind an (i) (FieldInfo/InfoDialog).
+describe("help texts stay short in view and in tooltips (wish Olaf 8-12-2026)", () => {
+  it("no tooltip text over 120 characters, no explanation in view over 200", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const dir = path.resolve("frontend/components");
+    const length = (key) => (nl[key] || "").replace(/\*/g, "").length;
+    // The list of kinds is itself the window behind an (i).
+    const INSIDE_INFO = new Set(["KindsInfo.vue"]);
+    const tooLong = [];
+    for (const name of fs.readdirSync(dir).filter((f) => f.endsWith(".vue"))) {
+      const source = fs.readFileSync(path.join(dir, name), "utf8");
+      for (const match of source.matchAll(/v-tooltip="t\('([a-z_]+\.[a-z0-9_]+)'/g)) {
+        for (const lang of [nl, en]) if ((lang[match[1]] || "").replace(/\*/g, "").length > 120) tooLong.push(`${name}: tooltip ${match[1]}`);
+      }
+      if (INSIDE_INFO.has(name)) continue;
+      for (const match of source.matchAll(/<([\w-]+)[^>]*class="[^"]*cc-uitleg[^"]*"/g)) {
+        const end = source.indexOf(`</${match[1]}>`, match.index);
+        const body = source.slice(match.index, end > 0 ? end : match.index + 400);
+        for (const [, key] of body.matchAll(/['"`]([a-z_]+\.[a-z0-9_]+)['"`]/g)) {
+          if (key in nl && !key.includes("_info.") && length(key) > 200) tooLong.push(`${name}: in view ${key}`);
+        }
+      }
+    }
+    expect(tooLong).toEqual([]);
+  });
+});
+
 describe("categories on Commons in the same search (wish Olaf 8-12-2026)", () => {
   it("asks /commons/categorieen, loads more, and ends with the search page of Commons", async () => {
     const { useCategorySearch, MORE, SEARCH } = await import("./wikidata-search.js");

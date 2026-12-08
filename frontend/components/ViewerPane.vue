@@ -96,7 +96,7 @@
     <div class="cc-viewer-vlak">
       <div ref="host" class="viewer" :aria-busy="imageState === 'loading' ? 'true' : 'false'"></div>
       <!-- Waiting feedback while the image comes in: the first time, the server fetches the original from Commons. -->
-      <busy-note v-if="imageState === 'loading'" class="cc-viewer-laden" :message="t('viewer.loading')" />
+      <busy-note v-if="imageState === 'loading'" :overlay="true" :message="t('viewer.loading')" />
       <!-- Waiting for something the image will show, e.g. the mask of a new group (wish Olaf). -->
       <busy-note v-else-if="waiting" class="cc-viewer-laden" :message="waiting" />
       <cdx-message v-else-if="imageState === 'error'" type="error" class="cc-viewer-laden">{{ t("viewer.load_error") }}</cdx-message>

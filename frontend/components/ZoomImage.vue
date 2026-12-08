@@ -26,7 +26,13 @@
       <cdx-button action="progressive" weight="quiet" v-tooltip="t('viewer.actual_size_help')" @click="viewer?.zoomTo(1)">{{ t("viewer.actual_size") }}</cdx-button>
       <cdx-button action="progressive" weight="quiet" @click="viewer?.fit()">{{ t("viewer.fit") }}</cdx-button>
     </div>
-    <div ref="host" class="viewer cc-zoombeeld-vlak" :aria-label="alt" role="img"></div>
+    <!-- Until the image is there, the area where it will be is a pulsing skeleton in its own size and
+         place (the viewer fits it before the pixels arrive), with `loadingText` small on top (wish Olaf
+         8-12-2026). -->
+    <div class="cc-zoombeeld-houder" :aria-busy="pending ? 'true' : 'false'">
+      <div ref="host" class="viewer cc-zoombeeld-vlak" :aria-label="alt" role="img"></div>
+      <busy-note v-if="pending && loadingText" :overlay="true" :message="loadingText" />
+    </div>
   </div>
 </template>
 
@@ -36,6 +42,7 @@ import { CdxButton, CdxIcon } from "@wikimedia/codex";
 import { cdxIconZoomIn, cdxIconZoomOut } from "@wikimedia/codex-icons";
 import { useT } from "../i18n.js";
 import { PageViewer } from "../viewer/viewer.js";
+import BusyNote from "./BusyNote.vue";
 
 const props = defineProps({
   src: { type: String, required: true },
@@ -59,6 +66,8 @@ const props = defineProps({
   // Optional: a cross of a horizontal and a vertical line through a point of the image (its own
   // pixels), with its coordinates at the crossing, e.g. the corner of a cut-out (wish Olaf 2-12-2026).
   marker: { type: Object, default: null },
+  // Shown on the skeleton while the image comes in, e.g. that a cut-out is being made.
+  loadingText: { type: String, default: "" },
 });
 const emit = defineEmits(["load", "error"]);
 const t = useT();
@@ -72,8 +81,13 @@ let layer = null;
 // The first time the image is there: open on the object, or fit; a sharper version that comes
 // in later (srcLarge) keeps the zoom.
 let placed = false;
+// A new image is coming: the skeleton until it is there (or failed); a sharper version later does not.
+const pending = ref(true);
+watch(pending, (on) => viewer.value?.stage.classList.toggle("cc-skelet", on));
 function load() {
   placed = false;
+  pending.value = true;
+  viewer.value?.stage.classList.add("cc-skelet");
   viewer.value.load({ width: Math.max(1, props.width), height: Math.max(1, props.height), src: props.src, srcWidth: props.srcWidth || props.width, srcLarge: props.srcLarge || null });
   viewer.value.setObjects(props.objects, []);
 }
@@ -132,9 +146,13 @@ onMounted(() => {
   viewer.value.on("imageload", () => {
     if (!placed) place();
     placed = true;
+    pending.value = false;
     emit("load");
   });
-  viewer.value.on("imageerror", () => emit("error"));
+  viewer.value.on("imageerror", () => {
+    pending.value = false;
+    emit("error");
+  });
   load();
   setOverlay(props.overlay);
   setMarker();

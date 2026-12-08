@@ -1,12 +1,13 @@
 <!--
-  The (i) after the name of a setting of AI steering, with a longer explanation in a window (wish Olaf
-  8-12-2026): one component for every such setting, for the cut-out (Magnifier.vue) and the whole
-  image (PageDescribeDialog.vue). `topic` is the start of its translation keys: <topic>.title,
-  <topic>.label and the paragraphs <topic>.p1, <topic>.p2, … (as many as there are); a paragraph
-  of lines starting with "- " is a list (InfoDialog.vue). `values` fill {placeholders}.
+  The (i) with a longer explanation in a window, from translation keys only: behind the label of a
+  field (the AI steering) or at the end of the short explanation in view (rule for help texts, wish
+  Olaf 8-12-2026, docs/hulpteksten.md). `topic` is the start of its translation keys: <topic>.title,
+  optionally <topic>.label (else "Uitleg over <title>"), and the paragraphs <topic>.p1, <topic>.p2, …
+  (as many as there are); a paragraph of lines starting with "- " is a list (InfoDialog.vue).
+  `values` fill {placeholders}.
 -->
 <template>
-  <info-dialog :title="t(`${topic}.title`)" :label="t(`${topic}.label`)" :paragraphs="paragraphs" />
+  <info-dialog :title="t(`${topic}.title`, values)" :label="label" :paragraphs="paragraphs" />
 </template>
 
 <script setup>
@@ -29,5 +30,10 @@ const paragraphs = computed(() => {
     found.push(text);
   }
   return found;
+});
+// Without its own <topic>.label, InfoDialog says "Uitleg over <title>".
+const label = computed(() => {
+  const text = t(`${props.topic}.label`, props.values);
+  return text === `${props.topic}.label` ? "" : text;
 });
 </script>

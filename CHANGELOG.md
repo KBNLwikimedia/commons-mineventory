@@ -5,6 +5,24 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-09
+
+### Gewijzigd
+
+- *Beschrijving van de afbeelding* staat in een eigen venster, zo groot als *Naar Commons*: de schuif, de beschrijving in beide talen, de tekst in het beeld en de eerdere versies. In het paneel blijven het begin van de beschrijving (hooguit drie regels, met het AI-merkje) en de knop *Beschrijving openen*; de link *beschrijving* in de opsomming opent het venster. *Beschrijving openen* is even groot als de knoppen van de zoektermen eronder (Codex `small`, 14px). Rechtsboven in het venster staat de afbeelding zelf, als referentie bij het lezen; een klik toont haar groot (Olaf 9-12-2026). De zoektermen blijven in het paneel, naast de afbeelding waarop ze zoeken (keuze Olaf 9-12-2026, optie A).
+- Eén regel voor hulpteksten (besluit Olaf 8-12-2026, [docs/hulpteksten.md](docs/hulpteksten.md)): een tooltip is één korte regel, uitleg in beeld één of twee zinnen; wat langer is, staat achter een (i). Zo ingekort: het bijschrift, de beschrijving van de afbeelding, de prompt, *Object of uitsnede?*, de voorstellen voor *Beeldt af*, het venster *Naar Commons* en meer, plus 15 tooltips. *Meer uitleg* bij *Beeldt af* van Commons is een (i) geworden. Een test bewaakt de lengtes.
+- Koppenhiërarchie in het rechterpaneel (Codex `headingLevel`): de onderdelen binnen een sectie (*Beschrijving van de afbeelding*, *Zoeken en objecten detecteren*, *Aanwijzen*, *Tekenen*, de blokken onder *Uit Commons*) zijn `h4` en een Codex-maat kleiner (14px) dan de sectiekop (16px); *Eerdere beschrijvingen* daaronder is `h5`. Ze leken eerst even groot of groter dan hun sectie (Olaf 8-12-2026).
+- Laden toont de vorm van wat komt (Olaf 8-12-2026): een pulserend skelet in de maat en op de plek van het beeld, met de melding klein in een pil erop, in plaats van een kader met een voortgangsbalk. Zo in de vergroter (de uitsnede, het hele origineel, het aangevulde beeld), de grote weergave (vorm van het voorbeeld), de hoofdviewer, het voorbeeld op de objectenpagina en bij het openen van een bestand. Het Commons-concept en de gegevens in *Naar Commons* laden als grijze regels (`SkeletonText.vue`). Wachten op een actie (de AI) houdt de voortgangsbalk onder de knop.
+- *Opnieuw laten maken* en *Verwijderen* bij de beschrijving en de zoektermen (afbeelding en uitsnede) zijn knoppen met een kader, in 14px: eerst zagen ze eruit als losse blauwe tekst, groter dan de kop erboven (Olaf 8-12-2026).
+- Bij elke schuif staan de gekozen stand (bijv. *Commons-caption (hooguit 250 tekens)*) en de uitleg eronder een maat kleiner (12px) en grijs, ook bij *Ruimte rond de uitsnede*: ze lazen als losse alinea's in plaats van als deel van de schuif (Olaf 9-12-2026).
+- De vijf secties van het rechterpaneel (*Uit Commons*, *AI-suggesties*, *Zoeken*, *Aanwijzen of tekenen*, *Naar Commons*) zijn elk een blok met een kader (Codex-accordeon `outline`), met ruimte ertussen en een lichtgrijze kop: eerst leek alles op het witte vlak bij elkaar te horen (Olaf 9-12-2026).
+- Het slotje van een sectie in het rechterpaneel staat direct achter de (i) van de kop, niet meer helemaal rechts: in een breed paneel stond het ver van de kop af (Olaf 9-12-2026).
+
+### Opgelost
+
+- Eerdere versies (`VersionCarousel.vue`): in een smalle kolom liep *Deze verwijderen* buiten het kader; de knoppen breken nu af, eerst onder de pijlen en dan *Deze verwijderen* onder *Deze gebruiken* (Olaf 9-12-2026).
+- Een gewijzigd bijschrift (tabblad *Uitsnede*) staat meteen in het *Commons-concept*: bestandsnaam, titel, captions en beschrijving. Het concept werd alleen opnieuw geladen na een nieuwe AI-beschrijving en toonde zo nog het oude bijschrift (Olaf 8-12-2026).
+
 ## [0.60.3] - 2026-12-08
 
 ### Gewijzigd

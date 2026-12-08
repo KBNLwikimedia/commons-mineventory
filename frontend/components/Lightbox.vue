@@ -45,9 +45,10 @@
         @pointerup="endDrag"
         @pointercancel="endDrag"
       >
-        <div v-if="loading" class="cc-beeld-laden" role="status">
-          <cdx-progress-bar :inline="true" :aria-label="t('lightbox.loading')" />
-          <p class="cc-klein">{{ t("lightbox.loading") }}</p>
+        <!-- While the large image is made: a pulsing skeleton as large as the fitted image will be (the
+             shape of the small preview, `ratio`), with a short text on it (wish Olaf 8-12-2026). -->
+        <div v-if="loading" class="cc-skelet cc-lightbox-skelet" :style="skeletonStyle">
+          <busy-note :overlay="true" :message="t('lightbox.loading')" />
         </div>
         <div v-if="failed" class="cc-beeld-laden" role="alert">
           <p>{{ t("lightbox.error") }}</p>
@@ -96,11 +97,12 @@
 import CharCount from "./CharCount.vue";
 import { LIMITS } from "../limits.js";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
-import { CdxButton, CdxDialog, CdxIcon, CdxProgressBar, CdxTextArea } from "@wikimedia/codex";
+import { CdxButton, CdxDialog, CdxIcon, CdxTextArea } from "@wikimedia/codex";
 import { cdxIconEdit } from "@wikimedia/codex-icons";
 import { fitToText } from "../autosize.js";
 import { useT } from "../i18n.js";
 import AiBadge from "./AiBadge.vue";
+import BusyNote from "./BusyNote.vue";
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -109,6 +111,8 @@ const props = defineProps({
   // [{label, text, ai?, model?, edited?, key?}]: shown beside the image, to compare.
   // With a key the text can be edited here; "save-text" {key, value} goes to the parent.
   texts: { type: Array, default: () => [] },
+  // Width / height of the image, when known (from the small preview): the skeleton gets that shape.
+  ratio: { type: Number, default: 0 },
 });
 const emit = defineEmits(["update:open", "save-text"]);
 const t = useT();
@@ -212,14 +216,28 @@ function onImageClick(event) {
   else fit();
 }
 
-// The window changes size: a fitted image fits again.
+// The window changes size: a fitted image fits again, and the skeleton follows.
 let observer = null;
+const paneSize = ref({ width: 0, height: 0 });
 watch(pane, (element) => {
   observer?.disconnect();
+  if (element) paneSize.value = { width: element.clientWidth, height: element.clientHeight };
   if (element && typeof ResizeObserver !== "undefined") {
-    observer = new ResizeObserver(() => mode.value === "fit" && natural.value.width && fit());
+    observer = new ResizeObserver(() => {
+      paneSize.value = { width: element.clientWidth, height: element.clientHeight };
+      if (mode.value === "fit" && natural.value.width) fit();
+    });
     observer.observe(element);
   }
+});
+// As the image fitted in the pane (the same 8 px margin as fitZoom), never larger than 100%; without a
+// known shape a square-ish block.
+const skeletonStyle = computed(() => {
+  const { width, height } = paneSize.value;
+  const ratio = props.ratio > 0 ? props.ratio : 1;
+  if (!width || !height) return { width: "60%", aspectRatio: String(ratio) };
+  const w = Math.max(40, Math.min(width - 8, (height - 8) * ratio));
+  return { width: `${Math.round(w)}px`, height: `${Math.round(w / ratio)}px` };
 });
 onBeforeUnmount(() => observer?.disconnect());
 const visibleTexts = computed(() => props.texts.filter((item) => item.key || (item.text && String(item.text).trim())));

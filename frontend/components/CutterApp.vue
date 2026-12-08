@@ -11,8 +11,7 @@
 
     <!-- While a file is being opened: what is happening, and a grey placeholder where the work area comes. -->
     <section v-if="loadingFile" class="cc-bestand-laden" :aria-label="t('input.loading_file')">
-      <busy-note :message="t('input.loading_file')" />
-      <div class="cc-skelet cc-skelet-werkblad" aria-hidden="true"></div>
+      <div class="cc-skelet cc-skelet-werkblad"><busy-note :overlay="true" :message="t('input.loading_file')" /></div>
     </section>
 
     <section v-if="!file && !loadingFile && (visited.length || noticesAt('bekeken').length)" class="cc-start-geschiedenis">
