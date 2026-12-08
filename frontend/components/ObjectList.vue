@@ -7,7 +7,7 @@
            outside the v-if, so it stays when a search finds nothing. -->
       <div class="cc-objecten-rechts">
       <slot name="search" />
-      <span v-if="objects.length" class="cc-objecten-alles">
+      <span v-if="objects.length > 1" class="cc-objecten-alles">
         <span class="cc-objecten-selecteer">{{ t("objects.select_label") }}</span>
         <tick-links
           class="cc-objecten-alles-links"

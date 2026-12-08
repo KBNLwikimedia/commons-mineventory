@@ -589,6 +589,14 @@ details.cdx-accordion.cc-meer-uitleg .cdx-accordion__content { padding: 0.25rem 
 .cc-soort-toevoegen { background: var(--background-color-interactive-subtle, #f8f9fa); }
 .cc-info-uitleg .cc-soorten-blok h3 { margin: 0; font-size: var(--font-size-small, 0.875rem); font-weight: 700; }
 .cc-info-uitleg .cc-soorten-blok .cc-soorten-filter { margin: 0; }
+/* The filter on the left, the small search on the right (wish Olaf 8-12-2026). */
+.cc-soorten-balk { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.cc-soorten-balk .cc-soorten-zoek { width: 14rem; max-width: 100%; }
+/* Codex gives its text field a minimum width (256px; it loads after app.css on the dev server), which
+   pushed the small search out of its box (Olaf 8-12-2026). */
+.cc-soorten-balk .cc-soorten-zoek.cdx-search-input, .cc-soorten-balk .cc-soorten-zoek .cdx-search-input__input-wrapper .cdx-text-input { min-width: 0; }
+/* Where the search text occurs (MarkedText.vue): Codex' subtle warning background, the text as it is. */
+mark.cc-treffer { background-color: var(--background-color-warning-subtle, #fdf2d5); color: inherit; padding: 0; border-radius: 2px; box-shadow: 0 0 0 1px var(--border-color-warning, #ab7f2a); }
 .cc-info-uitleg .cc-soorten-blok > ul.cc-soorten-lijst { margin: 0.25rem 0 0; }
 .cc-info-uitleg p.cc-uitleg { max-width: none; }
 .cc-soorten-blok .cc-uitleg { margin: 0; }
@@ -607,6 +615,11 @@ details.cdx-accordion.cc-meer-uitleg .cdx-accordion__content { padding: 0.25rem 
 .cc-wikidata-menu .cc-wikidata-regel { display: flex; align-items: center; gap: 0.5rem; }
 .cc-wikidata-menu .cc-wikidata-regel-q { flex: none; margin-left: auto; font-size: var(--font-size-x-small, 0.75rem); color: var(--color-progressive, #36c); }
 .cc-wikidata-menu .cc-wikidata-regel-q:hover { text-decoration: underline; }
+/* The button at the bottom of every Wikidata menu: the next 10 hits (wish Olaf 8-12-2026). */
+/* Specific enough to beat Codex' colour of an enabled menu item, which loads after app.css on the dev server. */
+.cc-wikidata-menu .cdx-menu-item .cdx-menu-item__content.cc-wikidata-meer { display: flex; text-decoration: none; align-items: center; gap: 0.35rem; width: 100%; color: var(--color-progressive, #36c); font-weight: 700; cursor: pointer; }
+.cc-wikidata-menu .cdx-menu-item--disabled .cdx-menu-item__content.cc-wikidata-meer { color: var(--color-subtle, #54595d); font-weight: 400; cursor: default; }
+.cc-wikidata-menu .cc-wikidata-meer .cdx-icon { color: inherit; }
 .cc-wikidata-menu .cdx-menu-item__text { display: flex; align-items: baseline; gap: 0.3rem; min-width: 0; width: 100%; }
 .cc-wikidata-menu .cdx-menu-item__text__label, .cc-wikidata-menu .cdx-menu-item__text__supporting-text { flex: none; white-space: nowrap; }
 .cc-wikidata-menu .cdx-menu-item__text__supporting-text { font-size: var(--font-size-x-small, 0.75rem); }
@@ -1356,8 +1369,9 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: var(--font-size-small, 0
 /* Which of the found objects get a box (wish Olaf 13-11-2026). */
 .cc-sdc-kies { margin-left: 0.4rem; font-size: inherit; }
 .cc-sdc-objecten { margin: 0.35rem 0 0.15rem 1.5rem; }
-.cc-sdc-objecten ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; }
-.cc-sdc-objecten li { display: flex; align-items: center; gap: 0.5rem; font-size: var(--font-size-small, 0.875rem); }
+.cc-sdc-objecten > ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+/* Only its own list: not the Codex menu of the search under a row, which is a ul too (Olaf 8-12-2026: squeezed lines). */
+.cc-sdc-objecten > ul > li { display: flex; align-items: center; gap: 0.5rem; font-size: var(--font-size-small, 0.875rem); }
 .cc-sdc-objecten label { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; }
 .cc-sdc-duim { width: 2.5rem; height: 2.5rem; object-fit: contain; background: #fff; border: 1px solid var(--cc-rand, #c8ccd1); }
 .cc-sdc-waarheen { color: var(--color-subtle, #54595d); }
@@ -1528,3 +1542,16 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: var(--font-size-small, 0
 .cc-lengtes { display: grid; }
 .cc-lengtes > .cc-lengte { grid-area: 1 / 1; }
 .cc-lengtes > .cc-lengte-verborgen { visibility: hidden; }
+.cc-wikidata-menu .cc-wikidata-zoekpagina { display: block; margin-top: 0.25rem; font-weight: 700; }
+/* A hit that is already a kind: a warning sign and the reason, readable in the greyed row (wish Olaf 8-12-2026). */
+.cc-wikidata-menu .cdx-menu-item .cdx-menu-item__text__supporting-text.cc-wikidata-al-daar { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--color-warning, #886425); }
+.cc-wikidata-menu .cc-wikidata-al-daar .cdx-icon { color: inherit; }
+/* A kind fixed for the file (wish Olaf 8-12-2026): the pin per row in the list of kinds, the fixed row
+   on top with a background of its own, and the pin after the kind of a description. */
+.cc-info-uitleg .cdx-button.cc-soort-pin { min-height: 0; min-width: 0; padding: 0 0.15rem; vertical-align: middle; }
+.cc-info-uitleg .cdx-button.cc-soort-pin:not(.cdx-button--action-progressive) .cdx-icon { color: var(--color-placeholder, #72777d); }
+.cc-info-uitleg .cc-soorten-lijst li.cc-soort-vast { background-color: var(--background-color-progressive-subtle, #f1f4fd); border-radius: 2px; padding: 0.1rem 0.25rem; font-weight: 700; }
+.cc-soort-vast-teken { margin-left: 0.2rem; }
+.cc-soort-vast-teken .cdx-icon { color: var(--color-progressive, #36c); vertical-align: text-bottom; }
+.cc-soort-vast-melding { display: flex; align-items: flex-start; gap: 0.3rem; margin: 0.4rem 0 0; color: var(--color-base, #202122); }
+.cc-soort-vast-melding .cdx-icon { color: var(--color-progressive, #36c); }

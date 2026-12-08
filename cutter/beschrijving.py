@@ -139,6 +139,8 @@ def _same_fields(fields):
 # Parts of a description with versions of their own (wish Olaf 6-12-2026): an earlier description put
 # back with "Deze gebruiken" brings its description, not these.
 OWN_PARTS = ("onderwerp", "onderwerp_en", "soort", "soort_door")
+# Who chose the kind ("soort_door"): the AI (absent or "ai"), the user for this cut-out ("gebruiker"),
+# or the kind fixed for the whole file ("vast", soorten.KindStore.fix; wish Olaf 8-12-2026).
 
 
 def _keep_own_parts(chosen, current):
@@ -1809,8 +1811,11 @@ class DescriptionService:
         return self.objects.public(file, n, obj)
 
     def _store(self, file, n, object_id, description, user=None):
+        fixed = self.kinds.fixed_for(file.get("mid")) if self.kinds and file.get("mid") else None
         with self.objects.editing(file, n, object_id) as (_store, obj):
             new = {k: v for k, v in description.items() if k != "uit_cache"}
+            if fixed:
+                self._fix_kind(obj, new, fixed)
             if not self._same(obj.get("beschrijving"), new):
                 self._keep_in_history(obj)
             keep_texts(obj, obj.get("beschrijving"), new)
@@ -1861,6 +1866,18 @@ class DescriptionService:
             prune_history(obj)  # after the sync: a change of the subject alone is no new version of the description
             self.objects._write_store(file, n, store)
         return self.objects.public(file, n, obj)
+
+    @staticmethod
+    def _fix_kind(obj, new, fixed):
+        """The kind fixed for the file wins over the AI (wish Olaf 8-12-2026): the description gets it,
+        and what the AI chose goes into the earlier kinds as the AI version, which always stays, so
+        you can still see and use it."""
+        chosen = new.get("soort")
+        new["soort"] = fixed
+        new["soort_door"] = "vast"
+        if chosen and chosen != fixed:
+            gone = {"soort": chosen, "door": "ai", "bewaard_op": now_iso(ms=True), "tijdstempel": new.get("tijdstempel")}
+            versies.keep(obj, "soort_geschiedenis", gone, lambda a, b: a.get("soort") == b.get("soort"), MAX_KIND_HISTORY, current={"soort": fixed}, kept=current_ai(new))
 
     def set_kind(self, file, n, object_id, kind):
         """Choose the kind of a described cut-out yourself (wish Olaf 5-12-2026): a fixed kind or an

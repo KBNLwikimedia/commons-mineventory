@@ -353,7 +353,7 @@
                     </div>
                   </div>
                   <dl class="cc-gegevens">
-                    <dt>{{ t("describe.kind") }} <ai-badge v-if="description.soort_door !== 'gebruiker'" kind="soort" :model="description.model" /></dt>
+                    <dt>{{ t("describe.kind") }} <ai-badge v-if="!['gebruiker', 'vast'].includes(description.soort_door)" kind="soort" :model="description.model" /></dt>
                     <!-- The kind: chosen by the AI from the list, or by you (wish Olaf 5-12-2026): the pencil
                          opens the list of all kinds (also your own); the kinds before stay to go back to. -->
                     <dd class="cc-soort-veld">
@@ -363,11 +363,13 @@
                         {{ kindLabel(description.soort).text }}<language-mark v-if="kindLabel(description.soort).lang" :lang="kindLabel(description.soort).lang" />
                         <!-- Chosen by hand: the same small hand as after a text changed by hand (wish Olaf 6-12-2026). -->
                         <hand-edited v-if="description.soort_door === 'gebruiker'" :what="t('describe.kind').toLocaleLowerCase(language)" words="describe.chosen_what" />
+                        <!-- Fixed for the whole file in the list of kinds (wish Olaf 8-12-2026): a pin, not the AI's choice. -->
+                        <span v-else-if="description.soort_door === 'vast'" v-tooltip="t('describe.kind_fixed')" class="cc-soort-vast-teken" tabindex="0" role="img" :aria-label="t('describe.kind_fixed')"><cdx-icon :icon="cdxIconPushPin" size="small" /></span>
                         <qid-link v-if="kindItem(description.soort)" class="cc-soort-q" :q="kindItem(description.soort)" />
                         <edit-pencil :label="t('describe.kind')" :disabled="busy" :open="kindEditing" @click="kindEditing = !kindEditing" />
                         <!-- In words, not an (i): the kind comes from the list of kinds (wish Olaf 6-12-2026). -->
-                        {{ " · " }}<kinds-info :ref="keepKindsWindow" :text="t('kinds.from_list')" />
-                        <template v-if="description.soort_door !== 'gebruiker'"> · {{ t("describe.certainty") }}: {{ fixedValue("certainty", description.zekerheid) }}</template>
+                        {{ " · " }}<kinds-info :ref="keepKindsWindow" :mid="file.mid" :text="t('kinds.from_list')" />
+                        <template v-if="!['gebruiker', 'vast'].includes(description.soort_door)"> · {{ t("describe.certainty") }}: {{ fixedValue("certainty", description.zekerheid) }}</template>
                       </span>
                       <div v-if="kindEditing" class="cc-soort-bewerken">
                         <!-- One field to search the list and to add a Wikidata item to it (wish Olaf 6-12-2026). -->
@@ -501,9 +503,11 @@
                     <ul class="cc-uitleg-lijst">
                       <li v-for="key in INTRO_ITEMS" :key="key">
                         <!-- "list of kinds" itself opens the list of all kinds (wish Olaf 5-12-2026). -->
-                        <linked-text :text="t(key)" :links="{ list: true }"><template #link><kinds-info :ref="keepKindsWindow" :text="t('kinds.link')" /></template></linked-text>
+                        <linked-text :text="t(key)" :links="{ list: true }"><template #link><kinds-info :ref="keepKindsWindow" :mid="file.mid" :text="t('kinds.link')" /></template></linked-text>
                       </li>
                     </ul>
+                    <!-- The kind fixed for this file wins over the AI (wish Olaf 8-12-2026): say so before you pay. -->
+                    <p v-if="fixedKindName" class="cc-soort-vast-melding"><cdx-icon :icon="cdxIconPushPin" size="small" /> <em-text :text="t('describe.intro_fixed', { name: fixedKindName })" /></p>
                     {{ t("describe.intro_after") }}
                   </div>
                   <p v-if="object.bijschrift?.tekst" class="cc-uitleg">
@@ -694,6 +698,7 @@
                     <!-- Under the column heads, right above the tick boxes (wish Olaf 6-12-2026). -->
                     <tick-links
                       class="cc-klein cc-sdc-selectie"
+                      :count="shownProposals.length"
                       @all="shownProposals.forEach((row) => (row.checked = true))"
                       @none="shownProposals.forEach((row) => (row.checked = false))"
                       @invert="shownProposals.forEach((row) => (row.checked = !row.checked))"
@@ -762,7 +767,7 @@ import CharCount from "./CharCount.vue";
 import { isPlaceholderTerm } from "../class-colors.js";
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxIcon, CdxInfoChip, CdxMessage, CdxProgressBar, CdxRadio, CdxTab, CdxTabs, CdxTextArea, CdxTextInput, CdxToggleButtonGroup, CdxToggleSwitch } from "@wikimedia/codex";
-import { cdxIconClose, cdxIconDownload, cdxIconLinkExternal, cdxIconNext, cdxIconPrevious, cdxIconTrash } from "@wikimedia/codex-icons";
+import { cdxIconClose, cdxIconDownload, cdxIconLinkExternal, cdxIconNext, cdxIconPrevious, cdxIconPushPin, cdxIconTrash } from "@wikimedia/codex-icons";
 import { API, del, errorText, get, objectPath, patch, post, put, withBusy } from "../api.js";
 import { answerConfirm, askConfirm, askRemoval, confirmDeleteAllVersions, confirmDeleteVersion } from "../confirm.js";
 import { formatStamp, money, priceLabel, useT } from "../i18n.js";
@@ -786,7 +791,7 @@ import QidLink from "./QidLink.vue";
 import KindsInfo from "./KindsInfo.vue";
 import KindPicker from "./KindPicker.vue";
 import LanguageMark from "./LanguageMark.vue";
-import { addKind, kindItem, kindName, removeKind, useKinds } from "../kinds.js";
+import { addKind, fixedKind, kindItem, kindName, loadFixedKind, removeKind, useKinds } from "../kinds.js";
 import { describeRows, mergeByItem, resolveTerms } from "../proposals.js";
 import WikidataLookup from "./WikidataLookup.vue";
 import DetailSlider from "./DetailSlider.vue";
@@ -1072,6 +1077,12 @@ const description = computed(() => props.object.beschrijving || null);
 // your own); the kinds before are in soort_geschiedenis (versies.py; removeVersions as everywhere).
 useKinds(config); // fills the list of kinds for the whole page (kinds.js)
 const kindEditing = ref(false);
+// The kind fixed for this file in the list of kinds (wish Olaf 8-12-2026), said before describing.
+watch(() => props.file.mid, (mid) => loadFixedKind(mid), { immediate: true });
+const fixedKindName = computed(() => {
+  const kind = fixedKind(props.file.mid);
+  return kind ? kindLabel(kind).text : "";
+});
 // The pencil opens KindPicker (a search field on the list, with Wikidata below it) and closes it again.
 const kindNote = useUndoMessage(t);
 const kindLabel = (kind) => kindName(kind, t, language);
@@ -1140,7 +1151,7 @@ const partHistory = {
   },
 };
 // The grey line under an earlier kind or subject: who made it and when it was replaced.
-const replacedMeta = (item, byUser, byAi) => `${t(item.door === "gebruiker" ? byUser : byAi)} · ${t("kinds.replaced_at", { time: formatTime(item.bewaard_op) })}`;
+const replacedMeta = (item, byUser, byAi) => `${t(item.door === "gebruiker" ? byUser : item.door === "vast" ? "kinds.by_fixed" : byAi)} · ${t("kinds.replaced_at", { time: formatTime(item.bewaard_op) })}`;
 const kindPart = { path: "soort", list: () => kindHistory.value, name: (entry) => kindLabel(entry.soort).text, note: kindNote, texts: "kinds.history", kept: (entry) => keptText(entry) };
 // The subject of a cut-out keeps earlier versions too (server: TEXT_HISTORIES in beschrijving.py), folded
 // under it; the description has its earlier versions as a whole (Eerdere beschrijvingen).

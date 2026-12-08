@@ -633,22 +633,32 @@ class CommonsClient:
             "links": [v for v, _ in values("P973") if isinstance(v, str) and v.startswith(("https://", "http://"))][:3],
         }
 
-    def search_items(self, text, language="en", limit=15):
-        """Wikidata items for a search term (free; 6.2), at most 15 (wish Olaf 6-12-2026: more than 7,
-        the menu scrolls): the user chooses the
-        item for depicts, the model never makes up Q-ids."""
+    SEARCH_PAGE = 10  # hits per page in a Wikidata menu; "Meer laden" asks the next 10 (wish Olaf 8-12-2026)
+
+    def search_items(self, text, language="en", limit=SEARCH_PAGE):
+        """Wikidata items for a search term (free; 6.2): the user chooses the item for depicts, the
+        model never makes up Q-ids."""
+        return self.search_page(text, language, limit=limit)[0]
+
+    def search_page(self, text, language="en", start=0, limit=SEARCH_PAGE):
+        """One page of `search_items` from hit `start` on, and where the next page starts (None when
+        Wikidata has no more): the menus load more until there are none (wish Olaf 8-12-2026)."""
         text = " ".join((text or "").split())[:100]
         if not text:
-            return []
+            return [], None
         params = {
             "action": "wbsearchentities", "search": text, "language": language, "uselang": language,
             "type": "item", "limit": str(limit),
         }
+        if start:
+            params["continue"] = str(start)
         data = self._json(params, api=self.wikidata_api)
-        return [
+        hits = [
             {"q": hit["id"], "label": hit.get("label") or hit["id"], "beschrijving": hit.get("description")}
             for hit in data.get("search") or []
         ]
+        following = data.get("search-continue")
+        return hits, following if isinstance(following, int) and following > start and hits else None
 
     def depicted_by_extracted(self, file):
         """Q-ids depicted (P180) on the existing cut-outs named in {{Image

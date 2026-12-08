@@ -4,9 +4,11 @@
   (objects.* by default, panel.terms_* in the detection panel); `dots` uses the separate
   grey dots of the legend (cc-punt) instead of " · " in the text. The root element (`tag`)
   carries the class of each place, for its CSS.
+  With `count` (how many tick boxes) the links are only there for two or more: for one tick box
+  they do nothing the box does not do itself (wish Olaf 8-12-2026).
 -->
 <template>
-  <component :is="tag">
+  <component :is="tag" v-if="count === null || count > 1">
     <template v-if="label">{{ `${label} ` }}</template>
     <button type="button" class="cc-link" :disabled="disabled || disabledAll" v-tooltip="titles.all" @click="emit('all')">{{ t(keys.all) }}</button>
     <span v-if="dots" class="cc-punt" aria-hidden="true">·</span>
@@ -33,6 +35,8 @@ defineProps({
   disabledAll: { type: Boolean, default: false },
   disabledNone: { type: Boolean, default: false },
   dots: { type: Boolean, default: false },
+  // How many tick boxes the links are for (null: not given, always shown).
+  count: { type: Number, default: null },
 });
 const emit = defineEmits(["all", "none", "invert"]);
 const t = useT();

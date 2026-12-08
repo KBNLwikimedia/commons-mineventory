@@ -268,7 +268,7 @@
               {{ t(termsLabel, { n: includedTerms.length }) }}
               <span class="cc-kosten">{{ cost(includedTerms.length) }}</span>
             </cdx-button>
-            <tick-links class="cc-termen-alles" :label="t('objects.select_label')" :keys="TERM_LINKS" :disabled="busy" @all="setExcluded([])" @none="setExcluded(newTerms.map((term) => term.en))" @invert="invertTerms(newTerms.map((term) => term.en))" />
+            <tick-links class="cc-termen-alles" :label="t('objects.select_label')" :count="newTerms.length" :keys="TERM_LINKS" :disabled="busy" @all="setExcluded([])" @none="setExcluded(newTerms.map((term) => term.en))" @invert="invertTerms(newTerms.map((term) => term.en))" />
             </div>
           </div>
           <!-- Not right, or something else: the places for that (wish Olaf). -->

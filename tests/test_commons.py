@@ -221,3 +221,19 @@ def test_item_info_labels_and_descriptions(tmp_path):
     assert info["Q1420"]["beschrijving"] == {"nl": None, "en": None, "mul": None, "andere": {"taal": "de", "waarde": "Kraftfahrzeug"}}
     assert info["Q1420"]["label"]["nl"] == "auto"
     assert client.item_info(["Q999"]) == {}  # not reachable: left out, no error
+
+
+def test_search_page_says_where_the_next_page_starts(tmp_path):
+    client = CommonsClient(FixtureFetcher(), cache_dir=tmp_path)
+    base = {"action": "wbsearchentities", "search": "astalo", "language": "nl", "uselang": "nl", "type": "item", "limit": "10"}
+    first = client.api_url(base, api=client.wikidata_api)
+    second = client.api_url({**base, "continue": "10"}, api=client.wikidata_api)
+    client.fetcher.extra = {
+        first: {"search": [{"id": f"Q{i}", "label": f"a{i}"} for i in range(10)], "search-continue": 10},
+        second: {"search": [{"id": "Q99", "label": "laatste", "description": "taxon"}]},
+    }
+    hits, following = client.search_page("astalo", "nl")
+    assert len(hits) == 10 and following == 10
+    hits, following = client.search_page("astalo", "nl", start=10)
+    assert hits == [{"q": "Q99", "label": "laatste", "beschrijving": "taxon"}] and following is None  # no more
+    assert client.search_items("astalo", "nl")[0]["q"] == "Q0"

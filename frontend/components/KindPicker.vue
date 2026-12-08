@@ -19,13 +19,13 @@
       :selected="null"
       :input-value="text"
       :menu-items="menuItems"
-      :menu-config="{ visibleItemLimit: 12, hideDescriptionOverflow: true }"
+      :menu-config="{ visibleItemLimit: 12, hideDescriptionOverflow: true, footer: typedLong && !full ? moreItem : null }"
       :placeholder="t('kinds.picker_placeholder')"
       :disabled="disabled"
       @update:input-value="typed"
       @update:selected="picked"
     >
-      <template #menu-item="{ menuItem }"><wikidata-menu-item :item="menuItem" /></template>
+      <template #menu-item="{ menuItem }"><wikidata-menu-item :item="menuItem" @more="loadMore" /></template>
       <template #no-results>{{ t("kinds.picker_none", { term: text.trim() }) }}</template>
     </cdx-lookup>
   </cdx-field>
@@ -36,7 +36,7 @@ import { computed, inject, nextTick, onMounted, ref } from "vue";
 import { CdxField, CdxLookup } from "@wikimedia/codex";
 import { useT } from "../i18n.js";
 import { MIN_LETTERS } from "../wikidata.js";
-import { useWikidataSearch } from "../wikidata-search.js";
+import { MORE, SEARCH, loadMoreInto, useWikidataSearch } from "../wikidata-search.js";
 import WikidataMenuItem from "./WikidataMenuItem.vue";
 import { isKind, kindDescription, matchKinds, refreshKinds, sortedKinds, useKinds } from "../kinds.js";
 
@@ -50,7 +50,8 @@ const t = useT();
 const language = inject("language", "nl");
 const store = useKinds(inject("config", null));
 const text = ref("");
-const { hits, state, search } = useWikidataSearch(language);
+const { hits, state, search, more, moreItem } = useWikidataSearch(language, t);
+const typedLong = computed(() => text.value.trim().length >= MIN_LETTERS);
 const full = computed(() => store.eigen.length >= store.max_eigen);
 
 const describe = (q) => (q ? kindDescription(q, language).text : "");
@@ -86,6 +87,8 @@ function typed(value) {
 }
 function picked(value) {
   if (!value) return;
+  if (value === MORE) return loadMore(true);
+  if (value === SEARCH) return window.open(moreItem.value?.url, "_blank", "noopener");
   if (String(value).startsWith(NEW)) {
     const hit = hits.value.find((one) => NEW + one.q === value);
     if (hit) emit("add", hit);
@@ -93,6 +96,9 @@ function picked(value) {
   }
   emit("choose", value);
 }
+
+// The next 10 Wikidata hits (the button at the bottom of the menu), as in WikidataLookup.vue.
+const loadMore = (reopen = false) => loadMoreInto(lookup.value, more, reopen);
 
 // Open with the list at once: the field gets the focus, and Codex shows the menu.
 const lookup = ref(null);

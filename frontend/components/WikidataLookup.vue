@@ -21,7 +21,7 @@
     :selected="selected"
     :input-value="text"
     :menu-items="menuItems"
-    :menu-config="{ visibleItemLimit: 10, hideDescriptionOverflow: true }"
+    :menu-config="{ visibleItemLimit: 10, hideDescriptionOverflow: true, footer: moreItem }"
     :id="id || undefined"
     :start-icon="cdxIconSearch"
     :placeholder="placeholder"
@@ -33,9 +33,13 @@
     @keydown.enter.prevent
   >
     <!-- Each row with the Q-id on the right as a link to Wikidata (WikidataMenuItem.vue). -->
-    <template #menu-item="{ menuItem }"><wikidata-menu-item :item="menuItem" /></template>
+    <template #menu-item="{ menuItem }"><wikidata-menu-item :item="menuItem" @more="loadMore" /></template>
     <!-- While waiting: "searching", not "nothing found" (the answer is not there yet). -->
-    <template #no-results>{{ state === "none" ? t("describe.search_none", { term: (text || "").trim() }) : t("describe.search_busy") }}</template>
+    <template #no-results>
+      {{ state === "none" ? t("describe.search_none", { term: (text || "").trim() }) : t("describe.search_busy") }}
+      <!-- Nothing found here: the search page of Wikidata may still find it (wish Olaf 8-12-2026). -->
+      <a v-if="state === 'none'" class="cc-wikidata-zoekpagina" :href="wikidataSearchUrl(text)" target="_blank" rel="noopener" @mousedown.prevent>{{ t("wikidata.search_page", { term: (text || "").trim() }) }}</a>
+    </template>
   </cdx-lookup>
 </template>
 
@@ -44,7 +48,8 @@ import { computed, inject, nextTick, onMounted, ref } from "vue";
 import { CdxLookup } from "@wikimedia/codex";
 import { cdxIconSearch } from "@wikimedia/codex-icons";
 import { useT } from "../i18n.js";
-import { useWikidataSearch } from "../wikidata-search.js";
+import { MORE, SEARCH, loadMoreInto, useWikidataSearch } from "../wikidata-search.js";
+import { wikidataSearchUrl } from "../wikidata.js";
 import WikidataMenuItem from "./WikidataMenuItem.vue";
 
 const props = defineProps({
@@ -60,7 +65,7 @@ const text = defineModel("text", { type: String, default: "" });
 const emit = defineEmits(["select"]);
 const t = useT();
 const language = inject("language", "nl");
-const { hits, state, search, clear } = useWikidataSearch(language);
+const { hits, state, search, clear, more, moreItem } = useWikidataSearch(language, t);
 const selected = ref(null);
 
 const menuItems = computed(() =>
@@ -73,6 +78,7 @@ const menuItems = computed(() =>
       supportingText: mark || undefined,
       description: hit.beschrijving || undefined,
       disabled: Boolean(mark),
+      known: Boolean(mark),
     };
   }),
 );
@@ -83,6 +89,8 @@ function typed(value) {
 }
 async function picked(q) {
   if (!q) return;
+  if (q === MORE) return loadMore(true);
+  if (q === SEARCH) return window.open(moreItem.value?.url, "_blank", "noopener");
   const hit = hits.value.find((one) => one.q === q);
   if (!hit) return;
   selected.value = q;
@@ -97,6 +105,10 @@ async function picked(q) {
   text.value = props.fill ? hit.label : "";
   clear(); // no new search for the label Codex put in the field
 }
+
+// The next 10 hits (the button at the bottom of the menu). Chosen with Enter, Codex closes the menu:
+// then it opens again, with the new hits.
+const loadMore = (reopen = false) => loadMoreInto(lookup.value, more, reopen);
 
 // A start text: search at once, with the focus in the field so the menu opens with the hits.
 const lookup = ref(null);

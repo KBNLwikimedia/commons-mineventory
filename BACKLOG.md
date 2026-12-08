@@ -91,6 +91,8 @@ Werk de items in volgorde af, tenzij Olaf anders zegt. Bron: `docs/functioneel-o
 18n. [x] **Codex-tooltip in plaats van `title`** (klaar 6-12-2026: `v-tooltip` uit `frontend/tooltip.js` in alle Vue-onderdelen; alleen de Jinja-kop houdt `title`) (vraag Olaf 6-12-2026): het potlood (`EditPencil.vue`) en het handje (`HandEdited.vue`) tonen hun uitleg met de Codex-tooltip (`v-tooltip`, `CdxTooltip`: donker, witte letters). Elders gebruiken knoppen met alleen een icoon nog het `title`-attribuut, waarvoor de browser een eigen witte tooltip tekent (ongeveer 148 plekken met `:title` in de componenten). Zet die knoppen om naar `v-tooltip`, het liefst met één gedeelde regel of één gedeeld component, zodat elke tooltip er hetzelfde uitziet.
 18o. [ ] **Versies per tekst ook bij de hele afbeelding** (uit de wensen van Olaf 6-12-2026): bij een uitsnede hebben soort, onderwerp en beschrijving eigen eerdere versies onder de tekst, met het handje en de AI-versie die altijd blijft (0.57.0). De beschrijving van de hele afbeelding (`PageDescription.vue`) heeft nog één lijst *Eerdere beschrijvingen* en een link *Terug naar de AI-tekst* naast het handje; trek die gelijk met dezelfde bouwstenen (`VersionCarousel` met `kept`, `VersionValue`, `HandEdited`, `versies.py`).
 
+18p. [x] **Een soort vastzetten, zodat de AI hem niet overrulet** (wens Olaf 8-12-2026): gedaan in 0.58.0. Per Commons-bestand (besluit Olaf 8-12-2026); de app vervangt de keuze van de AI achteraf door de vaste soort (kost niets extra en is zeker), en bewaart die keuze als AI-versie bij de eerdere soorten. Nog open: een vaste soort ook toepassen op uitsneden die al beschreven zijn.
+
 ## Fase 4: verdieping
 
 19. [ ] Batch over meerdere bestanden (een hele categorie in één keer).

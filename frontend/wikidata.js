@@ -20,6 +20,11 @@ export const isQid = (value) => /^Q[1-9]\d*$/.test(String(value || ""));
    link to Wikidata (wish Olaf 6-12-2026). */
 export const wikidataUrl = (id) => `https://www.wikidata.org/wiki/${/^P\d+$/.test(id || "") ? "Property:" : ""}${id}`;
 
+/* The search page of Wikidata for a text (full text, items and lexemes), for when the menu has no
+   more hits and the item was not among them (wish Olaf 8-12-2026). */
+export const wikidataSearchUrl = (text) =>
+  `https://www.wikidata.org/w/index.php?${new URLSearchParams({ search: (text || "").trim(), title: "Special:Search", fulltext: "1", ns0: "1", ns120: "1" })}`;
+
 /* The image (P18) of a Wikidata item, through our own server. */
 export const itemImage = (q, width = 120) => `${API}/wikidata/${q}/afbeelding?w=${width}`;
 /* For @error on the image of an item: an item without an image shows nothing, not a broken icon. */
@@ -79,11 +84,19 @@ export async function itemInfo(ids) {
 }
 
 export async function searchItems(term, language) {
-  return (await get(`${API}/wikidata/zoek${query({ q: term, taal: language })}`)).resultaten;
+  return (await searchPage(term, language)).resultaten;
 }
 
-/* A searcher for one field. search(text, apply) calls apply(items, done): items
-   are menu items; done is false while waiting and true once an answer is in. */
+/* One page of hits (10) from hit `from` on: {resultaten, verder}, verder being where the next page
+   starts, or null when Wikidata has no more ("Meer laden", wish Olaf 8-12-2026). */
+export async function searchPage(term, language, from = 0) {
+  const answer = await get(`${API}/wikidata/zoek${query({ q: term, taal: language, ...(from ? { vanaf: from } : {}) })}`);
+  return { resultaten: answer.resultaten || [], verder: answer.verder ?? null };
+}
+
+/* A searcher for one field. search(text, apply) calls apply(items, done, next): items
+   are menu items; done is false while waiting and true once an answer is in; next is where
+   the next page starts (null: no more). */
 export function wikidataSearcher(language) {
   let timer = null;
   let asked = 0;
@@ -99,12 +112,15 @@ export function wikidataSearcher(language) {
       apply(null, false);
       timer = setTimeout(async () => {
         let items = [];
+        let next = null;
         try {
-          items = (await searchItems(term, language)).map(menuItem);
+          const page = await searchPage(term, language);
+          items = page.resultaten.map(menuItem);
+          next = page.verder;
         } catch {
           items = [];
         }
-        if (mine === asked) apply(items, true); // an older answer after a newer question: ignored
+        if (mine === asked) apply(items, true, next); // an older answer after a newer question: ignored
       }, DELAY_MS);
     },
     stop() {

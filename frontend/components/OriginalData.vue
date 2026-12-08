@@ -164,7 +164,7 @@
           <p v-if="!proposalRows.length && !emptyRows.length && !resolving" class="cc-uitleg">{{ t("original.proposals_none") }}</p>
           <!-- On the left, right above the tick boxes (wish Olaf 13-11-2026). -->
           <tick-links
-            v-if="proposalRows.length + emptyRows.length"
+            :count="proposalRows.length + emptyRows.length"
             class="cc-klein cc-sdc-selectie"
             @all="[...proposalRows, ...emptyRows].forEach((row) => (row.checked = true))"
             @none="[...proposalRows, ...emptyRows].forEach((row) => (row.checked = false))"

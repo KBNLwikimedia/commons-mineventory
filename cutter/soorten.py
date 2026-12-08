@@ -3,6 +3,10 @@ as Wikidata items (wish Olaf 5-12-2026, backlog 18k). The own kinds hold for the
 in one JSON file (<UITVOER_DIR>/soorten.json); in phase 2 they move to the database of the admin
 panel. An own kind is stored as its Q-id, which is also the value of "soort" in a description.
 Removing one can be undone (versies.py), like every other removal in the app.
+
+A kind can be fixed for one Commons file (wish Olaf 8-12-2026, backlog 18p): every cut-out of that
+file that gets a description then has that kind, whatever the AI chose ("vast_per_bestand" in the
+same JSON file, {M-id: {"soort", "sinds"}}). A fixed kind that is no kind any more counts as none.
 """
 
 import threading
@@ -10,7 +14,7 @@ from pathlib import Path
 
 from . import versies
 from .beschrijving import KIND_INFO
-from .ids import QID, require_qid
+from .ids import QID, require_mid, require_qid
 from .opslag import read_json, write_json
 from .detectie.basis import DetectionError
 from .tijd import now_iso
@@ -70,6 +74,29 @@ class KindStore:
             data["eigen"].insert(0, {"soort": q, "q": q, **names, "toegevoegd_op": now_iso(ms=True)})
             self._write(data)
         return self.listing()
+
+    def fixed_for(self, mid):
+        """The kind fixed for the file `mid`, or None."""
+        entry = (self._read().get("vast_per_bestand") or {}).get(mid)
+        kind = entry.get("soort") if isinstance(entry, dict) else None
+        return kind if kind in self.keys() else None
+
+    def fix(self, mid, kind):
+        """Fix `kind` for the file `mid`, or with None loosen it. Returns {"mid", "vast", "eerder"}:
+        the kind fixed now and the one before (for Undo)."""
+        require_mid(mid)
+        if kind is not None and kind not in self.keys():
+            raise DetectionError("Onbekende soort; kies uit de lijst van soorten.", status=400, code="unknown_kind")
+        with self.lock:
+            data = self._read()
+            fixed = data.setdefault("vast_per_bestand", {})
+            before = (fixed.get(mid) or {}).get("soort") if isinstance(fixed.get(mid), dict) else None
+            if kind is None:
+                fixed.pop(mid, None)
+            else:
+                fixed[mid] = {"soort": kind, "sinds": now_iso(ms=True)}
+            self._write(data)
+        return {"mid": mid, "vast": kind, "eerder": before if before in self.keys() else None}
 
     def remove(self, q):
         """Remove an own kind; kept once for Undo (restore). Descriptions that have it keep it."""

@@ -5,6 +5,24 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-08
+
+### Toegevoegd
+
+- *Meer Wikidata-items laden* onderaan elke Wikidata-keuzelijst (de zoekvelden en de soortkiezer): de lijst toont tien treffers, de knop haalt de volgende tien, zolang Wikidata er meer heeft (wens Olaf 8-12-2026). Na het laden schuift de lijst mee naar de eerste nieuwe treffer. De knop blijft onderaan in beeld als de lijst scrolt, is ook op de dev-server blauw, en werkt ook met Enter.
+- Zijn alle treffers geladen, of is er niets gevonden, dan staat onderaan de lijst *Niet gevonden? Zoek „…” op Wikidata*: de zoekpagina van Wikidata (volledige tekst, items en lexemen) in een nieuw tabblad (wens Olaf 8-12-2026).
+- Een klein zoekveld rechts boven de lijst in *Soorten afbeelding*: het zoekt in naam, Q-nummer en omschrijving van de vaste en eigen soorten (hoofdletters en accenten tellen niet), samen met het filter *Alle / Vaste lijst / Eigen*; wat het vond, is in de tekst gemarkeerd (`MarkedText.vue`, `highlight.js`). Het veld past in zijn kader, ook op de dev-server (wens Olaf 8-12-2026).
+- **Een soort vastzetten voor een Commons-bestand** (wens Olaf 8-12-2026, backlog 18p): in *Soorten afbeelding* staat bij elke soort een punaise. Zet je een soort vast, dan krijgt elke uitsnede van dit bestand die je daarna laat beschrijven die soort, wat de AI ook kiest; wat de AI koos, blijft als eerdere soort (AI-versie) te zien. De vaste soort staat bovenaan de lijst, met een blauwe achtergrond; bij *Soort* in de beschrijving staat een punaise in plaats van het AI-merkje. Losmaken met dezelfde punaise, met *Ongedaan maken*. De uitleg bij *Laten beschrijven* noemt het, en zegt welke soort vaststaat. Al beschreven uitsneden houden hun soort. API: `GET`/`PUT`/`DELETE /bestand/{mid}/soort-vast`. `GET /wikidata/zoek` geeft tien treffers per keer met `verder`, en neemt `vanaf`.
+
+### Gewijzigd
+
+- Bij *Eigen soort toevoegen* krijgt een Wikidata-treffer die al een soort is een waarschuwingsteken en zegt hij waar hij staat: *staat al in de vaste lijst als „prent”* of *is al een eigen soort*. Zo'n regel is grijs en niet te kiezen, en de server weigert een dubbele soort (409), zodat een item nooit twee keer in de lijst komt (wens Olaf 8-12-2026).
+- *Alle · Geen · Omkeren* staat er alleen bij twee of meer vinkjes; bij één (één voorstel, één object) doet het niets wat het vinkje zelf niet doet (wens Olaf 8-12-2026). `TickLinks.vue` regelt dat met `count`.
+
+### Opgelost
+
+- De keuzelijst van het zoekveld onder een rij (het potlood bij een voorstel of in *Gegevens van deze afbeelding*) had regels die over elkaar heen vielen: de opmaak van de lijst met uitsneden gold ook voor het menu. Nu ziet hij eruit als de andere Wikidata-keuzelijsten (Olaf 8-12-2026).
+
 ## [0.57.3] - 2026-12-08
 
 ### Gewijzigd

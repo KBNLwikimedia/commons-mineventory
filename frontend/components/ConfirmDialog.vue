@@ -40,7 +40,7 @@
     <!-- Bulk actions: each object a tick box, all on; All · None · Invert. The button is off while
          fewer than `min` are ticked (wish Olaf 13-11-2026). -->
     <p v-if="state.pick && pickedCount < state.pick.min" class="cc-klein cc-bevestig-te-weinig">{{ t("confirm.pick_too_few", { n: state.pick.min }) }}</p>
-    <tick-links v-if="state.pick" tag="p" class="cc-bevestig-vinkjes" :label="t('objects.select_label')" :disabled-all="pickedCount === state.objects.length" :disabled-none="pickedCount === 0" @all="pickAll" @none="pickNone" @invert="pickInvert" />
+    <tick-links v-if="state.pick" tag="p" class="cc-bevestig-vinkjes" :count="state.objects.length" :label="t('objects.select_label')" :disabled-all="pickedCount === state.objects.length" :disabled-none="pickedCount === 0" @all="pickAll" @none="pickNone" @invert="pickInvert" />
     <ul class="cc-bevestig-objecten" :class="{ 'cc-bevestig-een': state.objects.length === 1, 'cc-bevestig-kiezen': state.pick }">
       <li v-for="(obj, i) in state.objects" :key="i" :class="{ 'cc-bevestig-uit': state.pick && !state.picked[i] }">
         <cdx-checkbox v-if="state.pick" v-model="state.picked[i]" :aria-label="obj.name" />

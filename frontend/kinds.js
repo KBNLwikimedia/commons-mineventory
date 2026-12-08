@@ -4,7 +4,7 @@
 // every change, so the (i) window and the choice of a kind always show the same.
 
 import { reactive } from "vue";
-import { API, del, get, post } from "./api.js";
+import { API, del, get, post, put } from "./api.js";
 import { isQid, itemInfo, pickLanguage } from "./wikidata.js";
 
 const kinds = reactive({ vast: [], eigen: [], max_eigen: 25, filled: false });
@@ -18,6 +18,26 @@ const take = (listing) => Object.assign(kinds, listing, { filled: true });
 export const addKind = async (q) => take(await post(`${API}/soorten`, { q }));
 export const removeKind = async (q) => take(await del(`${API}/soorten/${encodeURIComponent(q)}`));
 export const restoreKinds = async () => take(await post(`${API}/soorten`, { terugzetten: true }));
+
+/* The kind fixed for a Commons file ({M-id: kind or null}; wish Olaf 8-12-2026, server soorten.py):
+   every cut-out of that file that gets a description has that kind, whatever the AI chose. */
+const fixedKinds = reactive({});
+export const fixedKind = (mid) => fixedKinds[mid] ?? null;
+export async function loadFixedKind(mid) {
+  if (!mid) return;
+  try {
+    fixedKinds[mid] = (await get(`${API}/bestand/${encodeURIComponent(mid)}/soort-vast`)).vast ?? null;
+  } catch {
+    // Not reachable: keep what we know.
+  }
+}
+/* Fix `kind` for the file, or with null loosen it. Returns the answer: {vast, eerder} (for Undo). */
+export async function fixKind(mid, kind) {
+  const path = `${API}/bestand/${encodeURIComponent(mid)}/soort-vast`;
+  const answer = kind ? await put(path, { soort: kind }) : await del(path);
+  fixedKinds[mid] = answer.vast ?? null;
+  return answer;
+}
 
 /* The list fresh from the server (free), then the descriptions of new items: when the window with
    all kinds or the choice of a kind opens, so both show what was added meanwhile, also in another
@@ -85,8 +105,25 @@ export function sortedKinds(t, language) {
 // Whether a Q-id is already a kind (fixed or own).
 export const isKind = (q) => [...kinds.vast, ...kinds.eigen].some((entry) => entry.q === q);
 
+// For a Wikidata hit that is already a kind: why it cannot be added, with its name and whether it
+// is in the fixed list or an own kind (wish Olaf 8-12-2026: never the same item twice); else "".
+export function kindKnownText(q, t, language = "nl") {
+  const fixed = kinds.vast.find((entry) => entry.q === q);
+  if (fixed) return t("kinds.in_fixed_list", { name: kindName(fixed.soort, t, language).text });
+  const own = ownKind(q);
+  return own ? t("kinds.in_own_list", { name: kindName(own.q, t, language).text }) : "";
+}
+
 // Text for comparing: lower case, without accents.
 const plain = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// Whether a kind ({name, q, description: {text}}) contains a text anywhere in its name, Q-id or
+// description, accents and case aside: the search in the list of kinds (wish Olaf 8-12-2026), to see
+// quickly whether a word occurs, also inside a description.
+export function kindHasText(kind, text) {
+  const wanted = plain(text).trim();
+  return !wanted || [kind.name, kind.q, kind.description?.text].some((value) => plain(value).includes(wanted));
+}
 
 /* The kinds that fit a typed text (wish Olaf 6-12-2026: first see whether it is already in the list):
    every word must occur in the name, or start a word of the Q-id, the key or the Wikidata

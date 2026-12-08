@@ -1041,6 +1041,28 @@ def kinds_remove(q):
     return jsonify(_kinds().remove(q))
 
 
+@api.get("/bestand/<mid>/soort-vast")
+def kind_fixed(mid):
+    """The kind fixed for this file (wish Olaf 8-12-2026): {"mid", "vast": kind or null}. Free."""
+    require_mid(mid)
+    return jsonify({"mid": mid, "vast": _kinds().fixed_for(mid)})
+
+
+@api.put("/bestand/<mid>/soort-vast")
+def kind_fix(mid):
+    """Fix a kind for this file: {"soort": kind}. Every cut-out of the file that gets a description
+    from then on has this kind, whatever the AI chose; the AI's choice stays as an earlier kind.
+    Descriptions made before keep their kind. Free; changes nothing on Commons."""
+    kind = _text_field(_body(), "soort", "Geef 'soort', een soort uit de lijst.")
+    return jsonify(_kinds().fix(mid, kind))
+
+
+@api.delete("/bestand/<mid>/soort-vast")
+def kind_loosen(mid):
+    """Loosen the fixed kind of this file: the AI chooses again. Gives {"vast": null, "eerder"} (Undo: PUT eerder). Free."""
+    return jsonify(_kinds().fix(mid, None))
+
+
 @api.put("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/soort")
 def kind_set(mid, n, object_id):
     """Choose the kind of a described cut-out yourself: {"soort": "gravure"} or an own kind's Q-id.
@@ -1090,11 +1112,15 @@ def _item_image(q, prop, widths, default_width, missing, svg=False):
 
 @api.get("/wikidata/zoek")
 def search_wikidata():
-    """Wikidata items for a search term (free), to choose depicts (6.2)."""
+    """Wikidata items for a search term (free), to choose depicts (6.2): 10 at a time; `vanaf` asks
+    the next ones, `verder` says where they start (null: no more; wish Olaf 8-12-2026)."""
     language = request.args.get("taal", "en")
     if language not in ("nl", "en"):
         language = "en"
-    return jsonify({"resultaten": _client().search_items(_text_arg("q") or "", language)})
+    start = request.args.get("vanaf", "0")
+    start = int(start) if start.isdigit() and int(start) <= 10000 else 0
+    hits, following = _client().search_page(_text_arg("q") or "", language, start)
+    return jsonify({"resultaten": hits, "verder": following})
 
 
 @api.get("/wikidata/items")

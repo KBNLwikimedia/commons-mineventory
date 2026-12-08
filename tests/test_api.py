@@ -1247,6 +1247,30 @@ def test_choose_kind_with_history(app, http, monkeypatch):
     assert first  # the AI chose a kind first
 
 
+def test_kind_fixed_for_a_file(http):
+    """A kind fixed for a file (wish Olaf 8-12-2026) wins over the AI for every description made after
+    it; what the AI chose stays as the earlier kind of the AI. Loosening gives the AI its choice back."""
+    mid = PAGE.split("/bestand/")[1].split("/")[0]
+    fixed_url = f"/api/v1/bestand/{mid}/soort-vast"
+    assert http.get(fixed_url).get_json()["vast"] is None
+    obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
+    url = f"{PAGE}/objecten/{obj['id']}"
+    ai_kind = http.post(url + "/beschrijving", json={}).get_json()["object"]["beschrijving"]["soort"]
+    pinned = "kaart" if ai_kind != "kaart" else "prent"
+    assert http.put(fixed_url, json={"soort": "gebouw"}).get_json()["code"] == "unknown_kind"
+    answer = http.put(fixed_url, json={"soort": pinned}).get_json()
+    assert answer["vast"] == pinned and answer["eerder"] is None
+    assert http.get(fixed_url).get_json()["vast"] == pinned
+    result = http.post(url + "/beschrijving", json={"opnieuw": True}).get_json()["object"]
+    assert result["beschrijving"]["soort"] == pinned and result["beschrijving"]["soort_door"] == "vast"
+    assert result["soort_geschiedenis"][0]["soort"] == ai_kind and result["soort_geschiedenis"][0]["door"] == "ai"
+    loose = http.delete(fixed_url).get_json()
+    assert loose["vast"] is None and loose["eerder"] == pinned
+    again = http.post(url + "/beschrijving", json={"opnieuw": True}).get_json()["object"]["beschrijving"]
+    assert again["soort"] == ai_kind and again.get("soort_door", "ai") == "ai"
+    assert http.get("/api/v1/bestand/X1/soort-vast").get_json()["code"] == "bad_mid"
+
+
 def test_subject_history(http):
     """The subject of a cut-out keeps its earlier versions (wish Olaf 6-12-2026): a hand edit puts
     the AI subject on top, going back to it takes it out again; one or all can go, and back with Undo."""

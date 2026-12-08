@@ -25,7 +25,7 @@
          to change them for all, or one object to change only that one (wish Olaf). -->
     <!-- All · None · Invert for the tick boxes (wish Olaf 13-11-2026); one always stays ticked,
          or there would be nothing to describe. -->
-    <tick-links tag="p" class="cc-bulk-vinkjes" :label="t('objects.select_label')" :disabled-all="count === objects.length" :disabled-none="count === 0" @all="tickAll" @none="tickNone" @invert="tickInvert" />
+    <tick-links tag="p" class="cc-bulk-vinkjes" :count="objects.length" :label="t('objects.select_label')" :disabled-all="count === objects.length" :disabled-none="count === 0" @all="tickAll" @none="tickNone" @invert="tickInvert" />
     <div class="cc-bulk-tabel-houder">
       <!-- Fixed column widths: they do not move when the settings change (wish Olaf). -->
       <table class="cc-bulk-tabel">

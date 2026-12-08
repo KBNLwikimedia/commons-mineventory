@@ -1659,6 +1659,17 @@ describe("kinds of image (kinds.js)", () => {
     expect(isKind("Q4006")).toBe(true); // from the list filled above
     expect(isKind("Q1056001")).toBe(true);
     expect(isKind("Q5")).toBe(false);
+    const { kindKnownText } = await import("./kinds.js");
+    const words = (key, values) => `${key} ${values?.name || ""}`.trim();
+    expect(kindKnownText("Q4006", words, "nl")).toBe("kinds.in_fixed_list kind.kaart"); // fixed: says so, by name
+    expect(kindKnownText("Q1056001", words, "nl")).toMatch(/^kinds\.in_own_list /);
+    expect(kindKnownText("Q5", words, "nl")).toBe("");
+    const { kindHasText } = await import("./kinds.js");
+    const prent = { name: "prent", q: "Q11060274", description: { text: "door middel van een grafisch procédé verkregen afdruk" } };
+    expect(kindHasText(prent, "")).toBe(true);
+    expect(kindHasText(prent, "PROCEDE")).toBe(true); // inside the description, accents and case aside
+    expect(kindHasText(prent, "q1106")).toBe(true);
+    expect(kindHasText(prent, "houtsnede")).toBe(false);
   });
 });
 
@@ -1791,5 +1802,103 @@ describe("EditPencil", () => {
     expect(open.get("button").attributes("aria-expanded")).toBe("true");
     const closed = mount(EditPencil, { props: { label: "Soort", open: false }, ...options });
     expect(closed.get("button").attributes("aria-expanded")).toBe("false");
+  });
+});
+
+describe("Meer laden in every Wikidata menu (10 at a time)", () => {
+  it("adds the next 10 until Wikidata has no more, and offers the button only while there are more", async () => {
+    const { useWikidataSearch, MORE } = await import("./wikidata-search.js");
+    const pages = {
+      0: { resultaten: Array.from({ length: 10 }, (_, i) => ({ q: `Q${i + 1}`, label: `man ${i + 1}` })), verder: 10 },
+      10: { resultaten: [{ q: "Q10", label: "man 10" }, { q: "Q99", label: "Manchester" }], verder: null },
+    };
+    const urls = [];
+    vi.stubGlobal("fetch", vi.fn(async (url) => {
+      urls.push(url);
+      const from = Number(new URL(url, "http://x").searchParams.get("vanaf") || 0);
+      return { ok: true, status: 200, json: async () => pages[from] };
+    }));
+    vi.useFakeTimers();
+    let search;
+    const Host = { setup() { search = useWikidataSearch("nl", (key) => key); return () => null; } };
+    mount(Host);
+    search.search("man");
+    await vi.advanceTimersByTimeAsync(400);
+    vi.useRealTimers();
+    expect(search.hits.value).toHaveLength(10);
+    expect(search.moreItem.value).toMatchObject({ value: MORE, label: "wikidata.load_more", more: true });
+    await search.more();
+    expect(urls[1]).toContain("vanaf=10");
+    expect(search.hits.value.map((hit) => hit.q).slice(-2)).toEqual(["Q10", "Q99"]); // Q10 once
+    expect(search.hits.value).toHaveLength(11);
+    expect(search.moreItem.value).toMatchObject({ search: true }); // no more: the search page of Wikidata instead
+    vi.unstubAllGlobals();
+  });
+
+  it("the button row emits more and does not choose; one tick box has no All · None · Invert", async () => {
+    const { default: WikidataMenuItem } = await import("./components/WikidataMenuItem.vue");
+    const options = { global: { provide: { t: (key) => key, language: "nl" } } };
+    const row = mount(WikidataMenuItem, { props: { item: { value: "wikidata:meer", label: "Meer laden", more: true } }, ...options });
+    await row.get(".cc-wikidata-meer").trigger("click");
+    expect(row.emitted("more")).toHaveLength(1);
+    const one = mount(TickLinks, { props: { count: 1 }, ...options });
+    expect(one.find("button").exists()).toBe(false);
+    const two = mount(TickLinks, { props: { count: 2 }, ...options });
+    expect(two.findAll("button")).toHaveLength(3);
+  });
+});
+
+describe("the search page of Wikidata at the bottom of a menu", () => {
+  it("is the Special:Search address of Olaf's example, and replaces Meer laden once there are no more", async () => {
+    const { wikidataSearchUrl } = await import("./wikidata.js");
+    expect(wikidataSearchUrl("bird")).toBe("https://www.wikidata.org/w/index.php?search=bird&title=Special%3ASearch&fulltext=1&ns0=1&ns120=1");
+    const { useWikidataSearch, SEARCH } = await import("./wikidata-search.js");
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ resultaten: [{ q: "Q1", label: "bird" }], verder: null }) })));
+    vi.useFakeTimers();
+    let search;
+    mount({ setup() { search = useWikidataSearch("nl", (key) => key); return () => null; } });
+    search.search("bird");
+    await vi.advanceTimersByTimeAsync(400);
+    vi.useRealTimers();
+    expect(search.moreItem.value).toMatchObject({ value: SEARCH, search: true, url: wikidataSearchUrl("bird") });
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("matchParts (highlighting a search text)", () => {
+  it("marks every occurrence, case and accents aside, keeping the original letters", async () => {
+    const { matchParts } = await import("./highlight.js");
+    expect(matchParts("drukwerk geproduceerd door drukkers", "DRUK")).toEqual([
+      { text: "druk", hit: true },
+      { text: "werk geproduceerd door ", hit: false },
+      { text: "druk", hit: true },
+      { text: "kers", hit: false },
+    ]);
+    expect(matchParts("grafisch procédé", "procede")).toEqual([{ text: "grafisch ", hit: false }, { text: "procédé", hit: true }]);
+    expect(matchParts("prent", "")).toEqual([{ text: "prent", hit: false }]);
+  });
+});
+
+describe("a kind fixed for a file (kinds.js)", () => {
+  it("fixes with PUT, loosens with DELETE, and remembers it per M-id", async () => {
+    const { fixKind, fixedKind, loadFixedKind } = await import("./kinds.js");
+    const calls = [];
+    vi.stubGlobal("fetch", vi.fn(async (url, options = {}) => {
+      calls.push([options.method || "GET", url, options.body || ""]);
+      const method = options.method || "GET";
+      const vast = method === "DELETE" ? null : "prent";
+      return { ok: true, status: 200, json: async () => ({ mid: "M1", vast, eerder: method === "DELETE" ? "prent" : null }) };
+    }));
+    await loadFixedKind("M1");
+    expect(fixedKind("M1")).toBe("prent");
+    expect(fixedKind("M2")).toBeNull();
+    await fixKind("M1", "prent");
+    expect(calls[1].slice(0, 2)).toEqual(["PUT", "/api/v1/bestand/M1/soort-vast"]);
+    expect(calls[1][2]).toContain("prent");
+    const loose = await fixKind("M1", null);
+    expect(calls[2][0]).toBe("DELETE");
+    expect(loose.eerder).toBe("prent");
+    expect(fixedKind("M1")).toBeNull();
+    vi.unstubAllGlobals();
   });
 });
