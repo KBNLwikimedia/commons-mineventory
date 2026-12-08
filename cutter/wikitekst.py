@@ -194,6 +194,43 @@ def extracted_files(text):
     return list(dict.fromkeys(result))
 
 
+def with_extracted(text, files):
+    """The wikitext of the original with every file of `files` named in {{Image extracted}}, as on
+    Commons (functional design 9.3, wish Olaf 8-12-2026): one template for all cut-outs, each file a
+    numbered parameter (|1=…|2=…). A template that is there gets the new files as its next numbers (a
+    file it names already is not added twice); without one it goes into |other versions= of the
+    information template (after what is there), else at the top. Only composes text: the edit on
+    Commons is phase 2."""
+    known = {name.removeprefix("File:").lower() for name in extracted_files(text)}
+    todo = []
+    for name in files:
+        name = " ".join(str(name or "").replace("_", " ").split()).removeprefix("File:").removeprefix("file:").strip()
+        if name and name.lower() not in known and name not in todo:
+            todo.append(name)
+    if not todo:
+        return text
+    calls = [c for c in templates(text, nested=True) if c.name in ("image extracted", "extracted images")]
+    if calls:
+        call = calls[0]
+        last = max((int(k) for k in call.params if k.isdigit()), default=0)
+        extra = "".join(f"|{last + i}={name}" for i, name in enumerate(todo, 1))
+        return text[: call.start] + call.raw[:-2].rstrip() + extra + "}}" + text[call.end :]
+    block = "{{Image extracted|" + "|".join(f"{i}={name}" for i, name in enumerate(todo, 1)) + "}}"
+    info = info_template(text)
+    if not info:
+        return block + "\n" + text
+    parts = _split_top_level(info.raw[2:-2])
+    for i, part in enumerate(parts[1:], 1):
+        key, sep, value = part.partition("=")
+        if sep and normalise_name(key) == "other versions":
+            trailing = value[len(value.rstrip()):]
+            parts[i] = f"{key}= " + (value.strip() + " " if value.strip() else "") + block + (trailing or "\n")
+            break
+    else:
+        parts[-1] = parts[-1].rstrip() + "\n" + "|other versions=" + block + "\n"
+    return text[: info.start] + "{{" + "|".join(parts) + "}}" + text[info.end :]
+
+
 def plain_text(wikitext, limit=None):
     """Readable text from wikitext or HTML: language templates and links keep
     their text, other templates, tags and comments go."""

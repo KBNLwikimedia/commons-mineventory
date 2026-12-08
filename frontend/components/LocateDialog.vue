@@ -55,7 +55,7 @@
         <div v-for="(term, i) in terms" :key="i" class="cc-lokaliseren-woord">
           <cdx-text-input v-model="words[i]" :maxlength="LIMITS.short" clearable :aria-label="t('locate.word_for', { term: term.term })" /><char-count :text="words[i]" :max="LIMITS.short" />
           <span v-if="words[i].trim() && words[i].trim().toLowerCase() !== term.en.toLowerCase()" class="cc-klein">
-            {{ t("locate.counts_as", { term: term.term }) }} · <button type="button" class="cc-link" @click="words[i] = term.en">{{ t("locate.word_back") }}</button>
+            {{ t("locate.counts_as", { term: term.term }) }} · <back-to-default @click="words[i] = term.en">{{ t("locate.word_back") }}</back-to-default>
           </span>
           <span v-else-if="term.term.toLowerCase() !== term.en.toLowerCase()" class="cc-klein">{{ t("locate.translated", { term: term.term }) }}</span>
         </div>
@@ -65,6 +65,7 @@
 </template>
 
 <script setup>
+import BackToDefault from "./BackToDefault.vue";
 import CharCount from "./CharCount.vue";
 import { useDebounce } from "../timing.js";
 import { LIMITS } from "../limits.js";

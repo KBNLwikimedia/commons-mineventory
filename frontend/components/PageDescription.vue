@@ -69,7 +69,7 @@
           <!-- Changed by hand: said under this text, with a way back to its AI text (wish Olaf 6-12-2026). -->
           <p v-if="groupEdited(group)" class="cc-klein cc-hand-terug">
             <hand-edited :what="t(`page.group_${group.key}`)" />
-            <button type="button" class="cc-link" :disabled="busy" @click="backToAi(group)">{{ t("describe.back_to_ai") }}</button>
+            <back-to-default :disabled="busy" @click="backToAi(group)">{{ t("describe.back_to_ai") }}</back-to-default>
           </p>
         </div>
       </template>
@@ -108,6 +108,7 @@
 </template>
 
 <script setup>
+import BackToDefault from "./BackToDefault.vue";
 import CharCount from "./CharCount.vue";
 import { LIMITS } from "../limits.js";
 import { computed, inject, nextTick, reactive, ref, watch } from "vue";

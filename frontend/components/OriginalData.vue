@@ -277,7 +277,7 @@
             <cdx-text-area v-model="captions[lang].tekst" :maxlength="LIMITS.caption" :rows="3" :aria-label="langName(lang)" :placeholder="t('original.caption_write')" /><char-count :text="captions[lang].tekst" :max="LIMITS.caption" />
             <p class="cc-klein" :class="{ 'cc-te-lang': length(lang) > CAPTION_MAX }">
               {{ t("original.caption_count", { n: length(lang), max: CAPTION_MAX }) }}
-              <template v-if="captions[lang].start"> · <button type="button" class="cc-link" @click="resetText(lang)">{{ t("original.caption_reset") }}</button></template>
+              <template v-if="captions[lang].start"> · <back-to-default @click="resetText(lang)">{{ t("original.caption_reset") }}</back-to-default></template>
             </p>
           </template>
           <p v-if="captions[lang].existing && captions[lang].keuze === 'vervangen'" class="cc-klein">{{ t("original.caption_replace_note") }}</p>
@@ -375,6 +375,7 @@
 </template>
 
 <script setup>
+import BackToDefault from "./BackToDefault.vue";
 import EmText from "./EmText.vue";
 import { plainText } from "../emphasis.js";
 import { pointTo } from "../point-to.js";

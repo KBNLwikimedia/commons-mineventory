@@ -5,18 +5,26 @@
   Free: it only reads and writes the concept in this app.
 -->
 <template>
-  <div v-if="concept" class="cc-concept">
+  <div v-if="concept" ref="root" class="cc-concept">
     <cdx-message v-if="!concept.upload_toegestaan" type="warning" :inline="true">{{ t("concept.not_allowed") }}</cdx-message>
+    <!-- For the whole concept, above the blocks (wish Olaf 8-12-2026: not inside the block of the file):
+         that changes are saved by themselves, and going back to the proposal of the app. -->
+    <div class="cc-concept-balk">
+      <!-- The rights label in this bar, not on a line of its own (wish Olaf 8-12-2026). -->
+      <span class="cc-concept-balk-links">
+        <rights-label v-for="label in concept.rechten.labels" :key="label" :label="label" />
+        <span class="cc-klein cc-uitleg cc-opslagstatus" role="status">{{ saving ? t("concept.saving") : t("concept.autosave") }}</span>
+      </span>
+      <cdx-button action="progressive" :disabled="saving" @click="reset"><cdx-icon :icon="cdxIconHistory" /> {{ t("concept.reset") }}</cdx-button>
+    </div>
+    <!-- After "reset": green, with Undo (the concept as it was, wish Olaf 13-11-2026). -->
+    <undo-message :note="resetNote" />
     <!-- Three blocks, each in its own box with its own head, as on the other tabs (wish Olaf
          8-12-2026): the file, how it comes on Commons, and the region on the original. -->
     <section class="cc-blok cc-concept-bestand">
-    <h4 class="cc-blok-kop">{{ t("concept.block_file") }}</h4>
     <!-- Left: rights label, file name and format; right: the cut-out as it goes to Commons. -->
     <div class="cc-concept-kop">
       <div class="cc-concept-links">
-        <p class="cc-bestand-regel">
-          <rights-label v-for="label in concept.rechten.labels" :key="label" :label="label" />
-        </p>
         <!-- File name and, right beside it, the format (it sets the extension). -->
         <div class="cc-naam-formaat">
           <cdx-field class="cc-naam-veld">
@@ -33,19 +41,15 @@
       <cutout-preview :src="previewUrl" :caption="t('concept.preview_image')" />
     </div>
     <!-- The template's name and the original are links to their pages on Commons (wish Olaf 8-12-2026). -->
-    <cdx-checkbox v-model="draft.image_extracted"><linked-text :text="t('concept.image_extracted')" :links="{ template: { href: IMAGE_EXTRACTED_URL, label: '{{Image extracted}}' }, original: { href: fileTitle ? commonsFileUrl(fileTitle) : `https://commons.wikimedia.org/wiki/Special:EntityPage/${mid}`, label: t('concept.original_image') } }" /></cdx-checkbox>
+    <cdx-checkbox v-model="draft.image_extracted"><linked-text :text="t('concept.image_extracted')" :links="{ template: { href: IMAGE_EXTRACTED_URL, label: '{{Image extracted}}' }, original: { href: originalUrl, label: t('concept.original_image') } }" /></cdx-checkbox>
+    <!-- What the original gets: the cut-outs it names already and this one, in one template (9.3). -->
+    <p v-if="draft.image_extracted && concept.image_extracted_wikitekst" class="cc-klein cc-uitleg cc-image-extracted">{{ t("concept.image_extracted_shows") }} <code>{{ concept.image_extracted_wikitekst }}</code></p>
     <cdx-field v-if="concept.rechten.labels.includes('merk')">
       <template #label>{{ t("concept.trademark") }}</template>
       <template #help-text>{{ t("concept.trademark_help") }}</template>
       <cdx-text-input v-model="draft.merk_bevestigd" :maxlength="LIMITS.reason" /><char-count :text="draft.merk_bevestigd" :max="LIMITS.reason" />
     </cdx-field>
 
-    <div class="cc-knoppen cc-concept-voet">
-      <cdx-button action="progressive" :disabled="saving" @click="reset">{{ t("concept.reset") }}</cdx-button>
-      <span class="cc-klein cc-uitleg cc-opslagstatus" role="status">{{ saving ? t("concept.saving") : t("concept.autosave") }}</span>
-    </div>
-    <!-- After "reset": green, with Undo (the concept as it was, wish Olaf 13-11-2026). -->
-    <undo-message :note="resetNote" />
     <cdx-message v-if="message" :type="messageType" :inline="true">{{ message }}</cdx-message>
     </section>
 
@@ -154,10 +158,12 @@
         <h4 class="cc-blok-kop">{{ t("concept.original_regions") }}</h4>
         <cdx-toggle-button-group v-if="concept.origineel?.sdc.claims.length" v-model="originalView" :buttons="views" :aria-label="t('concept.view')" />
       </div>
-      <p v-if="!concept.origineel" class="cc-klein">{{ t("concept.original_regions_na") }}</p>
-      <p v-else-if="!concept.origineel.regios.length" class="cc-klein"><em-text :text="t('concept.original_regions_none')" /></p>
+      <p v-if="!concept.origineel" class="cc-klein cc-uitleg">{{ t("concept.original_regions_na") }}</p>
+      <!-- "Beeldt af" is a link to the field for it (structured data), which it points out (wish Olaf 8-12-2026). -->
+      <p v-else-if="!concept.origineel.regios.length" class="cc-klein cc-uitleg"><linked-text :text="t('concept.original_regions_none')" :links="{ depicts: { href: '#', label: t('concept.depicts_link'), em: true, onClick: goToDepicts } }" /></p>
       <template v-else>
-        <p class="cc-klein"><em-text :text="t('concept.original_regions_help')" /></p>
+        <!-- "het origineel" is a link to it on Commons (wish Olaf 8-12-2026), as in the line about {{Image extracted}}. -->
+        <p class="cc-klein cc-uitleg"><linked-text :text="t('concept.original_regions_help')" :links="{ original: { href: originalUrl, label: t('concept.the_original') } }" /></p>
         <ul v-if="concept.origineel.regios.some((r) => r.aanwezig)" class="cc-klein">
           <li v-for="r in concept.origineel.regios.filter((x) => x.aanwezig)" :key="r.q">{{ t("concept.original_region_present", { item: inLanguage(concept.sdc_labels?.[r.q], language) || r.q }) }}</li>
         </ul>
@@ -233,13 +239,14 @@ import { commonsFileUrl } from "../state.js";
 import UndoLink from "./UndoLink.vue";
 import EmText from "./EmText.vue";
 import LinkedText from "./LinkedText.vue";
+import { pointTo } from "../point-to.js";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
 import {
   CdxButton, CdxCheckbox, CdxDialog, CdxField, CdxIcon, CdxInfoChip, CdxMenuButton, CdxMessage, CdxTab, CdxTabs, CdxToggleButtonGroup, CdxTextArea, CdxTextInput,
 } from "@wikimedia/codex";
-import { cdxIconCopy, cdxIconEllipsis } from "@wikimedia/codex-icons";
+import { cdxIconCopy, cdxIconEllipsis, cdxIconHistory } from "@wikimedia/codex-icons";
 import { API, errorText, get, objectPath, patch, query, withBusy } from "../api.js";
 import { makeCollapsible } from "../collapsible.js";
 import { askConfirm } from "../confirm.js";
@@ -283,6 +290,14 @@ const views = [
 const previewOpen = ref(true);
 const wikitextView = ref("weergave");
 const sdcView = ref("weergave");
+// To the field for Beeldt af: the tab with the structured data, as a view, then point at the block.
+const root = ref(null);
+async function goToDepicts() {
+  pageTab.value = "sdc";
+  sdcView.value = "weergave";
+  await nextTick();
+  pointTo(root.value?.querySelector(".cc-sdc-beeldt-af"), { where: "center" });
+}
 const originalView = ref("weergave");
 const renderedHtml = ref("");
 const renderedBox = ref(null);
@@ -480,6 +495,8 @@ const AUTOSAVE_MS = 600;
 let lastSaved = "";
 let saveTimer = null;
 const IMAGE_EXTRACTED_URL = "https://commons.wikimedia.org/wiki/Template:Image_extracted";
+// The page of the original on Commons (by its M-id when the title is not known).
+const originalUrl = computed(() => (props.fileTitle ? commonsFileUrl(props.fileTitle) : `https://commons.wikimedia.org/wiki/Special:EntityPage/${props.mid}`));
 const bodyOf = (d) => ({ ...d, merk_bevestigd: (d.merk_bevestigd || "").trim() || null });
 
 function fill(data) {

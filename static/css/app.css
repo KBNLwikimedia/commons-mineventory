@@ -807,9 +807,7 @@ button.cc-kaart-oog { border: 0; background: none; cursor: pointer; }
 /* The Commons page in the concept tab, editable (ConceptEditor.vue). */
 /* The Commons concept in three blocks (wish Olaf 8-12-2026): the file, the page on Commons, the region. */
 .cc-concept > .cc-blok:first-of-type { margin-top: 0.5rem; }
-.cc-concept-bestand .cc-concept-kop { margin-top: 0.25rem; }
-.cc-knoppen.cc-concept-voet { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.75rem; }
-.cc-concept-voet .cc-opslagstatus { margin: 0; }
+.cc-concept-bestand .cc-concept-kop { margin-top: 0; }
 .cc-blok-kopregel { margin-top: 0; }
 .cc-blok-kopregel .cc-blok-kop { margin: 0; }
 .cc-commons-pagina { margin-top: 1.25rem; }
@@ -1614,3 +1612,12 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: var(--font-size-small, 0
    the whole page in the window. Specific enough to beat Codex' own size of a tab. */
 .cc-commons-venster .cc-commons-venster-pagina { font-size: var(--font-size-small, 0.875rem); }
 .cc-commons-venster .cc-commons-tabs .cdx-tabs__list__item { font-size: var(--font-size-small, 0.875rem); }
+.cc-image-extracted { margin: 0.2rem 0 0 1.75rem; overflow-wrap: anywhere; }
+.cc-image-extracted code { font-size: var(--font-size-x-small, 0.75rem); }
+/* For the whole concept, above the blocks: saved by itself on the left, back to the proposal of the app on the right (wish Olaf 8-12-2026). */
+.cc-concept-balk { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin: 0.25rem 0 0.5rem; }
+.cc-concept-balk .cc-opslagstatus { margin: 0; }
+/* "Back to the basis" (BackToDefault.vue): the Codex history icon before the words, in the colour of the link. */
+.cc-link.cc-terug-naar-basis { display: inline-flex; align-items: center; gap: 0.2rem; }
+.cc-terug-naar-basis .cdx-icon { color: inherit; }
+.cc-concept-balk-links { display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }

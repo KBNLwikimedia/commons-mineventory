@@ -268,6 +268,9 @@ def concept(file, obj, facts=None, page=None):
     result["wikitekst"] = wikitext(file, result)
     result["sdc"] = structured_data(file, result, facts)
     result["origineel"] = original_regions(file, page, obj, result)
+    # What the original gets in {{Image extracted}}: the cut-outs it names already, then this one
+    # (9.3, wish Olaf 8-12-2026; the edit itself is phase 2).
+    result["image_extracted_wikitekst"] = image_extracted_call(file, result["bestandsnaam"]) if result.get("image_extracted") else None
     result["samenvatting"] = UPLOAD_SUMMARY.format(original=file["titel"])
     return result
 
@@ -628,6 +631,13 @@ def _claim(snak, qualifiers=None):
     if qualifiers:
         claim["qualifiers"] = qualifiers
     return claim
+
+
+def image_extracted_call(file, name):
+    """The {{Image extracted}} of the original with `name` added (wikitekst.with_extracted)."""
+    text = wikitekst.with_extracted(file.get("_wikitekst") or "", [name])
+    call = next((c for c in wikitekst.templates(text, nested=True) if c.name in ("image extracted", "extracted images")), None)
+    return call.raw if call else None
 
 
 def original_regions(file, page, obj, c):

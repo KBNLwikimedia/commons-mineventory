@@ -290,7 +290,7 @@
                 <button v-if="completionDraftChanged" type="button" class="cc-link" @click="completionDraft = currentCompletionPrompt">{{ t("pagedescribe.prompt_undo") }}</button>
                 <template v-if="object.aangevuld.prompt_eigen">
                   <span v-if="completionDraftChanged" aria-hidden="true">·</span>
-                  <button type="button" class="cc-link" @click="resetPrompt">{{ t("completion.prompt_default") }}</button>
+                  <back-to-default @click="resetPrompt">{{ t("completion.prompt_default") }}</back-to-default>
                 </template>
               </div>
             </cdx-accordion>
@@ -593,7 +593,7 @@
                   <div class="cc-knoppen cc-pagina-prompt-acties">
                     <cdx-button action="progressive" :disabled="!promptChanged || !ownDraft.trim()" @click="saveOwnPrompt">{{ t("describe.prompt_save") }}</cdx-button>
                     <button v-if="promptChanged" type="button" class="cc-link" @click="undoPromptChange">{{ t("pagedescribe.prompt_undo") }}</button>
-                    <button v-else-if="promptInfo?.eigen" type="button" class="cc-link" @click="resetOwnPrompt">{{ t("describe.prompt_back") }}</button>
+                    <back-to-default v-else-if="promptInfo?.eigen" @click="resetOwnPrompt">{{ t("describe.prompt_back") }}</back-to-default>
                   </div>
                   <p v-if="promptChanged" class="cc-klein cc-pagina-prompt-let-op">{{ t("describe.prompt_unsaved") }}</p>
                   <!-- A group: the part the app adds itself to its prompt (7.4), inside the one AI prompt row
@@ -754,6 +754,7 @@
 </template>
 
 <script setup>
+import BackToDefault from "./BackToDefault.vue";
 import { usePromptActions } from "../prompt.js";
 import { useDebounce } from "../timing.js";
 import { wikidataUrl } from "../wikidata.js";
@@ -1832,7 +1833,15 @@ function proposalRow(fields) {
   Object.defineProperty(row, "checked", {
     enumerable: true,
     get: () => Boolean(editor.value?.depicts?.some((d) => d.q === row.q)),
-    set: (on) => (on ? editor.value?.addDepicts({ q: row.q, label: row.label }) : editor.value?.removeDepicts(row.q, true)),
+    set: (on) => {
+      if (on) return editor.value?.addDepicts({ q: row.q, label: row.label });
+      editor.value?.removeDepicts(row.q, true);
+      // An item that is only here because it is in 'depicts' (searched yourself, or added in the concept)
+      // disappears from the list when it is unticked: say so, with Undo (Olaf 8-12-2026).
+      if (row.bronnen.length === 1 && row.bronnen[0] === "eigen") {
+        proposalNote.show("warning", t("describe.depicts_removed", { name: row.label }), () => editor.value?.addDepicts({ q: row.q, label: row.label }));
+      }
+    },
   });
   return row;
 }

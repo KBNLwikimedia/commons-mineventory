@@ -22,11 +22,11 @@
       <p v-else class="cc-klein cc-leeg">{{ t("sdc.no_captions") }}</p>
     </section>
     <!-- No depicts yet: as on Commons, the depicts group still comes first, with only the field to add one. -->
-    <section v-if="editable && !groups.some((g) => g.property === 'P180')" class="cc-sdc-groep">
+    <section v-if="editable && !groups.some((g) => g.property === 'P180')" class="cc-sdc-groep cc-sdc-beeldt-af">
       <h5 class="cc-sdc-kop">{{ t("sdc.depicts_title") }}<br /><a class="cc-sdc-eigenschap" :href="wikidataUrl('P180')" target="_blank" rel="noopener">{{ depictsLabel }}</a></h5>
       <slot name="depicts-add" />
     </section>
-    <section v-for="group in groups" :key="group.property" class="cc-sdc-groep">
+    <section v-for="group in groups" :key="group.property" class="cc-sdc-groep" :class="{ 'cc-sdc-beeldt-af': group.property === 'P180' }">
       <h5 class="cc-sdc-kop">
         <span>
           <!-- As on Commons: depicts has a title of its own, with the property below it. -->
@@ -83,7 +83,8 @@
           <dl v-if="claim.qualifiers" class="cc-sdc-kwalificaties">
             <template v-for="(snaks, prop) in claim.qualifiers" :key="prop">
               <dt>{{ label(prop) }}</dt>
-              <dd v-for="(snak, j) in snaks" :key="j"><sdc-value :snak="snak" /></dd>
+              <!-- A region (P2677) in words, not in the notation of Commons (wish Olaf 8-12-2026); the source view keeps that. -->
+              <dd v-for="(snak, j) in snaks" :key="j"><template v-if="prop === 'P2677' && regionText(snak)">{{ regionText(snak) }}</template><sdc-value v-else :snak="snak" /></dd>
             </template>
           </dl>
         </li>
@@ -169,6 +170,15 @@ function saveEdit(property) {
 
 const t = useT();
 const language = inject("language", "nl");
+
+// "pct:44.7727,28.3159,45.4545,30.8495" as "links 44,8% · boven 28,3% · 45,5% breed · 30,8% hoog"; "" for
+// another notation (pixels), which is then shown as it is.
+function regionText(snak) {
+  const match = /^pct:([\d.]+),([\d.]+),([\d.]+),([\d.]+)$/.exec(String(snak?.datavalue?.value || "").trim());
+  if (!match) return "";
+  const [x, y, w, h] = match.slice(1).map((v) => Number(v).toLocaleString(locale(language), { maximumFractionDigits: 1 }));
+  return t("sdc.region_pct", { x, y, w, h });
+}
 
 // The name of P180 even when no claim brought its label along.
 const depictsLabel = computed(() => (props.labels.P180 ? label("P180") : t("sdc.depicts_property")));

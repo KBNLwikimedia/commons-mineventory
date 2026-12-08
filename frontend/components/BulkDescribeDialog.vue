@@ -56,7 +56,7 @@
                 <strong>{{ t("bulkdescribe.all_objects", { n: objects.length }) }}</strong>
               </button>
               <!-- Back to the starting values for every object (wish Olaf). -->
-              <button type="button" class="cc-link cc-bulk-standaard" :disabled="allDefault" v-tooltip="t('bulkdescribe.reset_help')" @click="resetDefaults">{{ t("bulkdescribe.reset") }}</button>
+              <back-to-default class="cc-bulk-standaard" :disabled="allDefault" v-tooltip="t('bulkdescribe.reset_help')" @click="resetDefaults">{{ t("bulkdescribe.reset") }}</back-to-default>
             </td>
           </tr>
           <tr v-for="(obj, i) in objects" :key="i" :class="{ 'cc-gekozen': i === current, 'cc-bulk-uit': !included[i] }">
@@ -149,6 +149,7 @@
 </template>
 
 <script setup>
+import BackToDefault from "./BackToDefault.vue";
 import { useDebounce } from "../timing.js";
 import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";

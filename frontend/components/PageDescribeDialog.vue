@@ -84,7 +84,7 @@
         <div class="cc-pagina-prompt-acties">
           <cdx-button action="progressive" :disabled="!changed || saving" @click="save">{{ t("describe.prompt_save") }}</cdx-button>
           <button v-if="changed" type="button" class="cc-link" :disabled="saving" @click="undoChange">{{ t("pagedescribe.prompt_undo") }}</button>
-          <button v-else-if="info?.eigen" type="button" class="cc-link" :disabled="saving" @click="backToApp">{{ t("describe.prompt_back") }}</button>
+          <back-to-default v-else-if="info?.eigen" :disabled="saving" @click="backToApp">{{ t("describe.prompt_back") }}</back-to-default>
         </div>
         <p v-if="changed" class="cc-klein cc-pagina-prompt-let-op">{{ t(key("prompt_unsaved")) }}</p>
         <!-- What saving or using a prompt did, with Undo (wish Olaf 13-11-2026). -->
@@ -106,6 +106,7 @@
 </template>
 
 <script setup>
+import BackToDefault from "./BackToDefault.vue";
 import FieldInfo from "./FieldInfo.vue";
 import { usePromptActions } from "../prompt.js";
 import { LIMITS } from "../limits.js";

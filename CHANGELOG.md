@@ -5,6 +5,24 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.60.2] - 2026-12-08
+
+### Toegevoegd
+
+- **{{Image extracted}} op het origineel, met alle uitsneden in één sjabloon** (FO 9.3, wens Olaf 8-12-2026): `wikitekst.with_extracted` maakt de wikitekst van het origineel, zoals Commons het doet: een sjabloon dat er al staat (`{{Image extracted|1=…|2=…}}`) krijgt de nieuwe uitsneden als volgende nummers (|3=…), een bestand dat er al in staat komt er niet twee keer in; zonder sjabloon gaat het in *Other versions* van het informatiesjabloon. Het Commons-concept laat onder het vinkje zien wat het origineel krijgt (`image_extracted_wikitekst`). De bewerking zelf op Commons blijft voor fase 2.
+
+### Opgelost
+
+- Een item bij *Beeldt af (P180)* dat er alleen staat omdat het in *Beeldt af* van het Commons-concept zit (*zelf gezocht*, of toegevoegd bij *Gestructureerde gegevens*), verdween bij uitvinken zonder melding. Nu komt er een gele melding *… staat niet meer bij Beeldt af* met *Ongedaan maken* (Olaf 8-12-2026).
+
+### Gewijzigd
+
+- *Voorstel van de app terugzetten* staat nu boven alle blokken van het Commons-concept, rechts, met *Wijzigingen worden vanzelf opgeslagen* links ervan: het geldt voor het hele concept, niet voor het blok *Bestand* (wens Olaf 8-12-2026).
+- De uitleg bij de bestandsnaam zegt *hooguit 240 tekens* in plaats van *240 bytes*, met erbij dat een letter met een accent of het streepje – iets zwaarder telt (Commons rekent in bytes; wens Olaf 8-12-2026).
+- Elke link die iets terugzet naar de basis (*Standaardwaarden herstellen*, *Terug naar de prompt van de app*, *Terug naar de AI-tekst*, *terug naar het voorstel*, *Terug naar het begin*) heeft nu het herstel-icoontje van Codex ervoor, net als *Voorstel van de app terugzetten*; één gedeeld onderdeel: `BackToDefault.vue` (wens Olaf 8-12-2026).
+- In het Commons-concept is de kop *Bestand* weg en staat het rechtenlabel (*Geen rechtenbezwaren*) in de balk bovenaan, naast *Wijzigingen worden vanzelf opgeslagen*, in plaats van op een eigen regel (wens Olaf 8-12-2026).
+- *Regio op het origineel*: *Beeldt af* in *Kies bij Beeldt af een item* is een link die naar het tabblad *Gestructureerde gegevens* gaat en het blok *Wat staat er op dit bestand* even blauw omrandt; de uitleg is klein en grijs, en de plaats van de regio staat er in woorden (*links 44,8% · boven 28,3% · 45,5% breed · 30,8% hoog*), in *Broncode* nog als `pct:…`; *het origineel* in de uitleg is een link naar het origineel op Commons (wens Olaf 8-12-2026).
+
 ## [0.60.1] - 2026-12-08
 
 ### Gewijzigd
