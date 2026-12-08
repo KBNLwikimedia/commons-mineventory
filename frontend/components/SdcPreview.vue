@@ -33,10 +33,11 @@
           <template v-if="group.property === 'P180'">{{ t("sdc.depicts_title") }}<br /></template>
           <a :class="{ 'cc-sdc-eigenschap': group.property === 'P180' }" :href="wikidataUrl(group.property)" target="_blank" rel="noopener">{{ label(group.property) }}</a>
         </span>
-        <!-- Edit, as on Commons: only for the statements taken over from the original. -->
-        <button v-if="editable && EDITABLE.includes(group.property) && editing !== group.property" type="button" class="cc-link cc-sdc-edit" @click="startEdit(group)">{{ t("concept.edit_link") }}</button>
-        <span v-else-if="editable && FACTS.includes(group.property)" class="cc-klein cc-sdc-vast" v-tooltip="t('sdc.fact_help')">{{ t("sdc.fact") }}</span>
       </h5>
+      <!-- Edit, as on Commons: only for the statements taken over from the original. On the right of the
+           values, in a column of its own (wish Olaf 8-12-2026), not under the name of the property. -->
+      <button v-if="editable && EDITABLE.includes(group.property) && editing !== group.property" type="button" class="cc-link cc-sdc-edit cc-sdc-actie" @click="startEdit(group)">{{ t("concept.edit_link") }}</button>
+      <span v-else-if="editable && FACTS.includes(group.property)" class="cc-klein cc-sdc-vast cc-sdc-actie" v-tooltip="t('sdc.fact_help')">{{ t("sdc.fact") }}</span>
       <!-- Editing the values of one statement: Opslaan or Annuleren. -->
       <div v-if="editing === group.property" class="cc-sdc-bewerken">
         <ul class="cc-sdc-waarden">

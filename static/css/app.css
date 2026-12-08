@@ -466,7 +466,7 @@ h4.cc-blok-kop { font-size: var(--font-size-medium, 1rem); }
 .cc-term-uit .cdx-button { opacity: 0.55; text-decoration: line-through; }
 
 /* Preview of the Commons page: wikitext as Commons renders it, and the structured data. */
-.cc-voorbeeld-kop { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
+.cc-voorbeeld-kop { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
 .cc-voorbeeld-kop h4 { margin: 0; }
 .cc-weergave-commons { border: 1px solid var(--cc-rand); padding: 0.75rem 1rem; margin: 0.5rem 0; background: var(--background-color-base, #fff); overflow-x: auto; font-size: var(--font-size-small, 0.875rem); }
 .cc-weergave-commons.bezig { opacity: 0.6; }
@@ -1621,3 +1621,13 @@ details.cc-ai-bijsturing .cc-schuif-waarde { font-size: var(--font-size-small, 0
 .cc-link.cc-terug-naar-basis { display: inline-flex; align-items: center; gap: 0.2rem; }
 .cc-terug-naar-basis .cdx-icon { color: inherit; }
 .cc-concept-balk-links { display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+/* "Bewerken" or "uit het bestand" on the right of the values, in a column of its own (wish Olaf 8-12-2026). */
+.cc-sdc .cc-sdc-groep { grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr) minmax(6rem, auto); }
+.cc-sdc .cc-sdc-groep > :not(.cc-sdc-kop):not(.cc-sdc-actie) { grid-column: 2; }
+.cc-sdc .cc-sdc-groep > .cc-sdc-actie { grid-column: 3; grid-row: 1; justify-self: end; padding-top: 0.2rem; font-size: var(--font-size-x-small, 0.75rem); white-space: nowrap; }
+@media (max-width: 40rem) {
+  .cc-sdc .cc-sdc-groep > .cc-sdc-actie { grid-column: 1; grid-row: auto; justify-self: start; }
+}
+/* The Weergave/Broncode buttons stay in exactly the same place when you switch (wish Olaf 8-12-2026): at the top of
+   the line, whatever the length of the explanation beside them; the head of a block stays centred. */
+.cc-blok-kopregel.cc-voorbeeld-kop { align-items: center; }

@@ -5,6 +5,13 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.60.3] - 2026-12-08
+
+### Gewijzigd
+
+- *Gestructureerde gegevens*: *Bewerken* en *uit het bestand* staan rechts naast de waarden, in een eigen kolom, in plaats van onder de naam van de eigenschap; elke eigenschap past zo op één regel (wens Olaf 8-12-2026).
+- De knoppen *Weergave* / *Broncode* blijven bij omschakelen precies op hun plaats; ze sprongen omhoog of omlaag omdat de uitleg ernaast in de twee standen een andere lengte heeft (Olaf 8-12-2026).
+
 ## [0.60.2] - 2026-12-08
 
 ### Toegevoegd
