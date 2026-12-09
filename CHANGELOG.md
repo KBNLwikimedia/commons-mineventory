@@ -5,6 +5,19 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-09
+
+### Toegevoegd
+
+- De tekst die de AI in en rond een uitsnede las, en de tekst in en onder de hele afbeelding, hebben eigen eerdere versies, onder die tekst (*Eerdere versies van de tekst*), zoals het onderwerp. Een correctie van de tekst maakt geen nieuwe versie van de beschrijving meer, en een eerdere beschrijving terugzetten laat de verbeterde tekst staan. De tekst van het AI-antwoord blijft altijd bewaard; elke verwijdering is ongedaan te maken. Bestaande eerdere teksten worden eenmalig overgenomen uit de eerdere beschrijvingen, zodat er niets verloren gaat (besluit Olaf 9-12-2026). Nieuwe routes: `…/objecten/{id}/tekst_in_beeld/geschiedenis`, `…/tekst_rond_beeld/geschiedenis` en `…/inventaris/tekst/geschiedenis`; de GET van `…/inventaris/geschiedenis` geeft ook `tekst_geschiedenis`.
+
+### Gewijzigd
+
+- De naam van een Commons-bestand is overal in de app één gedeelde link (`CommonsFileLink.vue`): klik op de naam en het bestand opent op Commons, met het icoontje voor een externe link erachter. Zo in de kop van het bestand, de vergroter, de vensters *Beschrijving van de afbeelding* en *Naar Commons* (onder de titel), de grote weergave van een afbeelding en het voorbeeld op de objectenpagina (de naam is daar de titel, `FileDialogHeader.vue`), de objectenlijst en -tabel en het uploadmenu (Olaf 9-12-2026).
+- Een tooltip verdwijnt zodra je het element gebruikt (klikken, een schuif verschuiven, typen, scrollen) en komt pas terug als je de muis eraf haalt en er weer op zet; met Tab ernaartoe toont hij hem nog wel. Geldt voor elke tooltip in de app (`tooltip.js`, Olaf 9-12-2026).
+- De vragen voor het opnieuw maken en het verwijderen van de beschrijving van de afbeelding zeggen niet meer dat de zoektermen blijven: de beschrijving heeft nu een eigen venster, los van de zoektermen (Olaf 9-12-2026).
+- In het venster *Beschrijving van de afbeelding* staat de melding na het opnieuw maken (*De beschrijving van deze afbeelding is klaar*, met *Vorige versie terugzetten*) direct onder de knoppen, boven de beschrijving, waar ook de wachtbalk staat; eerst stond ze onderaan het venster (Olaf 9-12-2026).
+
 ## [0.61.0] - 2026-12-09
 
 ### Gewijzigd

@@ -71,6 +71,16 @@
             <hand-edited :what="t(`page.group_${group.key}`)" />
             <back-to-default :disabled="busy" @click="backToAi(group)">{{ t("describe.back_to_ai") }}</back-to-default>
           </p>
+          <!-- The text read in and under the image has earlier versions of its own, folded right under it, as
+               with a cut-out (wish Olaf 9-12-2026); what the last change of it did, with Undo, above them. -->
+          <template v-if="group.key === 'tekst'">
+            <undo-message :note="textNote" />
+            <version-carousel v-if="textHistory.length" v-model:open="textHistoryOpen" :title="t('describe.tekst_in_beeld_history', { n: textHistory.length })" :items="textHistory" item-key="bewaard_op" :label="t('describe.tekst_in_beeld_history_short')" :delete-all-from="5" :disabled="busy" :kept="keptTextEntry" @use="useText" @delete="deleteText" @delete-all="deleteAllTexts">
+              <template #default="{ item }">
+                <version-value :text="readLines(item.tekst)" :meta="textMeta(item)" />
+              </template>
+            </version-carousel>
+          </template>
         </div>
       </template>
     </div>
@@ -96,10 +106,6 @@
               <span class="cc-versie-label">{{ t("version.description") }}</span>
               <span class="cc-geschiedenis-beschrijving">{{ entryText(entry, language === "en" ? "en" : "nl") || entryText(entry, language === "en" ? "nl" : "en") }}</span>
             </div>
-            <div v-if="entry.tekst" class="cc-versie-veld cc-versie-tekst">
-              <span class="cc-versie-label">{{ t("page.field_tekst") }}</span>
-              <span class="cc-geschiedenis-beschrijving">{{ readLines(entry.tekst) }}</span>
-            </div>
           </version-entry>
         </template>
       </version-carousel>
@@ -117,12 +123,13 @@ import { CdxAccordion, CdxButton, CdxField, CdxIcon, CdxMessage, CdxTextArea, Cd
 import { cdxIconTrash } from "@wikimedia/codex-icons";
 import { del, errorText, get, pagePath, patch, put } from "../api.js";
 import { fitToText } from "../autosize.js";
-import { confirmDeleteVersion } from "../confirm.js";
+import { confirmDeleteAllVersions, confirmDeleteVersion } from "../confirm.js";
 import { formatStamp, useT } from "../i18n.js";
 import { readStored, writeStored } from "../storage.js";
 import DescriptionLength from "./DescriptionLength.vue";
 import VersionCarousel from "./VersionCarousel.vue";
 import VersionEntry from "./VersionEntry.vue";
+import VersionValue from "./VersionValue.vue";
 import AiBadge from "./AiBadge.vue";
 import EditPencil from "./EditPencil.vue";
 import UndoMessage from "./UndoMessage.vue";
@@ -242,12 +249,52 @@ function backToAi(group) {
 // Earlier descriptions: reloaded whenever the overview changes (free).
 const history = ref([]);
 const historyOpen = ref(false);
+// The earlier texts read in the image, a list of their own (wish Olaf 9-12-2026), from the same answer.
+const textHistory = ref([]);
+const textHistoryOpen = ref(false);
 async function loadHistory() {
   try {
-    history.value = (await get(`${base.value}/geschiedenis`)).geschiedenis;
+    const answer = await get(`${base.value}/geschiedenis`);
+    history.value = answer.geschiedenis;
+    textHistory.value = answer.tekst_geschiedenis || [];
   } catch {
     history.value = [];
+    textHistory.value = [];
   }
+}
+
+// An earlier text: use it again (a hand edit; the one now goes into the list), delete one or all
+// made by hand; the text of the AI answer always stays ("blijft"). Each with Undo (undo.js).
+const textNote = useUndoMessage(t);
+watch(() => [props.mid, props.n], () => textNote.clear());
+const keptTextEntry = (entry) => (entry.blijft ? t("version.kept_ai") : "");
+const textMeta = (item) => `${t(item.door === "gebruiker" ? "describe.text_by_hand" : "describe.text_by_ai")} · ${t("kinds.replaced_at", { time: time(item.bewaard_op) })}`;
+async function useText(entry) {
+  const before = props.inventory.tekst || "";
+  const path = base.value;
+  try {
+    emit("changed", (await patch(path, { tekst: entry.tekst })).inventaris);
+    textNote.show("success", t("feedback.version_used"), async () => emit("changed", (await patch(path, { tekst: before })).inventaris));
+  } catch (e) {
+    textNote.show("error", errorText(t, e));
+  }
+}
+const textPath = () => `${base.value}/tekst/geschiedenis`;
+const showTexts = (answer) => (textHistory.value = answer.tekst_geschiedenis || []);
+async function deleteText(entry) {
+  await removeVersions({
+    ask: () => confirmDeleteVersion(t("describe.tekst_in_beeld_history_delete", { time: time(entry.bewaard_op) }), t, readLines(entry.tekst)),
+    path: textPath(), version: entry.bewaard_op, show: showTexts, note: textNote,
+    done: t("describe.tekst_in_beeld_history_deleted", { name: entry.tekst }), onError: (e) => textNote.show("error", errorText(t, e)),
+  });
+}
+async function deleteAllTexts() {
+  const n = textHistory.value.filter((entry) => !entry.blijft).length;
+  await removeVersions({
+    ask: () => confirmDeleteAllVersions(t("describe.tekst_in_beeld_history_delete_all", { n }), t, n, textHistory.value.length - n),
+    path: textPath(), show: showTexts, note: textNote,
+    done: t("describe.tekst_in_beeld_history_deleted_all", { n }), onError: (e) => textNote.show("error", errorText(t, e)),
+  });
 }
 watch(() => [props.mid, props.n, props.inventory], loadHistory, { immediate: true });
 
@@ -293,7 +340,6 @@ function fullText(entry) {
   return [
     [entry.paginasoort, entryText(entry, "nl")].filter(Boolean).join(" — "),
     [entry.paginasoort_en, entryText(entry, "en")].filter(Boolean).join(" — "),
-    entry.tekst && `${t("page.field_tekst")}: ${entry.tekst}`,
   ].filter(Boolean).join("\n\n");
 }
 

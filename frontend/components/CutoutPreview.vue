@@ -13,7 +13,7 @@
     <!-- The link says what the large view offers: the image only, or also the text the AI
          read in and around it (to check and correct), or that it read none (to add it). -->
     <figcaption class="cc-klein">{{ caption }}<template v-if="large"> · <button type="button" class="cc-link" v-tooltip="linkHelp" @click="open = true">{{ linkText }}</button></template></figcaption>
-    <lightbox v-if="large" v-model:open="open" :src="large" :title="lightboxTitle || caption" :texts="texts" :ratio="ratio" @save-text="emit('save-text', $event)" />
+    <lightbox v-if="large" v-model:open="open" :src="large" :title="lightboxTitle || caption" :title-url="lightboxUrl" :texts="texts" :ratio="ratio" @save-text="emit('save-text', $event)" />
   </figure>
 </template>
 
@@ -29,6 +29,8 @@ const props = defineProps({
   caption: { type: String, required: true },
   large: { type: String, default: "" },
   lightboxTitle: { type: String, default: "" },
+  // The page on Commons when the image is a Commons file: the title of the large view links to it.
+  lightboxUrl: { type: String, default: "" },
   texts: { type: Array, default: () => [] },
 });
 const emit = defineEmits(["save-text"]);

@@ -8,7 +8,7 @@
   <div class="cc-uploadmenu">
     <p v-if="!mid" class="cc-leeg">{{ t("upload.no_file") }}</p>
     <template v-else-if="menu">
-      <h2><a :href="menu.bestand.url" target="_blank" rel="noopener">{{ menu.bestand.naam }}</a></h2>
+      <h2><commons-file-link :title="menu.bestand.titel || menu.bestand.naam" :url="menu.bestand.url" :text="menu.bestand.naam" size="small" /></h2>
       <p v-if="!menu.uitsneden.length" class="cc-leeg">{{ t("upload.nothing_saved") }}</p>
       <ul class="cc-uploadlijst">
         <li v-for="item in menu.uitsneden" :key="item.id" :class="{ uit: !item.gekozen }">
@@ -53,6 +53,7 @@
 </template>
 
 <script setup>
+import CommonsFileLink from "./CommonsFileLink.vue";
 import { computed, inject, onMounted, ref } from "vue";
 import { CdxButton, CdxCheckbox, CdxIcon, CdxMessage, CdxToggleSwitch } from "@wikimedia/codex";
 import { cdxIconDownload, cdxIconUpload } from "@wikimedia/codex-icons";

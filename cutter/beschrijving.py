@@ -120,10 +120,13 @@ KIND_INFO = {
 KINDS = list(KIND_INFO)
 # How many kinds a user chose for a cut-out are kept to go back to (wish Olaf 5-12-2026).
 MAX_KIND_HISTORY = 5
-# Texts of a cut-out with earlier versions of their own, shown under the text (wish Olaf 6-12-2026; now the subject):
-# part (as in the route) -> (list on the object, fields). The last MAX_TEXT_HISTORY of each.
+# Texts of a cut-out with earlier versions of their own, shown under the text (wish Olaf 6-12-2026: the
+# subject; 9-12-2026: the text read in and around the image, a transcription corrected for other reasons
+# than the description): part (as in the route) -> (list on the object, fields). The last MAX_TEXT_HISTORY of each.
 TEXT_HISTORIES = {
     "onderwerp": ("onderwerp_geschiedenis", ("onderwerp", "onderwerp_en")),
+    "tekst_in_beeld": ("tekst_in_beeld_geschiedenis", ("tekst_in_beeld",)),
+    "tekst_rond_beeld": ("tekst_rond_beeld_geschiedenis", ("tekst_rond_beeld",)),
 }
 MAX_TEXT_HISTORY = 10
 
@@ -138,7 +141,7 @@ def _same_fields(fields):
 
 # Parts of a description with versions of their own (wish Olaf 6-12-2026): an earlier description put
 # back with "Deze gebruiken" brings its description, not these.
-OWN_PARTS = ("onderwerp", "onderwerp_en", "soort", "soort_door")
+OWN_PARTS = ("onderwerp", "onderwerp_en", "soort", "soort_door", "tekst_in_beeld", "tekst_rond_beeld")
 # Who chose the kind ("soort_door"): the AI (absent or "ai"), the user for this cut-out ("gebruiker"),
 # or the kind fixed for the whole file ("vast", soorten.KindStore.fix; wish Olaf 8-12-2026).
 
@@ -196,13 +199,13 @@ def _ai_answer(current):
 
 
 def description_text(description):
-    """What an earlier description holds as a description (wish Olaf 6-12-2026): its texts (all lengths),
-    the name and the text read in the image; not the subject or the kind, which have versions of their
-    own, nor when or how it was asked."""
+    """What an earlier description holds as a description (wish Olaf 6-12-2026): its texts (all lengths)
+    and the name; not the subject, the kind or the text read in and around the image, which have versions
+    of their own (9-12-2026), nor when or how it was asked."""
     d = description or {}
     lengths = d.get("beschrijvingen") or {}
     texts = {level: [(v or {}).get("nl") or "", (v or {}).get("en") or ""] for level, v in sorted(lengths.items())} if lengths else [d.get("beschrijving") or "", d.get("beschrijving_en") or ""]
-    return json.dumps([texts, d.get("bedrijf_of_naam") or "", d.get("tekst_in_beeld") or "", d.get("tekst_rond_beeld") or ""], ensure_ascii=False, sort_keys=True)
+    return json.dumps([texts, d.get("bedrijf_of_naam") or ""], ensure_ascii=False, sort_keys=True)
 
 
 def _distinct_texts(entries, current):
@@ -246,6 +249,40 @@ def keep_texts(obj, before, after):
             edited = any(field in ((before or {}).get("ai_origineel") or {}) for field in fields)
             gone = {**old, "door": "gebruiker" if edited else "ai", "bewaard_op": now_iso(ms=True), "tijdstempel": (before or {}).get("tijdstempel")}
         versies.keep(obj, key, gone, _same_fields(fields), MAX_TEXT_HISTORY, current=new, kept=current_ai(after, fields))
+
+
+def _seeded(entries, fields, current, door_of):
+    """Earlier texts out of earlier whole versions (newest first): each text once, not the current one,
+    with who made it and an id ("bewaard_op") that stays the same every time it is made."""
+    same, seen, out = _same_fields(fields), [], []
+    for i, entry in enumerate(entries):
+        text = _text_of(entry, fields)
+        if not any(text.values()) or same(text, current) or any(same(text, other) for other in seen):
+            continue
+        seen.append(text)
+        stamp = entry.get("bewerkt_op") or entry.get("tijdstempel") or f"versie-{i}"
+        out.append({**text, "door": door_of(entry), "bewaard_op": stamp, "tijdstempel": entry.get("tijdstempel")})
+    return out[:MAX_TEXT_HISTORY]
+
+
+def seed_text_histories(store):
+    """Once, for data from before the text read in the image had versions of its own (wish Olaf
+    9-12-2026): its earlier texts come from the earlier descriptions, of each cut-out and of the whole
+    image, so no correction is lost. Only where the list is not there yet; written with the next change."""
+    for obj in (store.get("objecten") or []) + (store.get("prullenbak") or []):
+        earlier = obj.get("beschrijving_geschiedenis") or []
+        for part in ("tekst_in_beeld", "tekst_rond_beeld"):
+            key, fields = TEXT_HISTORIES[part]
+            if key in obj or not earlier:
+                continue
+            current = _text_of(obj.get("beschrijving"), fields)
+            obj[key] = _seeded(earlier, fields, current, lambda e, f=fields: "gebruiker" if any(x in (e.get("ai_origineel") or {}) for x in f) else "ai")
+    overview = store.get("inventaris") or {}
+    if PAGE_TEXT_HISTORY not in store and store.get("inventaris_geschiedenis"):
+        store[PAGE_TEXT_HISTORY] = _seeded(
+            store["inventaris_geschiedenis"], (PAGE_TEXT,), _text_of(overview, (PAGE_TEXT,)),
+            lambda e: "gebruiker" if PAGE_TEXT in (e.get("ai_origineel") or {}) else "ai",
+        )
 
 
 def kind_choices(own=()):
@@ -684,6 +721,11 @@ PART_LOG = {"beschrijving": " – beschrijving opnieuw", "zoektermen": " – zoe
 
 # The description of the image (the "beschrijving" part), and what says how it was made.
 PAGE_DESCRIPTION = INVENTORY_PARTS["beschrijving"]
+# The text read in and under the image has versions of its own (wish Olaf 9-12-2026): a version of the
+# description is its kind and summary; the earlier texts are a list of their own on the page store.
+PAGE_TEXT = "tekst"
+PAGE_OWN = tuple(k for k in PAGE_DESCRIPTION if k != PAGE_TEXT)
+PAGE_TEXT_HISTORY = "inventaris_tekst_geschiedenis"
 DESCRIPTION_META = ("bewerkt", "bewerkt_op", "ai_origineel")
 
 
@@ -752,13 +794,18 @@ def page_description_snapshot(overview):
     overview = copied(overview)
     sync_description_length(overview)
     made = page_description_made(overview)
-    snapshot = {k: overview.get(k) or "" for k in PAGE_DESCRIPTION}
+    snapshot = {k: overview.get(k) or "" for k in PAGE_OWN}
     if overview.get("beschrijvingen"):
         snapshot["beschrijvingen"] = overview["beschrijvingen"]
     snapshot.update({"model": made.get("model"), "tijdstempel": made.get("tijdstempel"), "versie": page_description_version(overview)})
     # How long it was asked to be (the Length slider); before the slider every one was "normaal".
     snapshot["beschrijvingsniveau"] = overview.get("beschrijvingsniveau") or DEFAULT_DESCRIPTION_LEVEL
     snapshot.update({k: overview[k] for k in DESCRIPTION_META if overview.get(k)})
+    original = {k: v for k, v in (snapshot.get("ai_origineel") or {}).items() if k != PAGE_TEXT}
+    if original:
+        snapshot["ai_origineel"] = original
+    else:
+        snapshot.pop("ai_origineel", None)
     return copied(snapshot)
 
 
@@ -2222,6 +2269,7 @@ class DescriptionService:
                 return {"verwijderd": False, "inventaris": None}
             if part in (None, "beschrijving"):
                 self._keep_page_description(store)
+                self._keep_page_text(store, "")
             if part is None:
                 store.pop("inventaris")
             else:
@@ -2248,6 +2296,7 @@ class DescriptionService:
             current = dict(store.get("inventaris") or {})
             if part == "beschrijving":
                 self._keep_page_description(store)
+                self._keep_page_text(store, fields.get(PAGE_TEXT))
                 for key in DESCRIPTION_META:  # a new AI description: no hand edits on top
                     current.pop(key, None)
             empty = {k: [] if k == "zoektermen" else "" for keys in INVENTORY_PARTS.values() for k in keys}
@@ -2266,6 +2315,7 @@ class DescriptionService:
         with self.objects.editing_store(file, n) as store:
             if page_description_version(store.get("inventaris")) != page_description_version(overview):
                 self._keep_page_description(store)
+            self._keep_page_text(store, overview.get(PAGE_TEXT))
             store["inventaris"] = overview
         return {"inventaris": overview, "uit_cache": cached, "budget": self.objects.verbruik.status(user)}
 
@@ -2275,10 +2325,61 @@ class DescriptionService:
         """Put the current description of the page overview into its history
         ("inventaris_geschiedenis", newest first, at most 30), once per version."""
         overview = store.get("inventaris") or {}
-        if not any(overview.get(k) for k in PAGE_DESCRIPTION):
+        if not any(overview.get(k) for k in PAGE_OWN):
             return
         snapshot = page_description_snapshot(overview)
         versies.keep(store, "inventaris_geschiedenis", snapshot, lambda a, b: a.get("versie") == b.get("versie"), 30)
+
+    def _keep_page_text(self, store, after):
+        """The text read in and under the image is replaced by `after` (a new AI answer, a hand edit, an
+        earlier version, removed): the text before goes on top of its own list (wish Olaf 9-12-2026),
+        once, never the current one, with who made it; the text of the AI answer always stays."""
+        overview = store.get("inventaris") or {}
+        before = overview.get(PAGE_TEXT) or ""
+        same = _same_fields((PAGE_TEXT,))
+        gone = None
+        if before and before != (after or ""):
+            edited = PAGE_TEXT in (overview.get("ai_origineel") or {})
+            gone = {PAGE_TEXT: before, "door": "gebruiker" if edited else "ai", "bewaard_op": now_iso(ms=True), "tijdstempel": page_description_made(overview).get("tijdstempel")}
+        versies.keep(store, PAGE_TEXT_HISTORY, gone, same, MAX_TEXT_HISTORY, current={PAGE_TEXT: after or ""}, kept=self._page_text_kept(overview))
+
+    @staticmethod
+    def _page_text_kept(overview):
+        """The earlier text that always stays: the one of the AI answer the description is based on."""
+        stamp = page_description_made(overview).get("tijdstempel")
+        original = (overview or {}).get("ai_origineel") or {}
+        ai_text = original.get(PAGE_TEXT, (overview or {}).get(PAGE_TEXT) or "")
+
+        def kept(entry):
+            if entry.get("door", "ai") != "ai":
+                return False
+            if entry.get("tijdstempel"):
+                return entry["tijdstempel"] == stamp
+            return (entry.get(PAGE_TEXT) or "") == ai_text
+        return kept
+
+    def page_text_history(self, file, n):
+        """Earlier versions of the text read in and under the image, newest first, each with its
+        "bewaard_op" and whether it always stays ("blijft": the text of the AI). Free."""
+        store = self.objects._load_store(file, n)
+        kept = self._page_text_kept(store.get("inventaris"))
+        return [{**entry, "blijft": kept(entry)} for entry in store.get(PAGE_TEXT_HISTORY) or []]
+
+    def forget_page_text_versions(self, file, n, version=None):
+        """Remove one earlier text (its "bewaard_op") or, without `version`, all made by hand; kept once
+        for Undo (versies.py). Returns the list and how many went."""
+        with self.objects.editing_store(file, n) as store:
+            which = None if version is None else (lambda h: h.get("bewaard_op") == version)
+            gone = versies.forget(store, PAGE_TEXT_HISTORY, which, missing="Deze eerdere versie bestaat niet (meer).", keep=self._page_text_kept(store.get("inventaris")))
+        return {"tekst_geschiedenis": self.page_text_history(file, n), "gewist": gone}
+
+    def restore_page_text_versions(self, file, n):
+        """Undo the last delete of earlier texts (one or all), after any made since."""
+        same = _same_fields((PAGE_TEXT,))
+        with self.objects.editing_store(file, n) as store:
+            current = _text_of(store.get("inventaris"), (PAGE_TEXT,))
+            versies.restore(store, PAGE_TEXT_HISTORY, same=same, is_current=lambda e: same(e, current), order=lambda h: h.get("bewaard_op") or "", limit=MAX_TEXT_HISTORY)
+        return {"tekst_geschiedenis": self.page_text_history(file, n)}
 
     def edit_inventory(self, file, n, changes):
         """Change the description of the overview by hand (kind, summary, text
@@ -2313,10 +2414,25 @@ class DescriptionService:
                 raise DetectionError(f"Een Commons-caption is hooguit {CAPTION_MAX} tekens.", status=400, code="invalid_body")
             if all((overview.get(field) or "") == value for field, value in changes.items()):
                 return {"inventaris": overview}  # nothing changes: no new version
-            self._keep_page_description(store)
-            overview = store["inventaris"] = copied(overview)
-            _apply_hand_edit(overview, changes)
-            sync_description_length(overview)
+            text = changes.pop(PAGE_TEXT, None)
+            if text is not None and text != (overview.get(PAGE_TEXT) or ""):
+                # The text has versions of its own (wish Olaf 9-12-2026): no new version of the description.
+                self._keep_page_text(store, text)
+                overview = store["inventaris"] = copied(overview)
+                original = overview.setdefault("ai_origineel", {})
+                original.setdefault(PAGE_TEXT, overview.get(PAGE_TEXT) or "")
+                overview[PAGE_TEXT] = text
+                if original[PAGE_TEXT] == text:
+                    original.pop(PAGE_TEXT)
+                if not original:
+                    overview.pop("ai_origineel")
+                overview["bewerkt"] = bool(original)
+            changes = {field: value for field, value in changes.items() if (overview.get(field) or "") != value}
+            if changes:
+                self._keep_page_description(store)
+                overview = store["inventaris"] = copied(overview)
+                _apply_hand_edit(overview, changes)
+                sync_description_length(overview)
             self.objects._write_store(file, n, store)
         return {"inventaris": overview}
 
@@ -2326,7 +2442,7 @@ class DescriptionService:
         store = self.objects._load_store(file, n)
         overview = store.get("inventaris") or {}
         # Only a description that is there counts as current (a removed one is all history).
-        current = page_description_version(overview) if any(overview.get(k) for k in PAGE_DESCRIPTION) else None
+        current = page_description_version(overview) if any(overview.get(k) for k in PAGE_OWN) else None
         entries = [h for h in store.get("inventaris_geschiedenis", []) if h.get("versie") != current]
         return sorted(entries, key=lambda h: h.get("versie") or "", reverse=True)
 
@@ -2340,10 +2456,18 @@ class DescriptionService:
             self._keep_page_description(store)
             overview = copied(store.get("inventaris") or {"zoektermen": []})
             shown = overview.get("beschrijvingsniveau")
+            # The text read in the image stays as it is: it has versions of its own (wish Olaf 9-12-2026).
+            text_original = {k: v for k, v in (overview.get("ai_origineel") or {}).items() if k == PAGE_TEXT}
             for key in (*DESCRIPTION_META, "beschrijvingen"):
                 overview.pop(key, None)
-            overview.update({k: chosen.get(k) or "" for k in PAGE_DESCRIPTION})
+            overview.update({k: chosen.get(k) or "" for k in PAGE_OWN})
             overview.update({k: chosen[k] for k in DESCRIPTION_META if chosen.get(k)})
+            original = {**{k: v for k, v in (overview.get("ai_origineel") or {}).items() if k != PAGE_TEXT}, **text_original}
+            if original:
+                overview["ai_origineel"] = original
+                overview["bewerkt"] = True
+            else:
+                overview.pop("ai_origineel", None)
             overview["beschrijvingsniveau"] = chosen.get("beschrijvingsniveau") or DEFAULT_DESCRIPTION_LEVEL
             if chosen.get("beschrijvingen"):  # all four lengths come back; the slider stays where it was
                 overview["beschrijvingen"] = copied(chosen["beschrijvingen"])

@@ -19,8 +19,7 @@
           {{ subtitle }}
           <template v-if="file.url">
             · {{ t("objects.source_file") }}
-            <a :href="file.url" target="_blank" rel="noopener">{{ file.naam || fileName(file.titel) }}</a>
-            <cdx-icon :icon="cdxIconLinkExternal" size="x-small" />
+            <commons-file-link :title="file.titel" :url="file.url" :text="file.naam || fileName(file.titel)" />
           </template>
         </p>
       </div>
@@ -447,15 +446,9 @@
                               <!-- The description as under the subject and the kind (VersionValue.vue): Dutch, English in
                                    italics; without the subject, which has earlier versions of its own (wish Olaf 6-12-2026).
                                    The text read in the image keeps its label: it is another field. -->
+                              <!-- Without the text read in and around the image: it has earlier versions of its own,
+                                   under that text (wish Olaf 9-12-2026). -->
                               <version-value :text="entryText(entry, 'nl')" :second="entryText(entry, 'en')" />
-                              <div v-if="entry.tekst_in_beeld" class="cc-versie-veld cc-versie-tekst">
-                                <span class="cc-versie-label">{{ t("describe.field_tekst_in_beeld") }}</span>
-                                <span class="cc-geschiedenis-beschrijving">{{ entry.tekst_in_beeld }}</span>
-                              </div>
-                              <div v-if="entry.tekst_rond_beeld" class="cc-versie-veld cc-versie-tekst">
-                                <span class="cc-versie-label">{{ t("describe.field_tekst_rond_beeld") }}</span>
-                                <span class="cc-geschiedenis-beschrijving">{{ entry.tekst_rond_beeld }}</span>
-                              </div>
                             </version-entry>
                           </template>
                             </version-carousel>
@@ -753,6 +746,7 @@
 </template>
 
 <script setup>
+import CommonsFileLink from "./CommonsFileLink.vue";
 import BackToDefault from "./BackToDefault.vue";
 import { usePromptActions } from "../prompt.js";
 import { useDebounce } from "../timing.js";
@@ -1176,6 +1170,11 @@ const textNotes = {};
 const textNote = (key) => (textNotes[key] ||= useUndoMessage(t));
 const textParts = {
   onderwerp: { path: "onderwerp", list: () => withAiText(props.object.onderwerp_geschiedenis || [], ["onderwerp", "onderwerp_en"]), name: (entry) => entry.onderwerp, note: textNote("onderwerp"), texts: "describe.subject_history", kept: (entry) => keptSubject(entry) },
+  // The text read in and around the image, a transcription, has versions of its own (wish Olaf 9-12-2026).
+  ...Object.fromEntries(["tekst_in_beeld", "tekst_rond_beeld"].map((key) => [key, {
+    path: key, list: () => withAiText(props.object[`${key}_geschiedenis`] || [], [key]), name: (entry) => entry[key], note: textNote(key),
+    texts: `describe.${key}_history`, kept: (entry) => keptText(entry, [key]),
+  }])),
 };
 // The text of the AI is always among the earlier versions while the text is changed by hand (wish Olaf
 // 6-12-2026), also for an edit from before the earlier subjects were kept: then it comes from ai_origineel.
@@ -1183,6 +1182,7 @@ function withAiText(list, fields) {
   const original = description.value?.ai_origineel || {};
   if (!fields.some((f) => f in original)) return list;
   const ai = Object.fromEntries(fields.map((f) => [f, f in original ? original[f] : description.value[f] || ""]));
+  if (fields.every((f) => !ai[f])) return list; // the AI read nothing here: no empty version to go back to
   if (list.some((entry) => fields.every((f) => (entry[f] || "") === (ai[f] || "")))) return list;
   return [...list, { ...ai, door: "ai", bewaard_op: description.value.tijdstempel || "ai", tijdstempel: description.value.tijdstempel }];
 }
@@ -1201,7 +1201,7 @@ const keptText = (entry, fields = []) => (isCurrentAi(entry, fields) ? t("versio
 const keptSubject = (entry) => keptText(entry, ["onderwerp", "onderwerp_en"]);
 // The description itself changed by hand (a subject or kind changed by hand does not count): as
 // description_edited in beschrijving.py.
-const OWN_PARTS = ["onderwerp", "onderwerp_en", "soort", "soort_door"];
+const OWN_PARTS = ["onderwerp", "onderwerp_en", "soort", "soort_door", "tekst_in_beeld", "tekst_rond_beeld"];
 const descriptionEdited = (entry) =>
   Object.keys(entry.ai_origineel || {}).some((k) => !OWN_PARTS.includes(k)) || Object.values(entry.beschrijvingen || {}).some((length) => length?.ai_origineel);
 const keptAnswer = (entry) => (entry.tijdstempel && entry.tijdstempel === description.value?.tijdstempel && !descriptionEdited(entry) ? t("version.kept_ai") : "");
@@ -1526,8 +1526,6 @@ function fullText(entry) {
   return [
     [entry.onderwerp, entry.beschrijving].filter(Boolean).join(" — "),
     [entry.onderwerp_en, entry.beschrijving_en].filter(Boolean).join(" — "),
-    entry.tekst_in_beeld && `${t("describe.field_tekst_in_beeld")}: ${entry.tekst_in_beeld}`,
-    entry.tekst_rond_beeld && `${t("describe.field_tekst_rond_beeld")}: ${entry.tekst_rond_beeld}`,
   ].filter(Boolean).join("\n\n");
 }
 

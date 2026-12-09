@@ -652,6 +652,10 @@ class DetectionService:
         store.setdefault("objecten", [])
         store.setdefault("prullenbak", [])
         _fill_dutch_names(store)
+        # Earlier texts read in the image, once, for data from before they had versions of their own
+        # (wish Olaf 9-12-2026). Imported here: beschrijving.py imports this package.
+        from ..beschrijving import seed_text_histories
+        seed_text_histories(store)
         return store
 
     def damaged_copies(self, file, n):

@@ -12,6 +12,41 @@ import { CdxTooltip } from "@wikimedia/codex";
 
 const empty = (value) => value === null || value === undefined || value === false || String(value).trim() === "";
 
+// Using the element hides its tooltip (wish Olaf 9-12-2026): pressing, dragging a slider, typing, the
+// wheel. It stays away until the pointer leaves or focus goes, also when the click focuses the element
+// (Codex shows the tooltip again on focus). Tabbing to an element still shows it.
+const QUIET_ON = ["pointerdown", "input", "change", "wheel", "keydown"];
+const QUIET_OFF = ["mouseleave", "blur"];
+function quiet(event) {
+  const el = event.currentTarget;
+  if (event.type === "keydown" && (event.key === "Tab" || event.key === "Shift")) return;
+  el.ccTooltipQuiet = true;
+  el.tooltip?.hide();
+}
+function loud(event) {
+  event.currentTarget.ccTooltipQuiet = false;
+}
+// After Codex' own focus handler (added before this one): a focus that came from a click stays quiet.
+function stayQuiet(event) {
+  const el = event.currentTarget;
+  if (el.ccTooltipQuiet) el.tooltip?.hide();
+}
+function listen(el) {
+  QUIET_ON.forEach((type) => el.addEventListener(type, quiet, { passive: true }));
+  QUIET_OFF.forEach((type) => el.addEventListener(type, loud));
+}
+function unlisten(el) {
+  QUIET_ON.forEach((type) => el.removeEventListener(type, quiet));
+  QUIET_OFF.forEach((type) => el.removeEventListener(type, loud));
+  el.removeEventListener("focus", stayQuiet);
+}
+function create(el, binding) {
+  CdxTooltip.mounted(el, binding);
+  toBody(el);
+  el.removeEventListener("focus", stayQuiet);
+  el.addEventListener("focus", stayQuiet);
+}
+
 function drop(el) {
   if (!el.tooltip) return;
   el.tooltip.remove();
@@ -27,17 +62,19 @@ function toBody(el) {
 
 export const tooltip = {
   mounted(el, binding) {
+    listen(el);
     if (empty(binding.value)) return;
-    CdxTooltip.mounted(el, binding);
-    toBody(el);
+    create(el, binding);
   },
   updated(el, binding) {
     if (empty(binding.value)) return drop(el);
     if (el.tooltip && binding.value === binding.oldValue) return;
+    if (!el.tooltip) return create(el, binding);
     CdxTooltip.updated(el, binding);
     toBody(el);
   },
   beforeUnmount(el) {
+    unlisten(el);
     drop(el);
   },
 };

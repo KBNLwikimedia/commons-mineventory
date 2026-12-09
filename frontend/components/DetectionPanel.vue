@@ -190,14 +190,14 @@
           v-model:open="descriptionOpen"
           class="cc-beschrijving-venster"
           :title="t('panel.part_title_beschrijving')"
-          :subtitle="file.titel"
           :use-close-button="true"
           :close-button-label="t('actions.close')"
         >
+          <template #header><file-dialog-header :title="t('panel.part_title_beschrijving')" :file="file" @close="descriptionOpen = false" /></template>
         <!-- The image itself at the top right, as a reference while reading (wish Olaf 9-12-2026); a click
              shows it large. -->
         <div class="cc-beschrijving-venster-inhoud">
-        <cutout-preview class="cc-beschrijving-venster-beeld" :src="`${pagePath(file.mid, page.n)}/afbeelding?w=480`" :large="`${pagePath(file.mid, page.n)}/afbeelding?w=2000`" :caption="t('panel.description_image')" :lightbox-title="file.titel" />
+        <cutout-preview class="cc-beschrijving-venster-beeld" :src="`${pagePath(file.mid, page.n)}/afbeelding?w=480`" :large="`${pagePath(file.mid, page.n)}/afbeelding?w=2000`" :caption="t('panel.description_image')" :lightbox-title="file.titel" :lightbox-url="file.url" />
         <div class="cc-beschrijving-venster-tekst">
         <page-description
           :mid="file.mid"
@@ -209,9 +209,13 @@
           @again="act('beschrijving', 'inventory', { deel: 'beschrijving', beschrijvingsniveau: $event })"
           @forget="act('beschrijving', 'forget-inventory', { deel: 'beschrijving' })"
         >
-          <template #wachten><busy-note v-if="busy && where === 'beschrijving'" :message="t('busy.muse_page')" /></template>
+          <!-- Waiting, and then the outcome, right under the button that asked, above the description (wish
+               Olaf 9-12-2026). -->
+          <template #wachten>
+            <busy-note v-if="busy && where === 'beschrijving'" :message="t('busy.muse_page')" />
+            <notice-list :notices="noticesAt('ai-beschrijving')" @dismiss="emit('dismiss-notice', $event)" />
+          </template>
         </page-description>
-        <notice-list :notices="noticesAt('ai-beschrijving')" @dismiss="emit('dismiss-notice', $event)" />
         </div>
         </div>
         </cdx-dialog>
@@ -402,6 +406,7 @@
 </template>
 
 <script setup>
+import FileDialogHeader from "./FileDialogHeader.vue";
 import { useDebounce } from "../timing.js";
 import LinkedText from "./LinkedText.vue";
 import { plainText } from "../emphasis.js";

@@ -70,7 +70,7 @@
             <!-- The original the object comes from, linked to its page on Commons. -->
             <small class="cc-afkappen" v-tooltip="obj.bestand_titel">
               {{ t("objects.source_file") }}
-              <a v-if="obj.bestand_url" :href="obj.bestand_url" target="_blank" rel="noopener">{{ fileName(obj.bestand_titel) }}</a>
+              <commons-file-link v-if="obj.bestand_url" :title="obj.bestand_titel" :url="obj.bestand_url" :text="fileName(obj.bestand_titel)" />
               <template v-else>{{ fileName(obj.bestand_titel) }}</template>
             </small>
           </li>
@@ -131,7 +131,7 @@
               </small>
               <small class="cc-afkappen" v-tooltip="obj.bestand_titel">
                 {{ t("objects.source_file") }}
-                <a v-if="obj.bestand_url" :href="obj.bestand_url" target="_blank" rel="noopener">{{ fileName(obj.bestand_titel) }}</a>
+                <commons-file-link v-if="obj.bestand_url" :title="obj.bestand_titel" :url="obj.bestand_url" :text="fileName(obj.bestand_titel)" />
                 <template v-else>{{ fileName(obj.bestand_titel) }}</template>
               </small>
               <span class="cc-knoppen">
@@ -162,6 +162,7 @@
       @refine="toImagePage"
     />
     <cdx-dialog v-model:open="previewOpen" :title="preview?.titel || ''" :use-close-button="true" :close-button-label="t('actions.close')" class="cc-bestand-voorbeeld">
+      <template #header><file-dialog-header v-if="preview" :file="preview" @close="previewOpen = false" /></template>
       <template v-if="preview">
         <div class="cc-knoppen">
           <a :href="`/?mid=${encodeURIComponent(preview.mid)}${preview.pagina > 1 ? `&pagina=${preview.pagina}` : ''}`"><img src="/static/img/icoon.svg" alt="" width="16" height="16" class="cc-app-merkje" />{{ t("objects.file_open") }}</a>
@@ -189,6 +190,8 @@
 </template>
 
 <script setup>
+import FileDialogHeader from "./FileDialogHeader.vue";
+import CommonsFileLink from "./CommonsFileLink.vue";
 import BusyNote from "./BusyNote.vue";
 import FieldInfo from "./FieldInfo.vue";
 import { computed, inject, onMounted, reactive, ref, watch } from "vue";

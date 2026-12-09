@@ -37,8 +37,7 @@
       <div class="cc-bestand-gegevens">
         <div class="cc-bestand-kop">
           <h2 class="cc-bestand-titel">
-            <a :href="file.url" target="_blank" rel="noopener">{{ file.naam }}</a>
-            <cdx-icon :icon="cdxIconLinkExternal" size="small" class="cc-bestand-buiten" />
+            <commons-file-link :title="file.titel" :url="file.url" :text="file.naam" size="small" />
           </h2>
           <!-- Tools for the whole file, outside this app (wish Olaf): CropTool (single images only),
                where the file is used, and the history of its page on Commons. Links that look like
@@ -150,6 +149,7 @@
 </template>
 
 <script setup>
+import CommonsFileLink from "./CommonsFileLink.vue";
 import CharCount from "./CharCount.vue";
 import { LIMITS } from "../limits.js";
 import { pageImage } from "../api.js";
@@ -158,7 +158,7 @@ import { computed, inject, ref, watch } from "vue";
 import InfoDialog from "./InfoDialog.vue";
 import WikidataLogo from "./WikidataLogo.vue";
 import { CdxAccordion, CdxButton, CdxField, CdxIcon, CdxInfoChip, CdxMessage, CdxTextInput } from "@wikimedia/codex";
-import { cdxIconCut, cdxIconGlobe, cdxIconHistory, cdxIconLinkExternal, cdxIconSearch } from "@wikimedia/codex-icons";
+import { cdxIconCut, cdxIconGlobe, cdxIconHistory, cdxIconSearch } from "@wikimedia/codex-icons";
 import { commonsFileUrl, cropToolLink } from "../state.js";
 import { useT } from "../i18n.js";
 import { inLanguage, isQid, itemLogo, pickLanguage, statementName, wikidataUrl } from "../wikidata.js";

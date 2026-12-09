@@ -13,6 +13,8 @@
     :close-button-label="t('actions.close')"
     @update:open="emit('update:open', $event)"
   >
+    <!-- A file on Commons (`titleUrl`): its name in the title is a link to it (wish Olaf 9-12-2026). -->
+    <template v-if="titleUrl" #header><file-dialog-header :file="{ titel: title, url: titleUrl }" @close="emit('update:open', false)" /></template>
     <!-- Fit, 100% and a zoom slider; on the image the scroll wheel zooms and dragging moves, as in the main viewer. -->
     <div class="cc-lightbox-balk">
       <cdx-button action="progressive" :weight="mode === 'fit' ? 'primary' : 'normal'" @click="fit">{{ t("lightbox.fit") }}</cdx-button>
@@ -94,6 +96,7 @@
 </template>
 
 <script setup>
+import FileDialogHeader from "./FileDialogHeader.vue";
 import CharCount from "./CharCount.vue";
 import { LIMITS } from "../limits.js";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
@@ -108,6 +111,8 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   src: { type: String, required: true },
   title: { type: String, required: true },
+  // The page of the image on Commons, when it is a Commons file: the title becomes a link to it.
+  titleUrl: { type: String, default: "" },
   // [{label, text, ai?, model?, edited?, key?}]: shown beside the image, to compare.
   // With a key the text can be edited here; "save-text" {key, value} goes to the parent.
   texts: { type: Array, default: () => [] },

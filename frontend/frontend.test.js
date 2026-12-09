@@ -1752,6 +1752,28 @@ it("shows the Codex tooltip only with a text, and updates or removes it (tooltip
   expect(wrapper.find(".cdx-tooltip").exists()).toBe(false);
 });
 
+it("hides the tooltip when the element is used, until the pointer leaves (tooltip.js, Olaf 9-12-2026)", async () => {
+  const { defineComponent, h, withDirectives, resolveDirective } = await import("vue");
+  // A slider in a wrapper with the tooltip, as DetailSlider.vue: the input event bubbles to it.
+  const Box = defineComponent({ setup: () => () => h("div", [withDirectives(h("div", { class: "schuif" }, [h("input", { type: "range" })]), [[resolveDirective("tooltip"), "Uitleg"]])]) });
+  const wrapper = mount(Box, { attachTo: document.body });
+  const el = wrapper.find(".schuif").element;
+  const shown = () => el.tooltip.isVisible();
+  el.dispatchEvent(new Event("mouseenter"));
+  expect(shown()).toBe(true);
+  wrapper.find("input").element.dispatchEvent(new Event("input", { bubbles: true }));
+  expect(shown()).toBe(false);
+  // The focus that comes with a click does not bring it back.
+  el.dispatchEvent(new Event("pointerdown"));
+  el.dispatchEvent(new Event("focus"));
+  expect(shown()).toBe(false);
+  // After leaving, hovering shows it again.
+  el.dispatchEvent(new Event("mouseleave"));
+  el.dispatchEvent(new Event("mouseenter"));
+  expect(shown()).toBe(true);
+  wrapper.unmount();
+});
+
 it("keeps the tooltip out of what Vue renders, so an element can move (tooltip.js, Olaf 6-12-2026)", async () => {
   const { defineComponent, h, ref, withDirectives, resolveDirective, nextTick } = await import("vue");
   const at = ref(0);

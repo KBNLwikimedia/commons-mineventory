@@ -13,11 +13,11 @@
     :open="open"
     class="cc-origineel"
     :title="t('original.title')"
-    :subtitle="file.titel"
     :use-close-button="true"
     :close-button-label="t('actions.close')"
     @update:open="(value) => !value && emit('close')"
   >
+    <template #header><file-dialog-header :title="t('original.title')" :file="file" @close="emit('close')" /></template>
     <step-bar v-if="data" v-model="step" :steps="steps" :label="t('original.steps_label')" />
     <!-- Going on with a draft, or starting afresh (wish Olaf 13-11-2026): say so at the top. -->
     <cdx-message v-if="draftState" type="warning" :allow-user-dismiss="true" :dismiss-button-label="t('actions.close')" class="cc-origineel-concept" @user-dismissed="draftState = ''">
@@ -376,6 +376,7 @@
 </template>
 
 <script setup>
+import FileDialogHeader from "./FileDialogHeader.vue";
 import SkeletonText from "./SkeletonText.vue";
 import FieldInfo from "./FieldInfo.vue";
 import BackToDefault from "./BackToDefault.vue";

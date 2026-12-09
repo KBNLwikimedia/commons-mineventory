@@ -23,7 +23,7 @@
       </template>
     </template>
     <template #bestand="{ row: obj }">
-      <a v-if="obj.bestand_url" :href="obj.bestand_url" target="_blank" rel="noopener">{{ fileName(obj.bestand_titel) }}</a>
+      <commons-file-link v-if="obj.bestand_url" :title="obj.bestand_titel" :url="obj.bestand_url" :text="fileName(obj.bestand_titel)" />
       <template v-else>{{ fileName(obj.bestand_titel) }}</template>
     </template>
     <template #acties="{ row: obj }"><span class="cc-lijst-acties"><slot name="actions" :object="obj" /></span></template>
@@ -31,6 +31,7 @@
 </template>
 
 <script setup>
+import CommonsFileLink from "./CommonsFileLink.vue";
 import { computed, inject } from "vue";
 import { useT } from "../i18n.js";
 import { fileName, sourceLabel } from "../state.js";
