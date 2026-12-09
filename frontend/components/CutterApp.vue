@@ -798,6 +798,13 @@ function replaceObjects(list, fresh = []) {
   objects.value = list;
   newIds.value = fresh;
 }
+// Something is being located, or new objects came: the image and the list of found objects open when
+// they were folded away, so you always see where on the image it is (wish Olaf 9-12-2026). Not stored as
+// the choice of the user: folding them away again keeps working as before.
+function showFinds() {
+  if (closed.beeld) closed.beeld = false;
+  if (closed.objecten) closed.objecten = false;
+}
 
 // Start an image over (wish Olaf): first say what goes, then remove it on the server and forget what
 // this browser keeps for it. The open image is loaded anew, so every panel starts empty.
@@ -962,6 +969,7 @@ async function detect(request) {
       } else if (!(await confirmCost(calls.betaald, calls.betaald * props.config.sam_usd, action))) return;
     }
     busy.value = true; // confirmed: now SAM is at work
+    showFinds();
     const result = await post(`${base}/detecties`, request);
     if (!stillOn(key)) return; // found on the page left meanwhile: there when it is opened again
     replaceObjects(result.objecten, result.nieuw);
@@ -1543,6 +1551,7 @@ async function onPoint({ x, y }) {
       return;
     }
     if (result.nieuw) objects.value = [...objects.value.filter((o) => o.id !== result.object.id), result.object];
+    if (result.nieuw) showFinds();
     newIds.value = [result.object.id];
     focusedId.value = result.object.id;
     lastResult.value = { section: "point", modus: "punt", outcome: result.nieuw ? "nieuw" : "bekend", name: listNames.value[result.object.id] || objectName(result.object, props.config.taal, t), at: Date.now() };
@@ -1569,6 +1578,7 @@ async function onRectangle(rect) {
     objects.value = [...objects.value.filter((o) => o.id !== result.object.id), result.object];
     newIds.value = [result.object.id];
     focusedId.value = result.object.id;
+    showFinds();
     lastResult.value = {
       section: "point",
       modus: "rechthoek",

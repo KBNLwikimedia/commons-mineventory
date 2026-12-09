@@ -438,6 +438,17 @@
                           <undo-message :note="textNote(group.key)" />
                           <!-- Earlier descriptions, folded, right under the description (wish Olaf 6-12-2026: each history
                                under the text it is about); what deleting did, with Undo, right above the versions. -->
+                          <!-- The Dutch and the English description each keep their own earlier versions (wish Olaf
+                               9-12-2026), at the length they belong to; Eerdere beschrijvingen keeps the whole AI answers. -->
+                          <template v-if="group.key === 'beschrijving'">
+                            <template v-for="lang in LANGUAGE_PARTS" :key="lang">
+                              <version-carousel v-if="textParts[lang].list().length" v-model:open="textHistoryOpen[lang]" :title="t(textParts[lang].texts, { n: textParts[lang].list().length })" :items="textParts[lang].list()" item-key="bewaard_op" :label="t(`${textParts[lang].texts}_short`)" :delete-all-from="5" :disabled="busy" @use="(entry) => useLanguageText(lang, entry)" :kept="textParts[lang].kept" @delete="(entry) => partHistory.deleteOne(textParts[lang], entry)" @delete-all="partHistory.deleteAll(textParts[lang])">
+                                <template #default="{ item }">
+                                  <version-value :text="item[textParts[lang].field]" :meta="languageMeta(item)" full />
+                                </template>
+                              </version-carousel>
+                            </template>
+                          </template>
                           <template v-if="group.key === 'beschrijving'">
                             <undo-message :note="historyNote" />
                             <version-carousel v-model:open="openHistory" :title="t('describe.history', { n: history.length })" :items="history" item-key="versie" :label="t('describe.history_short')" :disabled="busy" :delete-all-from="5" :kept="keptAnswer" @use="restoreDescription" @delete="deleteVersion" @delete-all="deleteAllVersions">
@@ -456,7 +467,7 @@
                           <!-- Earlier versions of this text, folded, right under it, like the earlier kinds (wish Olaf 6-12-2026). -->
                           <version-carousel v-if="textParts[group.key]?.list().length" v-model:open="textHistoryOpen[group.key]" :title="t(`${textParts[group.key].texts}`, { n: textParts[group.key].list().length })" :items="textParts[group.key].list()" item-key="bewaard_op" :label="t(`${textParts[group.key].texts}_short`)" :delete-all-from="5" :disabled="busy" @use="(entry) => useText(group, entry)" :kept="textParts[group.key].kept" @delete="(entry) => partHistory.deleteOne(textParts[group.key], entry)" @delete-all="partHistory.deleteAll(textParts[group.key])">
                             <template #default="{ item }">
-                              <version-value :text="item[group.fields[0]]" :second="item[group.fields[1]]" :meta="replacedMeta(item, 'describe.text_by_hand', 'describe.text_by_ai')" />
+                              <version-value :text="item[group.fields[0]]" :second="item[group.fields[1]]" :meta="replacedMeta(item, 'describe.text_by_hand', 'describe.text_by_ai')" full />
                             </template>
                           </version-carousel>
                         </dd>
@@ -1175,16 +1186,49 @@ const textParts = {
     path: key, list: () => withAiText(props.object[`${key}_geschiedenis`] || [], [key]), name: (entry) => entry[key], note: textNote(key),
     texts: `describe.${key}_history`, kept: (entry) => keptText(entry, [key]),
   }])),
+  // The Dutch and the English description, each with its own versions (wish Olaf 9-12-2026).
+  ...Object.fromEntries([["beschrijving_nl", "beschrijving", "nl"], ["beschrijving_en", "beschrijving_en", "en"]].map(([key, field, lang]) => [key, {
+    path: key, field, lang, note: textNote("beschrijving"), texts: `describe.lang_${lang}_history`, name: (entry) => entry[field],
+    list: () => withAiText(props.object[`${key}_geschiedenis`] || [], [field], { beschrijvingsniveau: description.value?.beschrijvingsniveau || "normaal" }),
+    kept: (entry) => keptText(entry, [field]),
+  }])),
 };
+const LANGUAGE_PARTS = ["beschrijving_nl", "beschrijving_en"];
+const languageMeta = (item) => [
+  t(item.door === "gebruiker" ? "describe.text_by_hand" : "describe.text_by_ai"),
+  item.beschrijvingsniveau ? t(`objdetail.${item.beschrijvingsniveau}`) : "",
+  t("kinds.replaced_at", { time: formatTime(item.bewaard_op) }),
+].filter(Boolean).join(" · ");
+// "Deze gebruiken" for one language: its text at its length (the slider goes there); Undo puts back the
+// text that was at that length and the length that was shown.
+async function useLanguageText(key, entry) {
+  const { field, lang, note } = textParts[key];
+  const now = description.value || {};
+  const shown = now.beschrijvingsniveau;
+  const level = entry.beschrijvingsniveau && now.beschrijvingen?.[entry.beschrijvingsniveau] ? entry.beschrijvingsniveau : null;
+  const atLevel = level ? { beschrijvingsniveau: level } : {};
+  const before = !level || level === shown ? now[field] || "" : now.beschrijvingen[level]?.[lang] || "";
+  const path = `${base.value}/beschrijving`;
+  try {
+    showDescription(await patch(path, { ...atLevel, [field]: entry[field] || "" }));
+    note.show("success", t("feedback.version_used"), async () => {
+      let answer = await patch(path, { ...atLevel, [field]: before });
+      if (level && shown && shown !== level) answer = await patch(path, { beschrijvingsniveau: shown });
+      showDescription(answer);
+    });
+  } catch (e) {
+    note.show("error", errorText(t, e));
+  }
+}
 // The text of the AI is always among the earlier versions while the text is changed by hand (wish Olaf
 // 6-12-2026), also for an edit from before the earlier subjects were kept: then it comes from ai_origineel.
-function withAiText(list, fields) {
+function withAiText(list, fields, extra = {}) {
   const original = description.value?.ai_origineel || {};
   if (!fields.some((f) => f in original)) return list;
   const ai = Object.fromEntries(fields.map((f) => [f, f in original ? original[f] : description.value[f] || ""]));
   if (fields.every((f) => !ai[f])) return list; // the AI read nothing here: no empty version to go back to
   if (list.some((entry) => fields.every((f) => (entry[f] || "") === (ai[f] || "")))) return list;
-  return [...list, { ...ai, door: "ai", bewaard_op: description.value.tijdstempel || "ai", tijdstempel: description.value.tijdstempel }];
+  return [...list, { ...ai, ...extra, door: "ai", bewaard_op: description.value.tijdstempel || "ai", tijdstempel: description.value.tijdstempel }];
 }
 // Earlier versions that always stay (wish Olaf 6-12-2026): a text of the AI, an answer of the AI.
 // Only the version of the AI answer the current description is based on (wish Olaf 6-12-2026): older AI
@@ -1567,7 +1611,7 @@ async function deleteVersion(entry) {
     ask: () => confirmDeleteVersion(versionDeleteQuestion(t, entry, formatTime), t, descriptionQuote(entry)),
     path: `${base.value}/beschrijving/geschiedenis`, version: entry.versie,
     show: (answer) => (history.value = answer.geschiedenis), note: historyNote,
-    done: t("feedback.version_deleted_which", { subject: subject || "", when: versionWhen(t, entry, formatTime) }),
+    done: t(subject ? "feedback.version_deleted_which" : "feedback.version_deleted_when", { subject, when: versionWhen(t, entry, formatTime) }),
     onError: (e) => (error.value = errorText(t, e)),
   });
 }

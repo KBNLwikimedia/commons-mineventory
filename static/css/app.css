@@ -1128,6 +1128,9 @@ details.cdx-accordion.cc-versies-uitklap > summary { padding-top: 0.25rem; paddi
 
 /* From Commons (backlog 26): captions, regions and depicts already on Commons. */
 .cc-commons-kop, .cc-termen-kop { margin: 0.75rem 0 0.25rem; font-size: var(--font-size-small, 0.875rem); font-weight: 700; }
+/* The groups of search terms (Staat al op Commons, Nieuw) sit inside the part "Zoeken en objecten detecteren"
+   (h4, 14px): one level and one Codex size below it, h5 at 12px, bold and dark (wish Olaf 9-12-2026). */
+h5.cc-termen-kop { font-size: var(--font-size-x-small, 0.75rem); color: var(--color-base, #202122); }
 .cc-commons-captions { margin: 0 0 0.25rem; padding-left: 0; list-style: none; font-size: var(--font-size-small, 0.875rem); }
 .cc-commons-captions li { margin: 0.15rem 0; }
 .cc-taal-code { display: inline-block; min-width: 1.6rem; margin-right: 0.3rem; padding: 0 0.25rem; border: 1px solid var(--cc-rand, #c8ccd1); border-radius: 2px; font-size: var(--font-size-x-small, 0.75rem); text-align: center; color: var(--color-subtle, #54595d); }
@@ -1236,9 +1239,10 @@ details.cdx-accordion.cc-versies-uitklap > summary { padding-top: 0.25rem; paddi
 .cc-acties-opslaan { display: grid; gap: 0.4rem; }
 .cc-acties-uitklap .cc-acties-rij { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
 
-/* The search box in the header of the object list, next to All · None · Invert (wish Olaf). */
-.cc-objecten-kop { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-.cc-objecten-rechts { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; justify-content: flex-end; }
+/* The header of the object list: the title, All · None · Invert on the left above the checkboxes, the
+   search box on the right (wish Olaf 9-12-2026). */
+.cc-objecten-kop { display: flex; align-items: center; gap: 0.5rem 0.75rem; flex-wrap: wrap; }
+.cc-objecten-rechts { display: flex; align-items: center; gap: 0.6rem; margin-left: auto; }
 .cc-objecten-zoek.cdx-text-input { width: 11rem; min-width: 8rem; }
 .cc-objecten-zoek .cdx-text-input__input { min-height: 28px; padding-top: 2px; padding-bottom: 2px; font-size: var(--font-size-small, 0.875rem); }
 .cc-objecten-zoek-uitkomst { margin: 0 0 0.4rem; }
@@ -1275,7 +1279,6 @@ details.cdx-accordion.cc-versies-uitklap > summary { padding-top: 0.25rem; paddi
 .cc-lokaliseren-woord { display: grid; gap: 0.1rem; margin: 0.35rem 0; }
 /* A depicts item without an English label (SAM needs one), and the language of a name in another language. */
 /* A word in the AI-suggestions intro that jumps to its part below. */
-.cc-naar-deel { color: var(--color-progressive, #36c); }
 .cc-geen-engels { color: var(--color-warning, #ab7f2a); margin-right: 0.2rem; }
 /* "Prompt aanpassen" inside AI steering: a fold-out within the fold-out (wish Olaf). */
 .cc-pagina-prompt .cc-pagina-prompt, .cc-prompt-uitklap { margin-top: 0.5rem; border-top: 1px solid var(--cc-rand); }
@@ -1347,7 +1350,7 @@ details.cdx-accordion.cc-versies-uitklap > summary { padding-top: 0.25rem; paddi
 .cc-bulk-beschrijven .cc-bulk-velden > * + * { margin-top: 0.75rem; }
 .cc-bulk-beschrijven .cc-bulk-prompt { margin-top: 0.75rem; }
 /* "Select:" before All · None · Invert in the object list (wish Olaf). */
-.cc-objecten-alles { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 0.3rem; }
+.cc-objecten-alles { display: inline-flex; flex-wrap: wrap; column-gap: 0.3rem; }
 .cc-objecten-alles-links { white-space: nowrap; }
 /* A short list inside a small grey explanation (cc-uitleg). */
 .cc-uitleg-lijst { margin: 0.15rem 0 0; padding-left: 1.25rem; }
@@ -1671,5 +1674,15 @@ details.cc-ai-bijsturing .cdx-radio .cdx-label__label__text { font-size: var(--f
    than its label (wish Olaf 9-12-2026); last in the file, so it wins over the rules of the panels above. */
 .cc-marge .cc-klein, .cc-bulk-beschrijven .cc-marge .cc-klein, .cc-ai-sturing .cc-concept-links .cc-marge .cc-klein, details.cc-ai-bijsturing .cc-marge .cc-klein { font-size: var(--font-size-x-small, 0.75rem); }
 
-/* An earlier text read in the image keeps its lines, as the text itself (wish Olaf 9-12-2026). */
-.cc-pagina-beschrijving .cc-versie-waarde > .cc-geschiedenis-beschrijving { white-space: pre-line; }
+
+/* What the AI made, numbered over the parts of the AI suggestions (wish Olaf 9-12-2026). */
+.cc-deel-lijst { margin: 0.25rem 0 0.25rem; padding-left: 1.4rem; }
+.cc-deel-lijst li { margin: 0.1rem 0; }
+.cc-deel-lijst + .cc-deel-intro { margin-top: 0.1rem; }
+.cc-deel-lijst li::marker { content: counter(list-item) ") "; }
+
+/* The two blocks of the description window (description, text read in the image), each with its versions (wish Olaf 9-12-2026). */
+.cc-beschrijving-deel + .cc-beschrijving-deel { margin-top: 1.25rem; }
+
+/* An earlier text shown whole, with its lines (VersionValue.vue `full`, wish Olaf 9-12-2026). */
+.cc-versie-waarde.cc-versie-heel > .cc-geschiedenis-beschrijving { display: block; -webkit-line-clamp: unset; overflow: visible; white-space: pre-line; }

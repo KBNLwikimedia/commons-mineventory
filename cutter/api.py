@@ -457,29 +457,37 @@ def edit_inventory(mid, n):
 
 @api.get("/bestand/<mid>/pagina/<int:n>/inventaris/geschiedenis")
 def inventory_history(mid, n):
-    """Earlier descriptions of the image, newest first, and the earlier versions of the text read in and
-    under it, which have a list of their own (wish Olaf 9-12-2026). Free."""
+    """Earlier descriptions of the image (whole answers), newest first, and the earlier versions of the
+    text read in and under it, of the Dutch and of the English description, each a list of its own
+    (wish Olaf 9-12-2026): tekst_geschiedenis, nl_geschiedenis, en_geschiedenis. Free."""
     file = _page_file(mid, n)
-    return jsonify({"geschiedenis": _descriptions().inventory_history(file, n), "tekst_geschiedenis": _descriptions().page_text_history(file, n)})
+    return jsonify({"geschiedenis": _descriptions().inventory_history(file, n), **_descriptions().page_part_histories(file, n)})
 
 
-@api.delete("/bestand/<mid>/pagina/<int:n>/inventaris/tekst/geschiedenis")
-def delete_page_text_versions(mid, n):
-    """Delete all earlier versions of the text read in the image made by hand (the AI text stays). Free."""
-    return jsonify(_descriptions().forget_page_text_versions(_page_file(mid, n), n))
+def _page_part_routes(part):
+    """The routes for the earlier versions of one text of the description of the whole image with versions
+    of its own (beschrijving.PAGE_TEXT_PARTS: the text read in and under it, the Dutch and the English
+    description; wish Olaf 9-12-2026): delete all made by hand (the AI text stays), delete one (its
+    "bewaard_op"), and {"terugzetten": true} to undo the last delete. Free."""
+    base = f"/bestand/<mid>/pagina/<int:n>/inventaris/{part}/geschiedenis"
+
+    def delete_all(mid, n):
+        return jsonify(_descriptions().forget_page_part_versions(_page_file(mid, n), n, part))
+
+    def delete_one(mid, n, versie):
+        return jsonify(_descriptions().forget_page_part_versions(_page_file(mid, n), n, part, versie))
+
+    def restore_all(mid, n):
+        _want_restore()
+        return jsonify(_descriptions().restore_page_part_versions(_page_file(mid, n), n, part))
+
+    api.add_url_rule(base, f"page_{part}_delete_all_versions", delete_all, methods=["DELETE"])
+    api.add_url_rule(f"{base}/<versie>", f"page_{part}_delete_version", delete_one, methods=["DELETE"])
+    api.add_url_rule(base, f"page_{part}_restore_versions", restore_all, methods=["POST"])
 
 
-@api.delete("/bestand/<mid>/pagina/<int:n>/inventaris/tekst/geschiedenis/<versie>")
-def delete_page_text_version(mid, n, versie):
-    """Delete one earlier version of the text read in the image (its "bewaard_op"). Free."""
-    return jsonify(_descriptions().forget_page_text_versions(_page_file(mid, n), n, versie))
-
-
-@api.post("/bestand/<mid>/pagina/<int:n>/inventaris/tekst/geschiedenis")
-def restore_page_text_versions(mid, n):
-    """{"terugzetten": true}: undo the last delete of earlier texts read in the image. Free."""
-    _want_restore()
-    return jsonify(_descriptions().restore_page_text_versions(_page_file(mid, n), n))
+for _part in ("tekst", "nl", "en"):
+    _page_part_routes(_part)
 
 
 @api.post("/bestand/<mid>/pagina/<int:n>/inventaris/geschiedenis")
@@ -919,7 +927,9 @@ def _object_history_routes(part, name, forget, restore, version="versie"):
 _object_history_routes("bijschrift", "caption", lambda: _service().forget_caption_versions, lambda: _service().restore_caption_versions)
 _object_history_routes("aanvulling", "completion", lambda: _completions().forget_versions, lambda: _completions().restore_versions, version="sleutel")
 _object_history_routes("soort", "kind", lambda: _descriptions().forget_kind_versions, lambda: _descriptions().restore_kind_versions)
-for _part in ("onderwerp", "tekst_in_beeld", "tekst_rond_beeld"):  # texts with earlier versions of their own (TEXT_HISTORIES)
+# Texts with earlier versions of their own (OBJECT_TEXT_PARTS): the subject, the text in and around the image,
+# and the Dutch and the English description (wish Olaf 9-12-2026).
+for _part in ("onderwerp", "tekst_in_beeld", "tekst_rond_beeld", "beschrijving_nl", "beschrijving_en"):
     _object_history_routes(_part, f"text_{_part}", lambda part=_part: partial(_descriptions().forget_text_versions, part), lambda part=_part: partial(_descriptions().restore_text_versions, part))
 
 

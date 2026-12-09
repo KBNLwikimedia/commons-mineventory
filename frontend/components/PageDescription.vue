@@ -3,9 +3,10 @@
   overview): kind and summary in Dutch and English, and the text read in and
   under the image. As with a cut-out (Magnifier.vue): a pencil after each text
   to edit it in place, "Met de hand aangepast" with "Terug naar de AI-tekst",
-  "Ongedaan maken", and "Eerdere beschrijvingen": every version, by the AI or
-  by hand, to use again or to delete. All of this is free; asking the AI anew
-  and removing are events for the panel.
+  "Ongedaan maken". Each text (Dutch, English, the text read) has its own
+  earlier versions; "Eerdere beschrijvingen" holds the whole earlier AI
+  answers. All of this is free; asking the AI anew and removing are events
+  for the panel.
 -->
 <template>
   <div class="cc-pagina-beschrijving">
@@ -33,8 +34,13 @@
     <!-- Made with the four lengths, but the AI left this one empty: another message (asking anew helps). -->
     <!-- The name of the button is a link: it points at the button with a blue frame (wish Olaf 6-12-2026). -->
     <p v-if="lengthMissing" class="cc-uitleg cc-lengte-ontbreekt" role="note"><linked-text :text="lengthMissingText" :links="{ again: againLink }" /></p>
-    <div v-if="hasDescription || editing" class="cc-ai-resultaat">
-      <template v-for="group in GROUPS" :key="group.key">
+    <!-- Two blocks of the same build (wish Olaf 9-12-2026): the description (kind and summary, Dutch and
+         English), then the text read in and under the image; each in its own box, with under it what its
+         last change did (with Undo) and its own earlier versions, folded. -->
+    <template v-if="hasDescription || editing">
+    <section v-for="block in BLOCKS" :key="block.key" class="cc-beschrijving-deel">
+    <div v-if="blockShown(block)" class="cc-ai-resultaat">
+      <template v-for="group in block.groups" :key="group.key">
         <div v-if="editing === group.key" ref="editBox" class="cc-veld-bewerken">
           <cdx-field v-for="field in group.fields" :key="field">
             <template #label>{{ t(`page.field_${field}`) }}</template>
@@ -71,31 +77,22 @@
             <hand-edited :what="t(`page.group_${group.key}`)" />
             <back-to-default :disabled="busy" @click="backToAi(group)">{{ t("describe.back_to_ai") }}</back-to-default>
           </p>
-          <!-- The text read in and under the image has earlier versions of its own, folded right under it, as
-               with a cut-out (wish Olaf 9-12-2026); what the last change of it did, with Undo, above them. -->
-          <template v-if="group.key === 'tekst'">
-            <undo-message :note="textNote" />
-            <version-carousel v-if="textHistory.length" v-model:open="textHistoryOpen" :title="t('describe.tekst_in_beeld_history', { n: textHistory.length })" :items="textHistory" item-key="bewaard_op" :label="t('describe.tekst_in_beeld_history_short')" :delete-all-from="5" :disabled="busy" :kept="keptTextEntry" @use="useText" @delete="deleteText" @delete-all="deleteAllTexts">
-              <template #default="{ item }">
-                <version-value :text="readLines(item.tekst)" :meta="textMeta(item)" />
-              </template>
-            </version-carousel>
-          </template>
+          <!-- Saved, or back to the AI text: the outcome right under that text, with Undo (wish Olaf 9-12-2026). -->
+          <undo-message :note="groupNote(group.key)" />
         </div>
       </template>
     </div>
-    <p v-else class="cc-uitleg">{{ t("panel.part_none_beschrijving") }}</p>
-
-    <cdx-message v-if="error" type="error" :inline="true">{{ error }}</cdx-message>
-    <!-- What the last change did (texts saved, an earlier version used or deleted), with Undo. -->
-    <undo-message :note="note" />
-
-    <!-- Earlier descriptions of the image, to use again or to delete (free). -->
-    <cdx-accordion v-if="history.length" v-model="historyOpen" class="cc-beschrijving-blok" heading-level="h5">
-      <template #title>{{ t("describe.history", { n: history.length }) }}</template>
-      <template #description>{{ t("describe.history_short") }}</template>
-      <!-- One version at a time: Previous / Next, "2 of 5" and dots (VersionCarousel.vue). -->
-      <version-carousel :items="history" item-key="versie" :label="t('describe.history_short')" :disabled="busy" @use="use" @delete="remove">
+    <!-- The earlier versions of this text (wish Olaf 9-12-2026): the Dutch and the English description and
+         the text read in the image each have their own, to use again or to delete; the AI text stays. -->
+    <version-carousel v-if="partHistory[block.key].length" v-model:open="partOpen[block.key]" :title="t(`describe.${HISTORY_KEY[block.key]}_history`, { n: partHistory[block.key].length })" :items="partHistory[block.key]" item-key="bewaard_op" :label="t(`describe.${HISTORY_KEY[block.key]}_history_short`)" :delete-all-from="5" :disabled="busy" :kept="keptTextEntry" @use="(entry) => usePart(block.key, entry)" @delete="(entry) => deletePart(block.key, entry)" @delete-all="deleteAllParts(block.key)">
+      <template #default="{ item }">
+        <version-value :text="partText(block.key, item)" :meta="partMeta(block.key, item)" full />
+      </template>
+    </version-carousel>
+    <template v-if="block.key === 'en'">
+      <!-- Whole earlier answers (both languages, all four lengths), with what the last use or delete did. -->
+      <undo-message :note="note" />
+      <version-carousel v-if="history.length" v-model:open="historyOpen" :title="t('describe.history', { n: history.length })" :items="history" item-key="versie" :label="t('describe.history_short')" :disabled="busy" @use="use" @delete="remove">
         <template #default="{ item: entry }">
           <version-entry v-model:open="expanded[entry.versie]" :title="fullText(entry)" :meta="meta(entry)">
             <div class="cc-versie-veld">
@@ -109,7 +106,11 @@
           </version-entry>
         </template>
       </version-carousel>
-    </cdx-accordion>
+    </template>
+    </section>
+    </template>
+    <p v-else class="cc-uitleg">{{ t("panel.part_none_beschrijving") }}</p>
+    <cdx-message v-if="error" type="error" :inline="true">{{ error }}</cdx-message>
   </div>
 </template>
 
@@ -119,7 +120,7 @@ import BackToDefault from "./BackToDefault.vue";
 import CharCount from "./CharCount.vue";
 import { LIMITS } from "../limits.js";
 import { computed, inject, nextTick, reactive, ref, watch } from "vue";
-import { CdxAccordion, CdxButton, CdxField, CdxIcon, CdxMessage, CdxTextArea, CdxTextInput } from "@wikimedia/codex";
+import { CdxButton, CdxField, CdxIcon, CdxMessage, CdxTextArea, CdxTextInput } from "@wikimedia/codex";
 import { cdxIconTrash } from "@wikimedia/codex-icons";
 import { del, errorText, get, pagePath, patch, put } from "../api.js";
 import { fitToText } from "../autosize.js";
@@ -178,6 +179,12 @@ const GROUPS = [
   { key: "en", fields: ["paginasoort_en", "samenvatting_en"] },
   { key: "tekst", fields: ["tekst"], long: true },
 ];
+// The blocks of the window: the Dutch and the English description and the text read in the image,
+// each with its own earlier versions (wish Olaf 9-12-2026).
+const BLOCKS = GROUPS.map((group) => ({ key: group.key, groups: [group] }));
+// The words for the earlier versions of each block (describe.<key>_history…).
+const HISTORY_KEY = { nl: "lang_nl", en: "lang_en", tekst: "tekst_in_beeld" };
+const blockShown = (block) => block.groups.some((g) => editing.value === g.key || g.fields.some((f) => props.inventory[f]));
 const base = computed(() => `${pagePath(props.mid, props.n)}/inventaris`);
 const hasDescription = computed(() => FIELDS.some((f) => props.inventory[f]));
 // The slider on a length this description does not have (asked before 0.39.0): ask anew for all four.
@@ -219,81 +226,116 @@ const CAPTION_MAX = 250;
 const captionField = (field) => props.inventory?.beschrijvingsniveau === "caption" && field.startsWith("samenvatting");
 const captionLength = (field) => (draft.value[field] || "").split(/\s+/).filter(Boolean).join(" ").length;
 const captionTooLong = computed(() => Object.keys(draft.value).some((f) => captionField(f) && captionLength(f) > CAPTION_MAX));
+// The outcome right under the text that was edited (wish Olaf 9-12-2026), as for going back to the AI.
 function save() {
-  if (changed.value && !captionTooLong.value) saveTexts({ ...draft.value });
+  if (changed.value && !captionTooLong.value) saveTexts({ ...draft.value }, groupNote(editing.value));
 }
 
 // The message after a change (undo.js); "Ongedaan maken" puts back the texts as they were.
 const note = useUndoMessage(t);
 watch(() => [props.mid, props.n], () => note.clear());
 const current = () => Object.fromEntries(FIELDS.map((f) => [f, props.inventory[f] || ""]));
-async function saveTexts(texts) {
+// `where`: the message that says what happened (the general one, or the one under a text); `done`: its words.
+async function saveTexts(texts, where = note, done = t("describe.saved_edit")) {
   const before = current();
   const path = base.value;
   error.value = "";
   try {
     emit("changed", (await patch(path, texts)).inventaris);
     cancel();
-    note.show("success", t("describe.saved_edit"), async () => emit("changed", (await patch(path, before)).inventaris));
+    where.show("success", done, async () => emit("changed", (await patch(path, before)).inventaris));
   } catch (e) {
     error.value = errorText(t, e);
   }
 }
+// One message per text, right under it: what saving it or going back to its AI text did, made when first needed.
+const groupNotes = {};
+const groupNote = (key) => (groupNotes[key] ||= useUndoMessage(t));
+watch(() => [props.mid, props.n], () => Object.values(groupNotes).forEach((n) => n.clear()));
 // Changed by hand, per text, each with its own way back (wish Olaf 6-12-2026).
 const groupEdited = (group) => group.fields.some((f) => f in (props.inventory.ai_origineel || {}));
 function backToAi(group) {
   const original = props.inventory.ai_origineel || {};
-  saveTexts({ ...current(), ...Object.fromEntries(group.fields.filter((f) => f in original).map((f) => [f, original[f]])) });
+  saveTexts({ ...current(), ...Object.fromEntries(group.fields.filter((f) => f in original).map((f) => [f, original[f]])) }, groupNote(group.key), t("describe.back_to_ai_done"));
 }
 
-// Earlier descriptions: reloaded whenever the overview changes (free).
+// Earlier descriptions (whole answers) and the earlier versions of each text: reloaded whenever the
+// overview changes (free).
 const history = ref([]);
 const historyOpen = ref(false);
-// The earlier texts read in the image, a list of their own (wish Olaf 9-12-2026), from the same answer.
-const textHistory = ref([]);
-const textHistoryOpen = ref(false);
+const PARTS = GROUPS.map((group) => group.key);
+const partHistory = reactive(Object.fromEntries(PARTS.map((part) => [part, []])));
+const partOpen = reactive(Object.fromEntries(PARTS.map((part) => [part, false])));
+const showPart = (part) => (answer) => (partHistory[part] = answer[`${part}_geschiedenis`] || []);
 async function loadHistory() {
   try {
     const answer = await get(`${base.value}/geschiedenis`);
     history.value = answer.geschiedenis;
-    textHistory.value = answer.tekst_geschiedenis || [];
+    PARTS.forEach((part) => showPart(part)(answer));
   } catch {
     history.value = [];
-    textHistory.value = [];
+    PARTS.forEach((part) => (partHistory[part] = []));
   }
 }
 
-// An earlier text: use it again (a hand edit; the one now goes into the list), delete one or all
-// made by hand; the text of the AI answer always stays ("blijft"). Each with Undo (undo.js).
-const textNote = useUndoMessage(t);
-watch(() => [props.mid, props.n], () => textNote.clear());
+// An earlier version of one text: use it again (a hand edit; the one now goes into the list), delete one
+// or all made by hand; the text of the AI answer always stays ("blijft"). Each with Undo (undo.js), the
+// message right under that text. A version of a language belongs to a length: using it shows that length.
 const keptTextEntry = (entry) => (entry.blijft ? t("version.kept_ai") : "");
-const textMeta = (item) => `${t(item.door === "gebruiker" ? "describe.text_by_hand" : "describe.text_by_ai")} · ${t("kinds.replaced_at", { time: time(item.bewaard_op) })}`;
-async function useText(entry) {
-  const before = props.inventory.tekst || "";
+const fieldsOf = (part) => GROUPS.find((group) => group.key === part).fields;
+function partText(part, entry) {
+  if (part === "tekst") return readLines(entry.tekst);
+  return fieldsOf(part).map((f) => entry[f]).filter(Boolean).join(" — ");
+}
+function partMeta(part, entry) {
+  const who = t(entry.door === "gebruiker" ? "describe.text_by_hand" : "describe.text_by_ai");
+  const length = part !== "tekst" && entry.beschrijvingsniveau ? t(`descdetail.${entry.beschrijvingsniveau}`) : "";
+  return [who, length, t("kinds.replaced_at", { time: time(entry.bewaard_op) })].filter(Boolean).join(" · ");
+}
+// The texts of `part` at `level` now: the one shown, else the one kept with that length.
+function partNow(part, level) {
+  const now = Object.fromEntries(fieldsOf(part).map((f) => [f, props.inventory[f] || ""]));
+  if (part === "tekst" || !level || level === props.inventory.beschrijvingsniveau) return now;
+  const summary = fieldsOf(part)[1];
+  return { ...now, [summary]: props.inventory.beschrijvingen?.[level]?.[part] || "" };
+}
+async function usePart(part, entry) {
+  const shown = props.inventory.beschrijvingsniveau;
+  const level = part !== "tekst" && entry.beschrijvingsniveau && props.inventory.beschrijvingen?.[entry.beschrijvingsniveau] ? entry.beschrijvingsniveau : null;
+  const atLevel = level ? { beschrijvingsniveau: level } : {};
+  const before = { ...atLevel, ...partNow(part, level) };
   const path = base.value;
+  const where = groupNote(part);
   try {
-    emit("changed", (await patch(path, { tekst: entry.tekst })).inventaris);
-    textNote.show("success", t("feedback.version_used"), async () => emit("changed", (await patch(path, { tekst: before })).inventaris));
+    emit("changed", (await patch(path, { ...atLevel, ...Object.fromEntries(fieldsOf(part).map((f) => [f, entry[f] || ""])) })).inventaris);
+    where.show("success", t("feedback.version_used"), async () => {
+      let answer = await patch(path, before);
+      if (level && shown && shown !== level) answer = await patch(path, { beschrijvingsniveau: shown });
+      emit("changed", answer.inventaris);
+    });
   } catch (e) {
-    textNote.show("error", errorText(t, e));
+    where.show("error", errorText(t, e));
   }
 }
-const textPath = () => `${base.value}/tekst/geschiedenis`;
-const showTexts = (answer) => (textHistory.value = answer.tekst_geschiedenis || []);
-async function deleteText(entry) {
+const partPath = (part) => `${base.value}/${part}/geschiedenis`;
+async function deletePart(part, entry) {
+  const words = HISTORY_KEY[part];
+  const where = groupNote(part);
   await removeVersions({
-    ask: () => confirmDeleteVersion(t("describe.tekst_in_beeld_history_delete", { time: time(entry.bewaard_op) }), t, readLines(entry.tekst)),
-    path: textPath(), version: entry.bewaard_op, show: showTexts, note: textNote,
-    done: t("describe.tekst_in_beeld_history_deleted", { name: entry.tekst }), onError: (e) => textNote.show("error", errorText(t, e)),
+    ask: () => confirmDeleteVersion(t(`describe.${words}_history_delete`, { time: time(entry.bewaard_op) }), t, partText(part, entry)),
+    path: partPath(part), version: entry.bewaard_op, show: showPart(part), note: where,
+    done: t(`describe.${words}_history_deleted`, { name: part === "tekst" ? entry.tekst : entry[fieldsOf(part)[1]] || entry[fieldsOf(part)[0]] }),
+    onError: (e) => where.show("error", errorText(t, e)),
   });
 }
-async function deleteAllTexts() {
-  const n = textHistory.value.filter((entry) => !entry.blijft).length;
+async function deleteAllParts(part) {
+  const words = HISTORY_KEY[part];
+  const where = groupNote(part);
+  const n = partHistory[part].filter((entry) => !entry.blijft).length;
   await removeVersions({
-    ask: () => confirmDeleteAllVersions(t("describe.tekst_in_beeld_history_delete_all", { n }), t, n, textHistory.value.length - n),
-    path: textPath(), show: showTexts, note: textNote,
-    done: t("describe.tekst_in_beeld_history_deleted_all", { n }), onError: (e) => textNote.show("error", errorText(t, e)),
+    ask: () => confirmDeleteAllVersions(t(`describe.${words}_history_delete_all`, { n }), t, n, partHistory[part].length - n),
+    path: partPath(part), show: showPart(part), note: where,
+    done: t(`describe.${words}_history_deleted_all`, { n }), onError: (e) => where.show("error", errorText(t, e)),
   });
 }
 watch(() => [props.mid, props.n, props.inventory], loadHistory, { immediate: true });
@@ -320,7 +362,7 @@ async function remove(entry) {
     ask: () => confirmDeleteVersion(versionDeleteQuestion(t, entry, time), t, [kind, text].filter(Boolean).join("\n")),
     path: `${base.value}/geschiedenis`, version: entry.versie,
     show: (answer) => (history.value = answer.geschiedenis), note,
-    done: t("feedback.version_deleted_which", { subject: kind || "", when: versionWhen(t, entry, time) }),
+    done: t(kind ? "feedback.version_deleted_which" : "feedback.version_deleted_when", { subject: kind, when: versionWhen(t, entry, time) }),
     onError: (e) => (error.value = errorText(t, e)),
   });
 }

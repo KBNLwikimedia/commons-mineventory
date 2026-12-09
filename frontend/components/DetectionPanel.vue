@@ -43,7 +43,7 @@
           {{ t("panel.regions_button", { n: regionCount }) }}
         </cdx-button>
         <busy-note v-if="busy && where === 'commons'" :message="t('busy.commons')" />
-        <result-message v-if="lastResult && resultAt === 'commons' && !busy" v-bind="resultProps(lastResult)" :busy="busy" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
+        <result-message v-if="lastResult && resultAt === 'commons' && !busy" v-bind="resultProps(lastResult)" :busy="busy" @try-search="trySearch(lastResult)" @try-point="tryPoint" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
       </cdx-accordion>
 
       <!-- (3) Depicts without a position: a chip per item; a click lets SAM find it (paid),
@@ -126,7 +126,7 @@
           </div>
         </div>
         <busy-note v-if="busy && where === 'commons-depicts'" :message="t('busy.sam')" />
-        <result-message v-if="lastResult && resultAt === 'commons-depicts' && !busy" v-bind="resultProps(lastResult)" :busy="busy" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
+        <result-message v-if="lastResult && resultAt === 'commons-depicts' && !busy" v-bind="resultProps(lastResult)" :busy="busy" @try-search="trySearch(lastResult)" @try-point="tryPoint" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
       </cdx-accordion>
     </cdx-accordion>
 
@@ -145,18 +145,8 @@
           <li>{{ t("panel.suggestions_intro_terms") }}</li>
         </ul>
       </div>
-      <div v-else class="cc-uitleg cc-sectie-intro">
-        {{ t("panel.suggestions_done") }}
-        <ul class="cc-uitleg-lijst">
-          <!-- The word in [brackets] jumps to its part below and opens it (wish Olaf 13-11-2026). -->
-          <li v-for="line in madeLines" :key="line.text">
-            <template v-for="(piece, k) in linkPieces(line.text)" :key="k">
-              <a v-if="piece.link" href="#" class="cc-naar-deel" @click.prevent="showPart(line.part)">{{ piece.text }}</a>
-              <template v-else>{{ piece.text }}</template>
-            </template>
-          </li>
-        </ul>
-      </div>
+      <!-- What the AI made is said in each part, right under its heading (wish Olaf 9-12-2026). -->
+      <p v-else class="cc-uitleg cc-sectie-intro">{{ t("panel.suggestions_done") }}</p>
       <!-- In the order of the work: (1) ask the AI what is on the image (one call), (2) its
            description, (3) the search terms: find where those things are, and what was found.
            Each part can be asked again (a call for that part only) or removed on its own.
@@ -177,6 +167,11 @@
              work on the image next to it (wish Olaf 9-12-2026, option A). -->
         <cdx-accordion v-model="open.beschrijving" class="cc-deel-uitklap" heading-level="h4" data-deel="beschrijving">
           <template #title>{{ t("panel.part_title_beschrijving") }}</template>
+          <!-- Numbered over the parts: 1 and 2 here, the search terms go on with 3 (wish Olaf 9-12-2026). -->
+          <ol v-if="madeOf('beschrijving').length" class="cc-uitleg cc-deel-lijst">
+            <li v-for="line in madeOf('beschrijving')" :key="line.text">{{ line.text }}</li>
+          </ol>
+          <p v-if="madeOf('beschrijving').length" class="cc-uitleg cc-deel-intro"><em-text :text="t('panel.suggestions_done_window')" /></p>
           <p v-if="descriptionLine" class="cc-ai-resultaat cc-beschrijving-regel"><span class="cc-beschrijving-kort">{{ descriptionLine }}</span> <ai-badge kind="pagina" :model="(inventory.delen?.beschrijving || inventory).model" :edited="Boolean(inventory.bewerkt)" /></p>
           <p v-else class="cc-uitleg">{{ t("panel.part_none_beschrijving") }}</p>
           <!-- The same size as the buttons of the search terms below it (wish Olaf 9-12-2026). -->
@@ -223,6 +218,9 @@
         <!-- (3) The search terms. -->
         <cdx-accordion v-model="open.zoektermen" class="cc-deel-uitklap" heading-level="h4" data-deel="zoektermen">
           <template #title>{{ t("panel.part_title_zoektermen") }}</template>
+          <ol class="cc-uitleg cc-deel-lijst" :start="madeOf('beschrijving').length + 1">
+            <li v-for="line in madeOf('zoektermen')" :key="line.text">{{ line.text }}</li>
+          </ol>
         <!-- First what makes the search terms (the level of detail, asking anew, removing), compact
              on one line; under it the terms themselves, the result of that (wish Olaf). -->
         <div class="cc-termen-bron">
@@ -242,8 +240,8 @@
           <!-- Two blocks (wish Olaf): first what the AI saw that Commons already depicts, as
                buttons that do nothing (locate those under From Commons); then what the AI adds. -->
           <template v-if="commonsTerms.length">
-            <p class="cc-termen-kop">{{ t("panel.terms_on_commons_title", { n: commonsTerms.length }) }}</p>
-            <p class="cc-uitleg cc-termen-uitleg"><em-text :text="t('panel.terms_on_commons_help')" /></p>
+            <h5 class="cc-termen-kop">{{ t("panel.terms_on_commons_title", { n: commonsTerms.length }) }}</h5>
+            <p class="cc-uitleg cc-termen-uitleg"><linked-text :text="t('panel.terms_on_commons_help')" :links="{ commons: { href: '#', label: t('panel.terms_on_commons_link'), onClick: showCommonsDepicts } }" /></p>
             <div class="cc-knoppen">
               <!-- The name of the item on Commons ("stairs"), not the AI's word ("staircase"): one thing per chip (wish Olaf). -->
               <span v-for="term in commonsTerms" :key="term.en" class="cc-term cc-term-vast" :class="{ 'cc-term-gevonden': commonsTermCount(term) > 0 }">
@@ -253,7 +251,7 @@
                 </cdx-button>
               </span>
             </div>
-            <p class="cc-termen-kop">{{ t("panel.terms_new_title", { n: newTerms.length }) }}</p>
+            <h5 class="cc-termen-kop">{{ t("panel.terms_new_title", { n: newTerms.length }) }}</h5>
           </template>
           <p v-if="!newTerms.length" class="cc-uitleg"><em-text :text="t('panel.terms_new_none')" /></p>
           <!-- What the terms are for: finding where on the image each thing is. -->
@@ -307,7 +305,7 @@
             <button type="button" class="cc-link" @click="showPointOrDraw">{{ t("panel.point_or_draw") }}</button>.
           </p>
           <busy-note v-if="busy && where === 'suggestions'" :message="t('busy.sam')" />
-          <result-message v-if="lastResult && resultAt === 'suggestions' && !busy" v-bind="resultProps(lastResult)" :busy="busy" :other-ways="isNone(lastResult)" @try-search="trySearch(lastResult)" @try-point="tryPoint" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
+          <result-message v-if="lastResult && resultAt === 'suggestions' && !busy" v-bind="resultProps(lastResult)" :busy="busy" @try-search="trySearch(lastResult)" @try-point="tryPoint" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
           <!-- What of these suggestions is on the image now, and what went to the trash. -->
           <p class="cc-status">
             {{ t("panel.suggestions_found", { n: suggestionTotals.found, terms: suggestionTotals.terms, total: newTerms.length }) }}
@@ -327,7 +325,7 @@
         <cdx-button type="submit" action="progressive" :disabled="busy || !cleanText(prompt)">{{ t("panel.search_button") }}</cdx-button>
       </form>
       <busy-note v-if="busy && where === 'search'" :message="t('busy.sam')" />
-      <result-message v-if="lastResult && resultAt === 'search' && !busy" v-bind="resultProps(lastResult)" :busy="busy" :other-ways="isNone(lastResult)" :search-link="false" @try-point="tryPoint" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
+      <result-message v-if="lastResult && resultAt === 'search' && !busy" v-bind="resultProps(lastResult)" :busy="busy" except="search" @try-point="tryPoint" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
       <p class="cc-uitleg">{{ t("panel.search_help") }} {{ cost(1) }}</p>
       <!-- Rename to link (wish Olaf): only when the file has depicts items without a region. -->
       <p v-if="commonsDepicts.length" class="cc-uitleg"><em-text :text="t('panel.search_rename_tip')" /></p>
@@ -351,7 +349,7 @@
         </label>
         <p class="cc-uitleg">{{ t("panel.point_help") }} <template v-if="hints.point.trim()">{{ t("panel.point_hint_help", { hint: hints.point.trim() }) }} </template>{{ cost(1) }}</p>
         <busy-note v-if="busy && where === 'point'" :message="t('busy.sam')" />
-        <result-message v-if="lastResult && resultAt === 'point' && !busy && lastResult.modus === 'punt'" v-bind="resultProps(lastResult)" :busy="busy" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
+        <result-message v-if="lastResult && resultAt === 'point' && !busy && lastResult.modus === 'punt'" v-bind="resultProps(lastResult)" :busy="busy" except="point" @try-search="trySearch(lastResult)" @try-point="tryPoint" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
       </div>
       </cdx-accordion>
       <cdx-accordion v-model="open.tekenen" class="cc-deel-uitklap" heading-level="h4">
@@ -367,7 +365,7 @@
         </label>
         <p class="cc-uitleg">{{ t("panel.draw_help") }} <template v-if="hints.draw.trim()">{{ t("panel.draw_hint_help", { hint: hints.draw.trim() }) }} {{ cost(1) }}</template><template v-else>{{ t("panel.free") }}</template></p>
         <busy-note v-if="busy && where === 'draw'" :message="t('busy.sam')" />
-        <result-message v-if="lastResult && resultAt === 'point' && !busy && lastResult.modus === 'rechthoek'" v-bind="resultProps(lastResult)" :busy="busy" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" @undo="emit('undo-result', lastResult)" />
+        <result-message v-if="lastResult && resultAt === 'point' && !busy && lastResult.modus === 'rechthoek'" v-bind="resultProps(lastResult)" :busy="busy" except="draw" @try-search="trySearch(lastResult)" @try-point="tryPoint" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" @undo="emit('undo-result', lastResult)" />
       </div>
       </cdx-accordion>
     </cdx-accordion>
@@ -406,6 +404,7 @@
 </template>
 
 <script setup>
+import { askConfirm } from "../confirm.js";
 import FileDialogHeader from "./FileDialogHeader.vue";
 import { useDebounce } from "../timing.js";
 import LinkedText from "./LinkedText.vue";
@@ -806,23 +805,23 @@ const descriptionLine = computed(() => {
   const text = en ? inv.samenvatting_en || inv.samenvatting : inv.samenvatting || inv.samenvatting_en;
   return [kind, text].filter(Boolean).join(" — ");
 });
+// Said under the heading of its own part (wish Olaf 9-12-2026); no description: the part says so itself.
 const madeLines = computed(() => {
   const inv = props.inventory || {};
   const lengths = LENGTHS.filter((level) => inv.beschrijvingen?.[level]).length || (inv.samenvatting || inv.paginasoort ? 1 : 0);
-  const description = lengths === 4 ? t("panel.suggestions_done_description") : lengths ? t("panel.suggestions_done_description_some", { n: lengths }) : t("panel.suggestions_done_no_description");
+  const description = lengths === 4 ? t("panel.suggestions_done_description") : lengths ? t("panel.suggestions_done_description_some", { n: lengths }) : "";
   const n = inv.zoektermen?.length || 0;
   const terms = !n
     ? t("panel.suggestions_done_no_terms")
     : `${n === 1 ? t("panel.suggestions_done_terms_one") : t("panel.suggestions_done_terms", { n })} ${t(suggestionTotals.value.found ? "panel.suggestions_done_terms_found" : "panel.suggestions_done_terms_none_found")}`;
   return [
-    { text: description, part: "beschrijving" },
+    description ? { text: description, part: "beschrijving" } : null,
     // The text from the image is shown with the description; no text, no line (wish Olaf 1-12-2026).
     inv.tekst ? { text: t("panel.suggestions_done_text"), part: "beschrijving" } : null,
     { text: terms, part: "zoektermen" },
   ].filter(Boolean);
 });
-// "a [word] here" → pieces, the bracketed one a link.
-const linkPieces = (text) => String(text).split(/(\[[^\]]+\])/).filter(Boolean).map((piece) => (piece.startsWith("[") && piece.endsWith("]") ? { text: piece.slice(1, -1), link: true } : { text: piece, link: false }));
+const madeOf = (part) => madeLines.value.filter((line) => line.part === part);
 // Open a part of the AI suggestions and bring it into view.
 // From the window "Structured data": an item on Commons not located yet. Close the window and
 // open "From Commons > Depicts", where a click on its chip lets SAM find it (wish Olaf 15-11-2026).
@@ -934,16 +933,23 @@ function resultAlso(result) {
 // The objects found hits were merged into, as a bulleted list under the message (wish Olaf).
 const mergedInto = (result) => (result && result.merged && result.holders) || [];
 // Everything the outcome message of a section shows (ResultMessage.vue), in one place.
-const resultProps = (result) => ({ result, type: resultType(result), text: resultText(result), also: resultAlso(result), merged: mergedInto(result) });
+// With the other ways to get the object when nothing was found (wish Olaf 9-12-2026).
+const resultProps = (result) => ({ result, type: resultType(result), text: resultText(result), also: resultAlso(result), merged: mergedInto(result), otherWays: isNone(result) });
 
-// A search with terms that found nothing (not "from Commons", pointing or drawing).
+// Nothing came of it: a search or a location with terms (also of an item from Commons) that found
+// nothing, a click that hit nothing, or a hint not found in a drawn rectangle.
 function isNone(result) {
-  return Boolean(result) && !result.fout && result.modus === "prompt" && !result.found && !result.excluded && !result.merged && !result.inGroup && !result.inTrash && !result.hidden && !result.restored;
+  if (!result || result.fout || result.undone) return false;
+  if (result.modus === "punt") return result.outcome === "niets";
+  if (result.modus === "rechthoek") return Boolean(result.hint) && !result.gevonden;
+  return Boolean(result.prompt) && !result.found && !result.excluded && !result.merged && !result.inGroup && !result.inTrash && !result.hidden && !result.restored;
 }
 // After nothing was found: open Search with the term filled in, ready to change it.
 async function trySearch(result) {
   setOpen("search", true);
-  prompt.value = result.prompt.split(",").length === 1 ? result.prompt.trim() : "";
+  // The term of a search, else the hint of a click or a rectangle (in English for the AI if you like).
+  const words = result.prompt || result.hint || "";
+  prompt.value = words.split(",").length === 1 ? words.trim() : "";
   await nextTick();
   pointTo(document.querySelector(".cc-zoek"), { where: "center" });
   document.querySelector(".cc-zoek input")?.select();
@@ -951,20 +957,36 @@ async function trySearch(result) {
 // Or open Point or draw with that way switched on at once: click the object, or draw around it.
 // Only unfold Point or draw and scroll to it, no way switched on (link under 'Depicts, without a region').
 // Open the AI suggestions and bring them into view.
-async function showSuggestions() {
-  setOpen("suggestions", true);
+// A link that jumps to a section (wish Olaf 9-12-2026): a section locked shut cannot open, so first a
+// question that says so, with taking the lock off as the way on; "Annuleren" leaves it as it is.
+const SECTION_TITLES = { commons: "panel.from_commons", suggestions: "panel.suggestions", search: "panel.search", point: "panel.point_or_draw", tocommons: "panel.to_commons" };
+async function openForJump(key) {
+  if (locks[key] === false) {
+    const section = t(SECTION_TITLES[key]);
+    const go = await askConfirm(t("panel.locked_jump", { section }), { title: t("panel.locked_jump_title"), go: t("panel.locked_jump_go") });
+    if (!go) return false;
+    toggleLock(key);
+  }
+  setOpen(key, true);
   await nextTick();
+  return true;
+}
+// "Uit Commons > Beeldt af", from the search terms that are on Commons already.
+async function showCommonsDepicts() {
+  if (!(await openForJump("commons"))) return;
+  await showPart("beeldtaf");
+}
+async function showSuggestions() {
+  if (!(await openForJump("suggestions"))) return;
   pointTo(document.getElementById("cc-ai-suggesties"), { where: "start", focus: false });
 }
 // Open Search and put the cursor in its field, keeping what is typed there.
 async function showSearch() {
-  setOpen("search", true);
-  await nextTick();
+  if (!(await openForJump("search"))) return;
   pointTo(document.querySelector(".cc-zoek"), { where: "center" });
 }
 async function showPointOrDraw() {
-  setOpen("point", true);
-  await nextTick();
+  if (!(await openForJump("point"))) return;
   pointTo(document.querySelector(".cc-sectie-aanwijzen"), { where: "center", focus: false });
 }
 async function tryPoint(mode = "point") {

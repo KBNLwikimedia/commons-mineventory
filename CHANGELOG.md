@@ -5,6 +5,27 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-09
+
+### Toegevoegd
+
+- De Nederlandse en de Engelse beschrijving van de hele afbeelding hebben elk hun eigen eerdere versies, onder die tekst (*Eerdere versies van de Nederlandse beschrijving*, *… van de Engelse beschrijving*), met *Deze gebruiken*, *Deze verwijderen* en *Ongedaan maken*, en elk hun eigen *Terug naar de AI-tekst*. Een versie hoort bij de lengte waarin hij gemaakt is; *Deze gebruiken* zet de schuif op die lengte. De tekst van de AI blijft altijd bewaard. Een aanpassing met de hand maakt geen nieuwe hele versie meer: *Eerdere beschrijvingen* houdt alleen de hele AI-antwoorden (beide talen, alle vier de lengtes). Bestaande versies die met de hand gemaakt zijn, worden eenmalig per taal overgenomen en blijven ook in *Eerdere beschrijvingen* staan, zodat er niets verloren gaat (besluit Olaf 9-12-2026, optie A). Nieuwe routes `…/inventaris/nl/geschiedenis` en `…/inventaris/en/geschiedenis`; de GET van `…/inventaris/geschiedenis` geeft ook `nl_geschiedenis` en `en_geschiedenis`.
+- Ook bij een uitsnede heeft de Nederlandse en de Engelse beschrijving elk eigen eerdere versies, onder de beschrijving in het uitsnedevenster, met de lengte waar ze bij horen. Een aanpassing van de tekst maakt geen nieuwe versie in *Eerdere beschrijvingen* meer; alleen een andere naam doet dat nog. Bestaande versies die met de hand gemaakt zijn, worden eenmalig per taal overgenomen (Olaf 9-12-2026). Nieuwe routes `…/objecten/{id}/beschrijving_nl/geschiedenis` en `…/beschrijving_en/geschiedenis`; het object heeft `beschrijving_nl_geschiedenis` en `beschrijving_en_geschiedenis`.
+
+### Gewijzigd
+
+- *AI-suggesties voor deze afbeelding*: wat de AI maakte, staat niet meer als opsomming bovenaan, maar genummerd (1), 2), 3), doorlopend over de onderdelen) onder de kop van elk onderdeel: bij *Beschrijving van de afbeelding* de lengtes en de gelezen tekst, met de zin dat je ze in een eigen venster leest en bewerkt; bij *Zoeken en objecten detecteren* het aantal zoektermen en wat ermee gevonden is (Olaf 9-12-2026).
+- De groepen zoektermen *Staat al op Commons* en *Nieuw, nog niet op Commons* zijn `h5` en een Codex-maat kleiner (12px) dan de kop *Zoeken en objecten detecteren* (14px), waaronder ze vallen; eerst waren ze even groot (Olaf 9-12-2026).
+- Het venster *Beschrijving van de afbeelding* heeft twee gelijke blokken: de beschrijving met direct eronder *Eerdere beschrijvingen*, en de tekst in en onder de afbeelding met *Eerdere versies van de tekst*; elk in een eigen kader, met de melding van de laatste wijziging en een ingeklapte carrousel (Olaf 9-12-2026).
+- *Uit Commons > Beeldt af* in de uitleg bij *Staat al op Commons* is een link die naar dat blok springt. Staat een blok dicht op slot, dan zegt een venster dat de app er niet naartoe kan springen, met *Slot eraf en ernaartoe*; dat geldt nu voor alle links die naar een sectie springen (*Zoeken*, *Aanwijzen of tekenen*, *AI-suggesties*, *Uit Commons*) (Olaf 9-12-2026).
+- Bij lokaliseren (een zoekterm, alle items, zoeken, aanwijzen of tekenen) klappen *Beeld* en *Gevonden objecten (uitsneden)* vanzelf open als ze ingeklapt waren, zodat je ziet waar het gevonden object staat; na herladen staan ze weer zoals je ze zelf zette (Olaf 9-12-2026).
+- Een eerdere versie van een tekst (de tekst in en onder de afbeelding, en bij een uitsnede het onderwerp en de tekst in en rond het beeld) staat helemaal in de carrousel, met zijn regels; eerst werd hij na twee regels afgekapt (`VersionValue.vue` met `full`, Olaf 9-12-2026).
+- *Terug naar de AI-tekst* in het venster *Beschrijving van de afbeelding* zegt *Tekst teruggezet naar de AI-versie*, met *Ongedaan maken*, direct onder de tekst die terugging: de Nederlandse of Engelse beschrijving, of de tekst in en onder de afbeelding; eerst kwam één algemene melding onder het hele blok (Olaf 9-12-2026).
+- Ook *Tekst opgeslagen* na een aanpassing met de hand staat direct onder de aangepaste tekst, niet meer onder het blok van de beschrijving (Olaf 9-12-2026).
+- In een groene melding staat een geciteerde tekst, beschrijving, onderwerp of bijschrift cursief, in plaats van tussen aanhalingstekens (Olaf 9-12-2026).
+- Vindt iets niets, dan noemt de gele melding steeds de andere manieren om het object te krijgen, als links naar hun blok, zonder de manier die je net probeerde: na zoeken of lokaliseren (ook van een item uit *Uit Commons > Beeldt af*) *Zoeken*, *Aanwijzen* en *Rechthoek tekenen*; na aanwijzen zoeken en tekenen; na een rechthoek met een hint die niet gevonden werd zoeken en aanwijzen. Zoeken vult de zoekterm of de hint alvast in (Olaf 9-12-2026).
+- In de kop van *Objecten* staat *Vinkjes selecteren: Alle · Geen · Omkeren* links, boven de vinkjes, en het zoekveld rechts (Olaf 9-12-2026).
+
 ## [0.62.0] - 2026-12-09
 
 ### Toegevoegd

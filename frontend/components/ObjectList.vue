@@ -3,10 +3,8 @@
   <section ref="root" class="cc-objecten">
     <header class="cc-objecten-kop">
       <h3>{{ t("objects.title") }} <small>({{ objects.length }})</small></h3>
-      <!-- The search box (slot "search", from the app) on one line with All · None · Invert (wish Olaf);
-           outside the v-if, so it stays when a search finds nothing. -->
-      <div class="cc-objecten-rechts">
-      <slot name="search" />
+      <!-- All · None · Invert on the left, above the checkboxes they set; the search box (slot "search", from
+           the app) on the right (wish Olaf 9-12-2026), outside the v-if, so it stays when a search finds nothing. -->
       <span v-if="objects.length > 1" class="cc-objecten-alles">
         <span class="cc-objecten-selecteer">{{ t("objects.select_label") }}</span>
         <tick-links
@@ -17,6 +15,8 @@
           @invert="emit('select', objects.filter((o) => o.status !== 'uitgesloten' && o.status !== 'geselecteerd').map((o) => o.id))"
         />
       </span>
+      <div class="cc-objecten-rechts">
+        <slot name="search" />
       </div>
     </header>
     <slot name="under-header" />

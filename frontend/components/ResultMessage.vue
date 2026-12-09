@@ -16,13 +16,14 @@
     <ul v-if="merged.length" class="cc-melding-lijst" :aria-label="t('panel.result_merged_into')">
       <li v-for="name in merged" :key="name">{{ name }}</li>
     </ul>
-    <!-- Nothing found: the other ways to get the object, as links to their sections. -->
+    <!-- Nothing found: every other way to get the object, as links to their sections (wish Olaf 9-12-2026:
+         after searching, locating, pointing and drawing alike); the way just tried is left out. -->
     <template v-if="otherWays">
       {{ t("panel.result_none_next") }}
       <ul class="cc-andere-weg">
-        <li v-if="searchLink"><button type="button" class="cc-link" @click="emit('try-search')">{{ t("panel.result_try_search") }}</button></li>
-        <li><button type="button" class="cc-link" @click="emit('try-point', 'point')">{{ t("panel.result_try_point") }}</button></li>
-        <li><button type="button" class="cc-link" @click="emit('try-point', 'draw')">{{ t("panel.result_try_draw") }}</button></li>
+        <li v-if="except !== 'search'"><button type="button" class="cc-link" @click="emit('try-search')">{{ t(result.prompt ? "panel.result_try_search" : "panel.result_try_search_word") }}</button></li>
+        <li v-if="except !== 'point'"><button type="button" class="cc-link" @click="emit('try-point', 'point')">{{ t("panel.result_try_point") }}</button></li>
+        <li v-if="except !== 'draw'"><button type="button" class="cc-link" @click="emit('try-point', 'draw')">{{ t("panel.result_try_draw") }}</button></li>
       </ul>
     </template>
   </cdx-message>
@@ -40,9 +41,9 @@ defineProps({
   also: { type: String, default: "" },
   merged: { type: Array, default: () => [] },
   busy: { type: Boolean, default: false },
-  // After nothing was found: the other ways; Search leaves out the link to itself.
+  // After nothing was found: the other ways, without the one that was just tried ("search", "point", "draw").
   otherWays: { type: Boolean, default: false },
-  searchLink: { type: Boolean, default: true },
+  except: { type: String, default: "" },
 });
 const emit = defineEmits(["dismiss", "restore-trash", "try-search", "try-point", "undo"]);
 const t = useT();

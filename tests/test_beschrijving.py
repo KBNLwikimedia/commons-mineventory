@@ -232,15 +232,19 @@ def test_the_description_of_the_image_keeps_its_versions(objects, album, tmp_pat
     first = service.inventory(album, 1)["inventaris"]
     service.edit_inventory(album, 1, {"samenvatting": "Andere samenvatting."})
     assert service.edit_inventory(album, 1, {"samenvatting": "Andere samenvatting."})["inventaris"]["samenvatting"] == "Andere samenvatting."  # no change: no version
-    assert len(service.inventory_history(album, 1)) == 1
+    # A hand edit is no new whole version (wish Olaf 9-12-2026): the Dutch text keeps its own versions.
+    assert service.inventory_history(album, 1) == []
+    nl = service.page_part_history(album, 1, "nl")
+    assert [(v["samenvatting"], v["door"], v["blijft"]) for v in nl] == [(first["samenvatting"], "ai", True)]
+    assert service.page_part_history(album, 1, "en") == []
     # A new description (part asked anew) keeps the edited one; its edits do not carry over.
     new = service.inventory(album, 1, part="beschrijving")["inventaris"]
     assert not new.get("bewerkt") and not new.get("ai_origineel")
     versions = service.inventory_history(album, 1)
-    assert [v["samenvatting"] for v in versions][:2] == ["Andere samenvatting.", first["samenvatting"]]
+    assert [v["samenvatting"] for v in versions] == ["Andere samenvatting."]
     # Removing the description keeps it in the history as well.
     service.forget_inventory(album, 1, "beschrijving")
-    assert len(service.inventory_history(album, 1)) == 3
+    assert len(service.inventory_history(album, 1)) == 2
     restored = service.restore_inventory(album, 1, versions[0]["versie"])["inventaris"]
     assert restored["samenvatting"] == "Andere samenvatting." and restored["bewerkt"]
 
@@ -283,7 +287,7 @@ def test_page_text_goes_into_the_question_and_the_cache_key(objects, album, tmp_
     assert "Voorbeeldtekst onder de afbeelding (dummy)." in prompts[-1]
     assert again["object"]["beschrijving"]["paginatekst"]
     # The first answer has the same description text as the one now: not kept twice (wish Olaf 6-12-2026).
-    assert objects._find(album, 1, obj["id"]).get("beschrijving_geschiedenis") == []
+    assert not objects._find(album, 1, obj["id"]).get("beschrijving_geschiedenis")
 
 
 def test_concept_api_includes_the_caption(http):
@@ -302,38 +306,39 @@ def test_inventory_keeps_text_lines():
 
 
 def test_hand_edits_are_versions_in_the_history(objects, album, tmp_path):
-    """Earlier descriptions as version history: every hand edit keeps the version before it."""
+    """Earlier descriptions as version history: a new name by hand keeps the version before it (a text of
+    the description goes into the list of its language since wish Olaf 9-12-2026)."""
     obj = objects.rectangle(album, 1, {"x": 0, "y": 0, "w": 300, "h": 300})["object"]
     service = DescriptionService(DummyVision(), objects, CONFIG, tmp_path / "cache")
     ai = service.describe(album, 1, obj["id"])["object"]["beschrijving"]
-    service.edit(album, 1, obj["id"], {"beschrijving": "Eerste versie"})
-    service.edit(album, 1, obj["id"], {"beschrijving": "Tweede versie"})
-    service.edit(album, 1, obj["id"], {"beschrijving": "Tweede versie"})  # unchanged: no new version
+    service.edit(album, 1, obj["id"], {"bedrijf_of_naam": "Eerste versie"})
+    service.edit(album, 1, obj["id"], {"bedrijf_of_naam": "Tweede versie"})
+    service.edit(album, 1, obj["id"], {"bedrijf_of_naam": "Tweede versie"})  # unchanged: no new version
     history = service.history(album, 1, obj["id"])
-    texts = [h.get("beschrijving") for h in history]
-    assert "Eerste versie" in texts and ai.get("beschrijving") in texts and "Tweede versie" not in texts
+    texts = [h.get("bedrijf_of_naam") for h in history]
+    assert "Eerste versie" in texts and ai.get("bedrijf_of_naam") in texts and "Tweede versie" not in texts
     assert len({h["versie"] for h in history}) == len(history)  # every version has its own id
-    hand = next(h for h in history if h.get("beschrijving") == "Eerste versie")
+    hand = next(h for h in history if h.get("bedrijf_of_naam") == "Eerste versie")
     assert hand["bewerkt_op"] and hand["versie"] == hand["bewerkt_op"]
     restored = service.restore(album, 1, obj["id"], version=hand["versie"])
-    assert restored["beschrijving"]["beschrijving"] == "Eerste versie"
-    assert "Tweede versie" in [h.get("beschrijving") for h in service.history(album, 1, obj["id"])]
+    assert restored["beschrijving"]["bedrijf_of_naam"] == "Eerste versie"
+    assert "Tweede versie" in [h.get("bedrijf_of_naam") for h in service.history(album, 1, obj["id"])]
 
 
 def test_an_earlier_version_can_be_deleted(objects, album, tmp_path):
     obj = objects.rectangle(album, 1, {"x": 0, "y": 0, "w": 300, "h": 300})["object"]
     service = DescriptionService(DummyVision(), objects, CONFIG, tmp_path / "cache")
     service.describe(album, 1, obj["id"])
-    service.edit(album, 1, obj["id"], {"beschrijving": "Mijn versie"})
+    service.edit(album, 1, obj["id"], {"bedrijf_of_naam": "Mijn versie"})
     history = service.history(album, 1, obj["id"])
     ai = history[0]  # the AI answer before the edit (also still in the cache): it always stays (wish Olaf 6-12-2026)
     with pytest.raises(DetectionError):
         service.forget_version(album, 1, obj["id"], ai["versie"])
-    service.edit(album, 1, obj["id"], {"beschrijving": "Mijn tweede versie"})
+    service.edit(album, 1, obj["id"], {"bedrijf_of_naam": "Mijn tweede versie"})
     mine = next(h for h in service.history(album, 1, obj["id"]) if h.get("bewerkt"))
     left = service.forget_version(album, 1, obj["id"], mine["versie"])
     assert mine["versie"] not in [h["versie"] for h in left] and ai["versie"] in [h["versie"] for h in left]
-    assert objects._find(album, 1, obj["id"])["beschrijving"]["beschrijving"] == "Mijn tweede versie"  # the current one stays
+    assert objects._find(album, 1, obj["id"])["beschrijving"]["bedrijf_of_naam"] == "Mijn tweede versie"  # the current one stays
     with pytest.raises(DetectionError):
         service.forget_version(album, 1, obj["id"], "nooit")
 
@@ -522,11 +527,16 @@ def test_four_lengths_in_one_call_and_the_slider_is_free(objects, album, tmp_pat
     assert long["samenvatting"] == first["beschrijvingen"]["uitgebreid"]["nl"] and not long.get("bewerkt")
     back = service.edit_inventory(album, 1, {"beschrijvingsniveau": "kort"})["inventaris"]
     assert back["samenvatting"] == "Kort, met de hand uitgebreid." and back["bewerkt"]
-    # The history keeps all four lengths per version; putting one back brings all four.
+    # A hand edit is kept for its language, with the length it belongs to (wish Olaf 9-12-2026).
+    assert service.inventory_history(album, 1) == []
+    kept = service.page_part_history(album, 1, "nl")[0]
+    assert kept["beschrijvingsniveau"] == "kort" and kept["samenvatting"] == first["beschrijvingen"]["kort"]["nl"]
+    # The history keeps whole answers with all four lengths; putting one back brings all four.
+    service.inventory(album, 1, part="beschrijving")
     history = service.inventory_history(album, 1)
     assert history and set(history[0]["beschrijvingen"]) == set(beschrijving.DESCRIPTION_LEVELS)
     restored = service.restore_inventory(album, 1, history[0]["versie"])["inventaris"]
-    assert restored["beschrijvingsniveau"] == "kort" and restored["samenvatting"] == first["beschrijvingen"]["kort"]["nl"]
+    assert restored["beschrijvingen"]["kort"]["nl"] == "Kort, met de hand uitgebreid."
     # A caption may not grow past 250 characters by hand.
     service.edit_inventory(album, 1, {"beschrijvingsniveau": "caption"})
     with pytest.raises(DetectionError):
@@ -774,8 +784,8 @@ def test_earlier_descriptions_keep_each_text_once(objects, album, tmp_path):
     service = DescriptionService(DummyVision(), objects, CONFIG, tmp_path / "cache")
     service.describe(album, 1, obj["id"])
     service.edit(album, 1, obj["id"], {"onderwerp": "Een ander onderwerp"})  # the subject alone
-    assert objects._find(album, 1, obj["id"]).get("beschrijving_geschiedenis") == []
-    service.edit(album, 1, obj["id"], {"beschrijving": "Een eigen tekst."})
+    assert not objects._find(album, 1, obj["id"]).get("beschrijving_geschiedenis")
+    service.edit(album, 1, obj["id"], {"bedrijf_of_naam": "Een eigen naam"})
     stored = objects._find(album, 1, obj["id"])
     assert len(stored["beschrijving_geschiedenis"]) == 1
     old = {**stored, "beschrijving_geschiedenis": [dict(stored["beschrijving_geschiedenis"][0], onderwerp=s) for s in ("a", "b", "c")]}
@@ -820,7 +830,7 @@ def test_the_text_read_in_a_cut_out_has_versions_of_its_own(objects, album, tmp_
     obj = objects.rectangle(album, 1, {"x": 0, "y": 0, "w": 300, "h": 300})["object"]
     service = DescriptionService(DummyVision(), objects, CONFIG, tmp_path / "cache")
     service.describe(album, 1, obj["id"])
-    service.edit(album, 1, obj["id"], {"beschrijving": "Mijn beschrijving"})
+    service.edit(album, 1, obj["id"], {"bedrijf_of_naam": "Mijn naam"})
     before = len(service.history(album, 1, obj["id"]))
     service.edit(album, 1, obj["id"], {"tekst_in_beeld": "Eerste lezing"})
     result = service.edit(album, 1, obj["id"], {"tekst_in_beeld": "Mijn lezing"})
@@ -842,25 +852,97 @@ def test_the_text_read_in_the_image_has_versions_of_its_own(objects, album, tmp_
     """The same for the description of the whole image (wish Olaf 9-12-2026)."""
     service = DescriptionService(DummyVision(), objects, CONFIG, tmp_path / "cache")
     first = service.inventory(album, 1)["inventaris"]
-    service.edit_inventory(album, 1, {"samenvatting": "Mijn samenvatting."})
+    service.inventory(album, 1, part="beschrijving")  # a whole earlier version to put back
     versions = service.inventory_history(album, 1)
     service.edit_inventory(album, 1, {"tekst": "Mijn lezing."})
     assert service.inventory_history(album, 1) == versions  # no new version of the description
-    texts = service.page_text_history(album, 1)
+    texts = service.page_part_history(album, 1)
     assert [t["tekst"] for t in texts] == [first["tekst"]] and texts[0]["blijft"]
-    # Putting back the AI description keeps the corrected text.
-    restored = service.restore_inventory(album, 1, versions[0]["versie"])["inventaris"]
-    assert restored["tekst"] == "Mijn lezing." and restored["samenvatting"] == first["samenvatting"]
-    assert "tekst" not in versions[0]
     # The AI text stays when all are deleted; one made by hand goes, and comes back with Undo.
     service.edit_inventory(album, 1, {"tekst": "Tweede lezing."})
-    answer = service.forget_page_text_versions(album, 1)
+    answer = service.forget_page_part_versions(album, 1)
     assert answer["gewist"] == 1 and [t["tekst"] for t in answer["tekst_geschiedenis"]] == [first["tekst"]]
-    back = service.restore_page_text_versions(album, 1)["tekst_geschiedenis"]
+    back = service.restore_page_part_versions(album, 1)["tekst_geschiedenis"]
     assert "Mijn lezing." in [t["tekst"] for t in back]
+    # Putting back the earlier AI description keeps the corrected text.
+    restored = service.restore_inventory(album, 1, versions[0]["versie"])["inventaris"]
+    assert restored["tekst"] == "Tweede lezing." and restored["samenvatting"] == first["samenvatting"]
+    assert "tekst" not in versions[0]
     # Removing the description keeps the text among the earlier ones.
     service.forget_inventory(album, 1, "beschrijving")
-    assert "Tweede lezing." in [t["tekst"] for t in service.page_text_history(album, 1)]
+    assert "Tweede lezing." in [t["tekst"] for t in service.page_part_history(album, 1)]
+
+
+def test_each_language_of_the_image_description_has_versions_of_its_own(objects, album, tmp_path):
+    """Wish Olaf 9-12-2026: the Dutch and the English description each keep their own earlier
+    versions, each with a way back to its AI text; the AI text always stays."""
+    service = DescriptionService(DummyVision(), objects, CONFIG, tmp_path / "cache")
+    first = service.inventory(album, 1)["inventaris"]
+    service.edit_inventory(album, 1, {"samenvatting": "Eerste."})
+    service.edit_inventory(album, 1, {"samenvatting": "Tweede."})
+    service.edit_inventory(album, 1, {"samenvatting_en": "First."})
+    nl = service.page_part_history(album, 1, "nl")
+    en = service.page_part_history(album, 1, "en")
+    assert [(v["samenvatting"], v["door"]) for v in nl] == [("Eerste.", "gebruiker"), (first["samenvatting"], "ai")]
+    assert [v["samenvatting_en"] for v in en] == [first["samenvatting_en"]] and "samenvatting" not in en[0]
+    # Back to the AI text of one language: the other keeps its hand edit.
+    back = service.edit_inventory(album, 1, {"samenvatting": first["samenvatting"]})["inventaris"]
+    assert back["samenvatting_en"] == "First." and "samenvatting" not in back["ai_origineel"]
+    assert [v["samenvatting"] for v in service.page_part_history(album, 1, "nl")] == ["Tweede.", "Eerste."]
+    # The AI text cannot go; one made by hand can, and comes back with Undo.
+    kept = service.page_part_history(album, 1, "en")[0]
+    with pytest.raises(DetectionError) as exc:
+        service.forget_page_part_versions(album, 1, "en", kept["bewaard_op"])
+    assert exc.value.code == "ai_version_kept"
+    answer = service.forget_page_part_versions(album, 1, "nl")
+    assert answer["gewist"] == 2 and answer["nl_geschiedenis"] == []
+    back = service.restore_page_part_versions(album, 1, "nl")["nl_geschiedenis"]
+    assert [v["samenvatting"] for v in back] == ["Tweede.", "Eerste."]
+    with pytest.raises(DetectionError):
+        service.page_part_history(album, 1, "fr")
+
+
+def test_each_language_of_a_cut_out_description_has_versions_of_its_own(objects, album, tmp_path):
+    """Wish Olaf 9-12-2026: as for the whole image, the Dutch and English description of a cut-out each keep
+    their own earlier versions; a hand edit makes no whole version, only a new AI answer does."""
+    obj = objects.rectangle(album, 1, {"x": 0, "y": 0, "w": 300, "h": 300})["object"]
+    service = DescriptionService(DummyVision(), objects, CONFIG, tmp_path / "cache")
+    first = service.describe(album, 1, obj["id"])["object"]["beschrijving"]
+    before = len(service.history(album, 1, obj["id"]))
+    service.edit(album, 1, obj["id"], {"beschrijving": "Eerste."})
+    result = service.edit(album, 1, obj["id"], {"beschrijving_en": "First."})
+    assert len(service.history(album, 1, obj["id"])) == before  # no whole version
+    nl, en = result["beschrijving_nl_geschiedenis"], result["beschrijving_en_geschiedenis"]
+    assert [(v["beschrijving"], v["door"], v["beschrijvingsniveau"]) for v in nl] == [(first["beschrijving"], "ai", first["beschrijvingsniveau"])]
+    assert [v["beschrijving_en"] for v in en] == [first["beschrijving_en"]]
+    service.edit(album, 1, obj["id"], {"beschrijving": "Tweede."})
+    left, gone = service.forget_text_versions("beschrijving_nl", album, 1, obj["id"])
+    assert gone == 1 and [v["beschrijving"] for v in left["beschrijving_nl_geschiedenis"]] == [first["beschrijving"]]
+    back = service.restore_text_versions("beschrijving_nl", album, 1, obj["id"])
+    assert [v["beschrijving"] for v in back["beschrijving_nl_geschiedenis"]] == ["Eerste.", first["beschrijving"]]
+    with pytest.raises(DetectionError) as exc:
+        service.forget_text_versions("beschrijving_en", album, 1, obj["id"], en[0]["bewaard_op"])
+    assert exc.value.code == "ai_version_kept"
+    # A new name still makes a whole version.
+    service.edit(album, 1, obj["id"], {"bedrijf_of_naam": "Een naam"})
+    assert len(service.history(album, 1, obj["id"])) == before + 1
+
+
+def test_earlier_language_versions_come_from_earlier_hand_edits_once():
+    """Data from before (wish Olaf 9-12-2026): the versions made by hand give each language its list."""
+    from cutter.beschrijving import seed_text_histories
+
+    store = {
+        "inventaris": {"paginasoort": "prent", "samenvatting": "nu", "samenvatting_en": "now", "beschrijvingsniveau": "kort"},
+        "inventaris_geschiedenis": [
+            {"paginasoort": "prent", "samenvatting": "met de hand", "samenvatting_en": "now", "beschrijvingsniveau": "kort", "bewerkt_op": "t2", "ai_origineel": {"samenvatting": "ai"}},
+            {"paginasoort": "prent", "samenvatting": "ai", "samenvatting_en": "now", "tijdstempel": "t1"},
+        ],
+    }
+    seed_text_histories(store)
+    assert [(v["samenvatting"], v["door"], v["beschrijvingsniveau"]) for v in store["inventaris_nl_geschiedenis"]] == [("met de hand", "gebruiker", "kort")]
+    assert store["inventaris_en_geschiedenis"] == []  # the same as now: nothing to keep
+    assert len(store["inventaris_geschiedenis"]) == 2  # the whole versions stay
 
 
 def test_earlier_texts_come_from_earlier_descriptions_once():

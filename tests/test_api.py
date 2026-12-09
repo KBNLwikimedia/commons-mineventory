@@ -284,12 +284,23 @@ def test_description_with_dummy(http):
     edited = http.patch(PAGE + "/inventaris", json={"samenvatting": "Met de hand."}).get_json()["inventaris"]
     assert edited["samenvatting"] == "Met de hand." and edited["bewerkt"] and edited["ai_origineel"]["samenvatting"] == first["samenvatting"]
     assert edited["zoektermen"] == first["zoektermen"] or edited["zoektermen"]
-    history = http.get(PAGE + "/inventaris/geschiedenis").get_json()["geschiedenis"]
-    assert history[0]["samenvatting"] == first["samenvatting"]
+    answer = http.get(PAGE + "/inventaris/geschiedenis").get_json()
+    history = answer["geschiedenis"]
+    assert all(h["samenvatting"] != "Met de hand." for h in history)  # a hand edit is no whole version
+    nl = answer["nl_geschiedenis"]
+    assert nl[0]["samenvatting"] == first["samenvatting"] and nl[0]["blijft"] and answer["en_geschiedenis"] == []
+    # Each language keeps its own versions (wish Olaf 9-12-2026): the AI text stays, one by hand can go.
+    nl_path = PAGE + "/inventaris/nl/geschiedenis"
+    assert http.delete(f"{nl_path}/{quote(nl[0]['bewaard_op'], safe='')}").status_code == 409
+    http.patch(PAGE + "/inventaris", json={"samenvatting": "Nog eens."})
+    gone = http.delete(nl_path).get_json()
+    assert gone["gewist"] == 1 and [v["samenvatting"] for v in gone["nl_geschiedenis"]] == [first["samenvatting"]]
+    assert len(http.post(nl_path, json={"terugzetten": True}).get_json()["nl_geschiedenis"]) == 2
+    assert http.delete(PAGE + "/inventaris/fr/geschiedenis").status_code in (404, 405)
     assert http.patch(PAGE + "/inventaris", json={"onbekend": "x"}).status_code == 400
     back = http.put(PAGE + "/inventaris/beschrijving", json={"versie": history[0]["versie"]}).get_json()
     assert back["inventaris"]["samenvatting"] == first["samenvatting"] and not back["inventaris"].get("bewerkt")
-    assert any(h["samenvatting"] == "Met de hand." for h in back["geschiedenis"])
+    assert any(h["samenvatting"] == "Nog eens." for h in back["geschiedenis"])
     assert http.put(PAGE + "/inventaris/zoektermen", json={"versie": "x"}).status_code == 404
     gone = http.delete(f"{PAGE}/inventaris/geschiedenis/{quote(back['geschiedenis'][0]['versie'], safe='')}").get_json()["geschiedenis"]
     assert len(gone) == len(back["geschiedenis"]) - 1
@@ -1117,7 +1128,7 @@ def test_delete_all_description_versions_and_undo(http):
     for hint in ("", "alleen het schild"):
         assert http.post(url, json={"opnieuw": True, "aanwijzing": hint}).status_code == 200
     for text in ("Een.", "Twee.", "Drie."):
-        http.patch(url, json={"beschrijving": text})
+        http.patch(url, json={"bedrijf_of_naam": text})  # a new name: a whole version (a text goes per language)
     before = http.get(url + "/geschiedenis").get_json()["geschiedenis"]
     current = http.get(url).get_json()["beschrijving"]
     # Only the AI answer the current text is based on stays; an older AI answer (asked again since) goes too.
@@ -1155,8 +1166,8 @@ def test_one_deleted_version_comes_back_with_undo(http):
     url = f"{PAGE}/objecten/{obj['id']}/beschrijving"
     for hint in ("", "alleen het schild"):
         http.post(url, json={"opnieuw": True, "aanwijzing": hint})
-    http.patch(url, json={"beschrijving": "Een."})
-    http.patch(url, json={"beschrijving": "Twee."})
+    http.patch(url, json={"bedrijf_of_naam": "Een."})
+    http.patch(url, json={"bedrijf_of_naam": "Twee."})
     before = http.get(url + "/geschiedenis").get_json()["geschiedenis"]
     gone = next(e["versie"] for e in before if e.get("bewerkt"))
     after = http.delete(f"{url}/geschiedenis/{quote(gone, safe='')}").get_json()["geschiedenis"]

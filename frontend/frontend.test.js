@@ -238,6 +238,18 @@ describe("ObjectList component", () => {
   });
 });
 
+describe("ResultMessage component", () => {
+  it("offers every other way after nothing was found, without the one just tried (wish Olaf 9-12-2026)", async () => {
+    const { default: ResultMessage } = await import("./components/ResultMessage.vue");
+    const ways = (props) => mount(ResultMessage, { props: { otherWays: true, ...props }, global: { provide: { t: (key) => key, language: "nl" } } })
+      .findAll(".cc-andere-weg button").map((b) => b.text());
+    expect(ways({ result: { prompt: "pipe" } })).toEqual(["panel.result_try_search", "panel.result_try_point", "panel.result_try_draw"]);
+    expect(ways({ result: { prompt: "pipe" }, except: "search" })).toEqual(["panel.result_try_point", "panel.result_try_draw"]);
+    expect(ways({ result: { modus: "punt" }, except: "point" })).toEqual(["panel.result_try_search_word", "panel.result_try_draw"]);
+    expect(ways({ result: { modus: "rechthoek", hint: "pipe" }, except: "draw" })).toEqual(["panel.result_try_search_word", "panel.result_try_point"]);
+  });
+});
+
 describe("confirmation dialog", () => {
   it("resolves with the answer, and a newer question cancels an open one", async () => {
     const { askConfirm, answerConfirm, confirmState } = await import("./confirm.js");

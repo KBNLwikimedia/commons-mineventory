@@ -129,6 +129,15 @@ TEXT_HISTORIES = {
     "tekst_rond_beeld": ("tekst_rond_beeld_geschiedenis", ("tekst_rond_beeld",)),
 }
 MAX_TEXT_HISTORY = 10
+# The Dutch and the English description of a cut-out keep their own versions as well (wish Olaf 9-12-2026):
+# its text at the length shown, kept when edited by hand or put back. "beschrijving_geschiedenis" keeps
+# the whole answers (both languages, all four lengths), replaced by a new AI answer or an earlier one.
+LANGUAGE_HISTORIES = {
+    "beschrijving_nl": ("beschrijving_nl_geschiedenis", ("beschrijving",)),
+    "beschrijving_en": ("beschrijving_en_geschiedenis", ("beschrijving_en",)),
+}
+# Every text of a cut-out with versions of its own, as in the routes …/objecten/{id}/<part>/geschiedenis.
+OBJECT_TEXT_PARTS = {**TEXT_HISTORIES, **LANGUAGE_HISTORIES}
 
 
 def _text_of(description, fields):
@@ -137,6 +146,25 @@ def _text_of(description, fields):
 
 def _same_fields(fields):
     return lambda a, b: all((a.get(field) or "") == (b.get(field) or "") for field in fields)
+
+
+def _level_of(description):
+    return (description or {}).get("beschrijvingsniveau") or "normaal"
+
+
+def language_text(fields, description):
+    """A version of one language of a description: its text and the length it belongs to."""
+    return {**_text_of(description, fields), "beschrijvingsniveau": _level_of(description)}
+
+
+def _object_part_same(part):
+    fields = OBJECT_TEXT_PARTS[part][1]
+    return _same_fields((*fields, "beschrijvingsniveau") if part in LANGUAGE_HISTORIES else fields)
+
+
+def _object_part_text(part, description):
+    fields = OBJECT_TEXT_PARTS[part][1]
+    return language_text(fields, description) if part in LANGUAGE_HISTORIES else _text_of(description, fields)
 
 
 # Parts of a description with versions of their own (wish Olaf 6-12-2026): an earlier description put
@@ -251,6 +279,20 @@ def keep_texts(obj, before, after):
         versies.keep(obj, key, gone, _same_fields(fields), MAX_TEXT_HISTORY, current=new, kept=current_ai(after, fields))
 
 
+def keep_language_texts(obj, before, after):
+    """A hand edit (or an earlier version of one language put back) changes the Dutch or English
+    description of a cut-out: the text before goes on top of the list of that language (wish Olaf
+    9-12-2026), once, never the current one, with who made it and its length; the AI text always stays."""
+    for part, (key, fields) in LANGUAGE_HISTORIES.items():
+        same = _object_part_same(part)
+        old, new = language_text(fields, before), language_text(fields, after)
+        gone = None
+        if any(old[f] for f in fields) and not same(old, new):
+            edited = any(f in ((before or {}).get("ai_origineel") or {}) for f in fields)
+            gone = {**old, "door": "gebruiker" if edited else "ai", "bewaard_op": now_iso(ms=True), "tijdstempel": (before or {}).get("tijdstempel")}
+        versies.keep(obj, key, gone, same, MAX_TEXT_HISTORY, current=new, kept=current_ai(after, fields))
+
+
 def _seeded(entries, fields, current, door_of):
     """Earlier texts out of earlier whole versions (newest first): each text once, not the current one,
     with who made it and an id ("bewaard_op") that stays the same every time it is made."""
@@ -277,12 +319,32 @@ def seed_text_histories(store):
                 continue
             current = _text_of(obj.get("beschrijving"), fields)
             obj[key] = _seeded(earlier, fields, current, lambda e, f=fields: "gebruiker" if any(x in (e.get("ai_origineel") or {}) for x in f) else "ai")
+        # Each language (wish Olaf 9-12-2026): from the earlier versions made by hand, which stay among the
+        # earlier descriptions as well, so nothing is lost.
+        for key, fields in LANGUAGE_HISTORIES.values():
+            by_hand = [{**e, **language_text(fields, e)} for e in earlier if e.get("bewerkt_op") and any(e.get(f) for f in fields)]
+            if key not in obj and by_hand:
+                obj[key] = _seeded(
+                    by_hand, (*fields, "beschrijvingsniveau"), language_text(fields, obj.get("beschrijving")),
+                    lambda e, f=fields: "gebruiker" if any(x in (e.get("ai_origineel") or {}) for x in f) else "ai",
+                )
     overview = store.get("inventaris") or {}
     if PAGE_TEXT_HISTORY not in store and store.get("inventaris_geschiedenis"):
         store[PAGE_TEXT_HISTORY] = _seeded(
             store["inventaris_geschiedenis"], (PAGE_TEXT,), _text_of(overview, (PAGE_TEXT,)),
             lambda e: "gebruiker" if PAGE_TEXT in (e.get("ai_origineel") or {}) else "ai",
         )
+    # Each language (wish Olaf 9-12-2026): its earlier hand edits come from the earlier versions made
+    # by hand, which stay among the earlier descriptions as well, so nothing is lost.
+    for lang in PAGE_LANGUAGES:
+        key, fields = PAGE_TEXT_PARTS[lang]
+        by_hand = [e for e in store.get("inventaris_geschiedenis") or [] if e.get("bewerkt_op") and any(e.get(f) for f in fields)]
+        if key not in store and by_hand:
+            entries = [{**e, **page_part_text(lang, e)} for e in by_hand]
+            store[key] = _seeded(
+                entries, (*fields, "beschrijvingsniveau"), page_part_text(lang, overview),
+                lambda e, f=fields: "gebruiker" if any(x in (e.get("ai_origineel") or {}) for x in f) else "ai",
+            )
 
 
 def kind_choices(own=()):
@@ -726,6 +788,44 @@ PAGE_DESCRIPTION = INVENTORY_PARTS["beschrijving"]
 PAGE_TEXT = "tekst"
 PAGE_OWN = tuple(k for k in PAGE_DESCRIPTION if k != PAGE_TEXT)
 PAGE_TEXT_HISTORY = "inventaris_tekst_geschiedenis"
+# Each language of the description has versions of its own as well (wish Olaf 9-12-2026): its kind and
+# summary at the length shown, kept when edited by hand or put back. "inventaris_geschiedenis" keeps the
+# whole answers (both languages, all four lengths), replaced by a new AI answer or an earlier one.
+PAGE_TEXT_PARTS = {
+    "tekst": (PAGE_TEXT_HISTORY, (PAGE_TEXT,)),
+    "nl": ("inventaris_nl_geschiedenis", ("paginasoort", "samenvatting")),
+    "en": ("inventaris_en_geschiedenis", ("paginasoort_en", "samenvatting_en")),
+}
+PAGE_LANGUAGES = ("nl", "en")
+
+
+def page_part_text(part, overview):
+    """What a version of one text of the description of the whole image holds: its fields, and for a
+    language the length it belongs to (a hand edit belongs to the length shown)."""
+    text = _text_of(overview, PAGE_TEXT_PARTS[part][1])
+    if part in PAGE_LANGUAGES:
+        text["beschrijvingsniveau"] = (overview or {}).get("beschrijvingsniveau") or DEFAULT_DESCRIPTION_LEVEL
+    return text
+
+
+def _page_part_same(part):
+    fields = PAGE_TEXT_PARTS[part][1]
+    return _same_fields((*fields, "beschrijvingsniveau") if part in PAGE_LANGUAGES else fields)
+
+
+def page_part_kept(part, overview):
+    """The earlier text of this part that always stays: the one of the AI answer the description is based on."""
+    fields = PAGE_TEXT_PARTS[part][1]
+    stamp = page_description_made(overview).get("tijdstempel")
+    original = (overview or {}).get("ai_origineel") or {}
+
+    def kept(entry):
+        if entry.get("door", "ai") != "ai":
+            return False
+        if entry.get("tijdstempel"):
+            return entry["tijdstempel"] == stamp
+        return all((entry.get(f) or "") == (original.get(f, (overview or {}).get(f)) or "") for f in fields)
+    return kept
 DESCRIPTION_META = ("bewerkt", "bewerkt_op", "ai_origineel")
 
 
@@ -1952,14 +2052,17 @@ class DescriptionService:
                 raise DetectionError(f"Een Commons-caption is hooguit {CAPTION_MAX} tekens.", status=400, code="invalid_body")
             if all((description.get(field) or "") == value.strip() for field, value in changes.items()):
                 return self.objects.public(file, n, obj)  # nothing changes: no new version
-            # Version history: the version as it was goes into the history first, so
-            # a hand edit can be undone later, like an AI answer (Eerdere beschrijvingen).
-            self._keep_in_history(obj)
-            obj["beschrijving_geschiedenis"][0] = copied(obj["beschrijving_geschiedenis"][0])
+            # A hand edit of the description itself goes into the list of its language (wish Olaf
+            # 9-12-2026); only a change of the name still makes a whole version (Eerdere beschrijvingen).
+            own = {field for _, field in OBJECT_SHOWN} | set(OWN_PARTS)
+            if any(field not in own and (description.get(field) or "") != value.strip() for field, value in changes.items()):
+                self._keep_in_history(obj)
+                obj["beschrijving_geschiedenis"][0] = copied(obj["beschrijving_geschiedenis"][0])
             before = description
             description = obj["beschrijving"] = copied(description)
             _apply_hand_edit(description, {field: value.strip() for field, value in changes.items()})
             keep_texts(obj, before, description)
+            keep_language_texts(obj, before, description)
             sync_description_length(description, OBJECT_SHOWN)  # the edit belongs to the length shown
             prune_history(obj)  # after the sync: a change of the subject alone is no new version of the description
             self.objects._write_store(file, n, store)
@@ -2018,20 +2121,20 @@ class DescriptionService:
         return self.objects.public(file, n, obj)
 
     def forget_text_versions(self, part, file, n, object_id, version=None):
-        """Remove one earlier version of a text of TEXT_HISTORIES (its "bewaard_op") or, without
+        """Remove one earlier version of a text of OBJECT_TEXT_PARTS (its "bewaard_op") or, without
         `version`, all of them; kept once for Undo (versies.py). Returns the object and how many went."""
-        key, _fields = TEXT_HISTORIES[part]
+        key, fields = OBJECT_TEXT_PARTS[part]
         with self.objects.editing(file, n, object_id) as (_store, obj):
             which = None if version is None else (lambda h: h.get("bewaard_op") == version)
-            gone = versies.forget(obj, key, which, missing="Deze eerdere versie bestaat niet (meer).", keep=current_ai(obj.get("beschrijving"), TEXT_HISTORIES[part][1]))
+            gone = versies.forget(obj, key, which, missing="Deze eerdere versie bestaat niet (meer).", keep=current_ai(obj.get("beschrijving"), fields))
         return self.objects.public(file, n, obj), gone
 
     def restore_text_versions(self, part, file, n, object_id):
         """Undo the last delete of earlier versions of a text (one or all), after any made since."""
-        key, fields = TEXT_HISTORIES[part]
-        same = _same_fields(fields)
+        key, _fields = OBJECT_TEXT_PARTS[part]
+        same = _object_part_same(part)
         with self.objects.editing(file, n, object_id) as (_store, obj):
-            current = _text_of(obj.get("beschrijving"), fields)
+            current = _object_part_text(part, obj.get("beschrijving"))
             versies.restore(obj, key, same=same, is_current=lambda e: same(e, current), order=lambda h: h.get("bewaard_op") or "", limit=MAX_TEXT_HISTORY)
         return self.objects.public(file, n, obj)
 
@@ -2269,7 +2372,7 @@ class DescriptionService:
                 return {"verwijderd": False, "inventaris": None}
             if part in (None, "beschrijving"):
                 self._keep_page_description(store)
-                self._keep_page_text(store, "")
+                self._keep_page_part(store, "tekst", {})
             if part is None:
                 store.pop("inventaris")
             else:
@@ -2296,7 +2399,7 @@ class DescriptionService:
             current = dict(store.get("inventaris") or {})
             if part == "beschrijving":
                 self._keep_page_description(store)
-                self._keep_page_text(store, fields.get(PAGE_TEXT))
+                self._keep_page_part(store, "tekst", fields)
                 for key in DESCRIPTION_META:  # a new AI description: no hand edits on top
                     current.pop(key, None)
             empty = {k: [] if k == "zoektermen" else "" for keys in INVENTORY_PARTS.values() for k in keys}
@@ -2315,7 +2418,7 @@ class DescriptionService:
         with self.objects.editing_store(file, n) as store:
             if page_description_version(store.get("inventaris")) != page_description_version(overview):
                 self._keep_page_description(store)
-            self._keep_page_text(store, overview.get(PAGE_TEXT))
+            self._keep_page_part(store, "tekst", overview)
             store["inventaris"] = overview
         return {"inventaris": overview, "uit_cache": cached, "budget": self.objects.verbruik.status(user)}
 
@@ -2330,56 +2433,57 @@ class DescriptionService:
         snapshot = page_description_snapshot(overview)
         versies.keep(store, "inventaris_geschiedenis", snapshot, lambda a, b: a.get("versie") == b.get("versie"), 30)
 
-    def _keep_page_text(self, store, after):
-        """The text read in and under the image is replaced by `after` (a new AI answer, a hand edit, an
-        earlier version, removed): the text before goes on top of its own list (wish Olaf 9-12-2026),
-        once, never the current one, with who made it; the text of the AI answer always stays."""
+    def _keep_page_part(self, store, part, after):
+        """A text of the description of the whole image (PAGE_TEXT_PARTS: the text read in and under it,
+        the Dutch or the English description) is replaced by `after` (a dict with its fields: a new AI
+        answer, a hand edit, an earlier version, removed): the text before goes on top of its own list
+        (wish Olaf 9-12-2026), once, never the current one, with who made it; the AI text always stays."""
+        key, fields = PAGE_TEXT_PARTS[part]
         overview = store.get("inventaris") or {}
-        before = overview.get(PAGE_TEXT) or ""
-        same = _same_fields((PAGE_TEXT,))
+        before = page_part_text(part, overview)
+        after = {**page_part_text(part, overview), **_text_of(after, fields)}
+        same = _page_part_same(part)
         gone = None
-        if before and before != (after or ""):
-            edited = PAGE_TEXT in (overview.get("ai_origineel") or {})
-            gone = {PAGE_TEXT: before, "door": "gebruiker" if edited else "ai", "bewaard_op": now_iso(ms=True), "tijdstempel": page_description_made(overview).get("tijdstempel")}
-        versies.keep(store, PAGE_TEXT_HISTORY, gone, same, MAX_TEXT_HISTORY, current={PAGE_TEXT: after or ""}, kept=self._page_text_kept(overview))
+        if any(before[f] for f in fields) and not same(before, after):
+            edited = any(f in (overview.get("ai_origineel") or {}) for f in fields)
+            gone = {**before, "door": "gebruiker" if edited else "ai", "bewaard_op": now_iso(ms=True), "tijdstempel": page_description_made(overview).get("tijdstempel")}
+        versies.keep(store, key, gone, same, MAX_TEXT_HISTORY, current=after, kept=page_part_kept(part, overview))
 
     @staticmethod
-    def _page_text_kept(overview):
-        """The earlier text that always stays: the one of the AI answer the description is based on."""
-        stamp = page_description_made(overview).get("tijdstempel")
-        original = (overview or {}).get("ai_origineel") or {}
-        ai_text = original.get(PAGE_TEXT, (overview or {}).get(PAGE_TEXT) or "")
+    def _page_part(part):
+        if part not in PAGE_TEXT_PARTS:
+            raise DetectionError(f"Onbekend deel '{part}'; kies uit {', '.join(PAGE_TEXT_PARTS)}.", status=404, code="not_found")
+        return PAGE_TEXT_PARTS[part][0]
 
-        def kept(entry):
-            if entry.get("door", "ai") != "ai":
-                return False
-            if entry.get("tijdstempel"):
-                return entry["tijdstempel"] == stamp
-            return (entry.get(PAGE_TEXT) or "") == ai_text
-        return kept
-
-    def page_text_history(self, file, n):
-        """Earlier versions of the text read in and under the image, newest first, each with its
-        "bewaard_op" and whether it always stays ("blijft": the text of the AI). Free."""
+    def page_part_history(self, file, n, part="tekst"):
+        """Earlier versions of one text of the description of the whole image (PAGE_TEXT_PARTS), newest
+        first, each with its "bewaard_op" and whether it always stays ("blijft": the text of the AI). Free."""
+        key = self._page_part(part)
         store = self.objects._load_store(file, n)
-        kept = self._page_text_kept(store.get("inventaris"))
-        return [{**entry, "blijft": kept(entry)} for entry in store.get(PAGE_TEXT_HISTORY) or []]
+        kept = page_part_kept(part, store.get("inventaris"))
+        return [{**entry, "blijft": kept(entry)} for entry in store.get(key) or []]
 
-    def forget_page_text_versions(self, file, n, version=None):
-        """Remove one earlier text (its "bewaard_op") or, without `version`, all made by hand; kept once
+    def page_part_histories(self, file, n):
+        """The earlier versions of every text of the description, as "<part>_geschiedenis"."""
+        return {f"{part}_geschiedenis": self.page_part_history(file, n, part) for part in PAGE_TEXT_PARTS}
+
+    def forget_page_part_versions(self, file, n, part="tekst", version=None):
+        """Remove one earlier version (its "bewaard_op") or, without `version`, all made by hand; kept once
         for Undo (versies.py). Returns the list and how many went."""
+        key = self._page_part(part)
         with self.objects.editing_store(file, n) as store:
             which = None if version is None else (lambda h: h.get("bewaard_op") == version)
-            gone = versies.forget(store, PAGE_TEXT_HISTORY, which, missing="Deze eerdere versie bestaat niet (meer).", keep=self._page_text_kept(store.get("inventaris")))
-        return {"tekst_geschiedenis": self.page_text_history(file, n), "gewist": gone}
+            gone = versies.forget(store, key, which, missing="Deze eerdere versie bestaat niet (meer).", keep=page_part_kept(part, store.get("inventaris")))
+        return {f"{part}_geschiedenis": self.page_part_history(file, n, part), "gewist": gone}
 
-    def restore_page_text_versions(self, file, n):
-        """Undo the last delete of earlier texts (one or all), after any made since."""
-        same = _same_fields((PAGE_TEXT,))
+    def restore_page_part_versions(self, file, n, part="tekst"):
+        """Undo the last delete of earlier versions of this text (one or all), after any made since."""
+        key = self._page_part(part)
+        same = _page_part_same(part)
         with self.objects.editing_store(file, n) as store:
-            current = _text_of(store.get("inventaris"), (PAGE_TEXT,))
-            versies.restore(store, PAGE_TEXT_HISTORY, same=same, is_current=lambda e: same(e, current), order=lambda h: h.get("bewaard_op") or "", limit=MAX_TEXT_HISTORY)
-        return {"tekst_geschiedenis": self.page_text_history(file, n)}
+            current = page_part_text(part, store.get("inventaris"))
+            versies.restore(store, key, same=same, is_current=lambda e: same(e, current), order=lambda h: h.get("bewaard_op") or "", limit=MAX_TEXT_HISTORY)
+        return {f"{part}_geschiedenis": self.page_part_history(file, n, part)}
 
     def edit_inventory(self, file, n, changes):
         """Change the description of the overview by hand (kind, summary, text
@@ -2417,7 +2521,7 @@ class DescriptionService:
             text = changes.pop(PAGE_TEXT, None)
             if text is not None and text != (overview.get(PAGE_TEXT) or ""):
                 # The text has versions of its own (wish Olaf 9-12-2026): no new version of the description.
-                self._keep_page_text(store, text)
+                self._keep_page_part(store, "tekst", {PAGE_TEXT: text})
                 overview = store["inventaris"] = copied(overview)
                 original = overview.setdefault("ai_origineel", {})
                 original.setdefault(PAGE_TEXT, overview.get(PAGE_TEXT) or "")
@@ -2429,7 +2533,11 @@ class DescriptionService:
                 overview["bewerkt"] = bool(original)
             changes = {field: value for field, value in changes.items() if (overview.get(field) or "") != value}
             if changes:
-                self._keep_page_description(store)
+                # Each language keeps its own versions (wish Olaf 9-12-2026): a hand edit makes no new
+                # version of the whole description; that list keeps the whole answers.
+                for lang in PAGE_LANGUAGES:
+                    if any(f in changes for f in PAGE_TEXT_PARTS[lang][1]):
+                        self._keep_page_part(store, lang, {**overview, **changes})
                 overview = store["inventaris"] = copied(overview)
                 _apply_hand_edit(overview, changes)
                 sync_description_length(overview)
