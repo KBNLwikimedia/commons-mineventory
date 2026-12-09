@@ -89,10 +89,11 @@
         <div class="cc-kolom-inhoud">
         <column-header column="right" closable side="right" @close="setClosed('zoeken', true)" />
         <detection-panel
+          ref="detectionPanel"
           :file="file"
           :page="page"
           :busy="busy"
-          :busy-elsewhere="busyAt === 'objecten'"
+          :busy-elsewhere="Boolean(busyAt)"
           :inventory="inventory"
           :page-usd="prices?.page ?? null"
           :objects="objects"
@@ -125,30 +126,12 @@
         <page-list v-if="file.paginas > 1" :file="file" :current="pageN" @select="goToPage" />
         <!-- The outcome of moving an object to the trash (with Undo), where it happened: above the list. -->
         <notice-list :notices="objectNotices" @dismiss="dismiss" />
-        <!-- Minimum certainty: hides objects of the AI image detection it is less sure of (free,
-             on what was found already). Hidden objects are not selected, so they are not saved. -->
-        <div v-if="hasScores" class="cc-schuif cc-zekerheid">
-          <label class="cc-schuif-kop" for="cc-zekerheid">{{ t("certainty.label") }}</label>
-          <input
-            id="cc-zekerheid"
-            type="range"
-            :min="scoreRange.min"
-            :max="scoreRange.max"
-            step="1"
-            :value="shownCertainty"
-            :aria-valuetext="t('certainty.value', { n: shownCertainty })"
-            @input="minScore = Number($event.target.value) / 100"
-            @change="deselectHidden"
-          />
-          <span class="cc-schuif-waarde">{{ t("certainty.value", { n: shownCertainty }) }}</span>
-          <p class="cc-uitleg">{{ hiddenCount ? t("certainty.hidden", { n: hiddenCount }) : t("certainty.help") }}</p>
-        </div>
         <object-list
           :mid="file.mid"
           :n="pageN"
           :objects="visibleObjects"
           :class-colors="kindColors"
-          :empty-text="objectQuery.trim() && certainObjects.length ? t('objects.search_none') : ''"
+          :empty-text="narrowed && certainObjects.length ? t(listFilters.length ? 'objects.filter_none' : 'objects.search_none') : ''"
           :focused="focusedId"
           :hovered="hoveredId"
           :new-ids="newIds"
@@ -177,7 +160,7 @@
               input-type="search"
               :start-icon="cdxIconSearch"
               clearable
-              :placeholder="t('objects.search_placeholder')"
+:placeholder="t('objects.search_placeholder_n', { n: certainObjects.length })"
               :aria-label="t('objects.search_label')"
               v-tooltip="t('objects.search_help')"
             /><char-count :text="objectQuery" :max="LIMITS.short" />
@@ -186,10 +169,59 @@
               :label="t('objects.search_info_label')"
               :paragraphs="[1, 2, 3, 4].map((n) => t(`objects.search_info_${n}`))"
             />
+            <!-- More filters, folded (wish Olaf 10-12-2026): for now the minimum certainty. The number says
+                 how many filters are on, the pills under the search included. -->
+            <cdx-button
+              class="cc-objecten-filterknop"
+              :disabled="!hasScores"
+              :aria-expanded="filtersOpen ? 'true' : 'false'"
+              aria-controls="cc-objecten-filterpaneel"
+              v-tooltip="t('objects.filters_help')"
+              @click="filtersOpen = !filtersOpen"
+            ><cdx-icon :icon="cdxIconFunnel" size="small" /> {{ activeFilterCount ? t("objects.filters_n", { n: activeFilterCount }) : t("objects.filters") }} <cdx-icon :icon="filtersOpen ? cdxIconCollapse : cdxIconExpand" size="x-small" /></cdx-button>
             </span>
           </template>
           <template #under-header>
-            <p v-if="objectQuery.trim()" class="cc-uitleg cc-objecten-zoek-uitkomst">{{ t("objects.search_result", { n: visibleObjects.length, total: certainObjects.length }) }}</p>
+            <!-- Minimum certainty: hides objects of the AI image detection it is less sure of (free,
+                 on what was found already). Hidden objects are not selected, so they are not saved. -->
+            <div v-if="filtersOpen && hasScores" id="cc-objecten-filterpaneel" class="cc-schuif cc-zekerheid">
+              <label class="cc-schuif-kop" for="cc-zekerheid">{{ t("certainty.label") }}</label>
+              <input
+                id="cc-zekerheid"
+                type="range"
+                :min="scoreRange.min"
+                :max="scoreRange.max"
+                step="1"
+                :value="shownCertainty"
+                :aria-valuetext="t('certainty.value', { n: shownCertainty })"
+                @input="minScore = Number($event.target.value) / 100"
+                @change="deselectHidden"
+              />
+              <span class="cc-schuif-waarde">{{ t("certainty.value", { n: shownCertainty }) }}</span>
+              <p class="cc-uitleg">{{ hiddenCount ? t("certainty.hidden", { n: hiddenCount }) : t("certainty.help") }}</p>
+            </div>
+            <!-- Show only what still needs doing (wish Olaf 10-12-2026): not described yet, no transparent PNG
+                 yet. Both on: both must hold. A view only, like the search: nothing is unticked. -->
+            <div v-if="objects.length" class="cc-objecten-filters" role="group" :aria-label="t('objects.filter_label')">
+              <span class="cc-uitleg">{{ t("objects.filter_label") }}</span>
+              <!-- A pill each, in the colour of its label in the rows, clicked on and off (wish Olaf 10-12-2026):
+                   off the light label, on the same pill filled, with a tick. A toggle button (aria-pressed). -->
+              <button
+                v-for="filter in LIST_FILTERS"
+                :key="filter.key"
+                type="button"
+                :class="['cc-filter-pil', filter.chip, { aan: listFilter[filter.key] }]"
+                :aria-pressed="listFilter[filter.key] ? 'true' : 'false'"
+                :disabled="!filterCounts[filter.key] && !listFilter[filter.key]"
+                v-tooltip="t(`objects.filter_${filter.key}_help`)"
+                @click="listFilter[filter.key] = !listFilter[filter.key]"
+              ><cdx-icon v-if="listFilter[filter.key]" :icon="cdxIconCheck" size="x-small" />{{ t(filter.label) }} ({{ filterCounts[filter.key] }})</button>
+              <!-- The certainty, when it hides objects: a grey chip whose cross puts the slider back. -->
+              <button v-if="hiddenCount" type="button" class="cc-filter-chip" v-tooltip="t('objects.certainty_chip_help')" @click="minScore = 0">
+                {{ t("objects.certainty_chip", { n: shownCertainty, hidden: hiddenCount }) }} <cdx-icon :icon="cdxIconClose" size="x-small" />
+              </button>
+            </div>
+            <p v-if="narrowed" class="cc-uitleg cc-objecten-zoek-uitkomst">{{ t(listFilters.length ? "objects.filter_result" : "objects.search_result", { n: visibleObjects.length, total: certainObjects.length }) }}</p>
           </template>
         </object-list>
         <div class="cc-acties">
@@ -304,6 +336,9 @@
       @trashed="trashObject($event)"
       @refine="refineMask"
       :refine-busy="busy"
+      :shape-busy="busy && busyAt === 'vergroter'"
+      can-show-depicts
+      @show-depicts="showDepictsFromMagnifier"
       :notices="noticesAt('vergroter')"
       @dismiss-notice="dismiss"
     />
@@ -352,7 +387,7 @@ import CharCount from "./CharCount.vue";
 import { LIMITS } from "../limits.js";
 import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxIcon, CdxMessage, CdxTab, CdxTabs, CdxTextInput } from "@wikimedia/codex";
-import { cdxIconDownload, cdxIconPrevious, cdxIconSearch, cdxIconTrash, cdxIconUpload } from "@wikimedia/codex-icons";
+import { cdxIconCheck, cdxIconClose, cdxIconCollapse, cdxIconDownload, cdxIconExpand, cdxIconFunnel, cdxIconPrevious, cdxIconSearch, cdxIconTrash, cdxIconUpload } from "@wikimedia/codex-icons";
 import { API, del, errorText, filePath, get, newestOnly, objectPath, pageImage, pagePath, patch, post, query, withBusy } from "../api.js";
 import { cleanText, searchWords } from "../text.js";
 import { classColors } from "../class-colors.js";
@@ -368,7 +403,7 @@ import ColumnHeader from "./ColumnHeader.vue";
 import ColumnSplitter from "./ColumnSplitter.vue";
 import ColumnStrip from "./ColumnStrip.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
-import { addToHistory, appUrl, clearHistory, commonsFileUrl, forgetFileInBrowser, kindsOf, magnifierAddress, magnifierSubtabFrom, magnifierTabFrom, numberedNames, objectName, pageNumber, readHistory, readStart, removeFromHistory, restoreHistory, setAside } from "../state.js";
+import { hasNoPng, isUndescribed, itemVia, addToHistory, appUrl, clearHistory, commonsFileUrl, forgetFileInBrowser, kindsOf, magnifierAddress, magnifierSubtabFrom, magnifierTabFrom, numberedNames, objectName, pageNumber, readHistory, readStart, removeFromHistory, restoreHistory, setAside } from "../state.js";
 import { pageDescriptionVersion, runUndo, undoLabel, versionBack } from "../undo.js";
 import { readStored, writeStored } from "../storage.js";
 import ViewedPanel from "./ViewedPanel.vue";
@@ -527,10 +562,25 @@ function objectText(o) {
     .join(" ")
     .toLowerCase();
 }
+// Show only objects not described yet, or without a transparent PNG yet (wish Olaf 10-12-2026);
+// the same rules as the labels in the list (state.js).
+const LIST_FILTERS = [
+  { key: "undescribed", test: isUndescribed, label: "objects.not_described", chip: "cc-onbeschreven-label" },
+  { key: "no_png", test: hasNoPng, label: "objects.no_png", chip: "cc-geen-png-label" },
+];
+const listFilter = reactive({ undescribed: false, no_png: false });
+const listFilters = computed(() => LIST_FILTERS.filter((f) => listFilter[f.key]));
+const filterCounts = computed(() => Object.fromEntries(LIST_FILTERS.map((f) => [f.key, certainObjects.value.filter(f.test).length])));
+// The fold with more filters under the search (the certainty), and how many filters are on.
+const filtersOpen = ref(false);
+const activeFilterCount = computed(() => listFilters.value.length + (hiddenCount.value ? 1 : 0));
+const narrowed = computed(() => Boolean(objectQuery.value.trim() || listFilters.value.length));
 const visibleObjects = computed(() => {
   const words = searchWords(objectQuery.value); // zero-width or only spaces: no search
-  if (!words.length) return certainObjects.value;
+  const filters = listFilters.value;
+  if (!words.length && !filters.length) return certainObjects.value;
   return certainObjects.value.filter((o) => {
+    if (!filters.every((f) => f.test(o))) return false;
     const text = objectText(o);
     return words.every((word) => text.includes(word));
   });
@@ -876,10 +926,10 @@ async function renameObject(id, typed) {
   const n = pageN.value;
   const key = pageKey();
   const body = { naam: name || null };
-  const before = { naam: obj?.naam || null, item: obj?.wikidata ? { q: obj.wikidata, label: obj.label_item || "" } : null };
+  const before = { naam: obj?.naam || null, item: obj?.wikidata ? { q: obj.wikidata, label: obj.label_item || "", ...(["zoekterm", "naam", "hand"].includes(itemVia(obj)) ? { via: itemVia(obj) } : {}) } : null };
   const match = name ? depictsItemFor(name) : null;
   const linkedToDepicts = obj?.wikidata && depictsItems().some((item) => item.q === obj.wikidata);
-  if (match && match.q !== obj?.wikidata) body.item = { q: match.q, label: match.label };
+  if (match && match.q !== obj?.wikidata) body.item = { q: match.q, label: match.label, via: "naam" };
   else if (name && !match && linkedToDepicts) body.item = null;
   try {
     const changed = await patch(objectPath(mid, n, id), body);
@@ -1614,11 +1664,22 @@ async function undoDrawn(result) {
   });
 }
 
+// "Beeldt af" in the column Herkomst of the magnifier: close the window and go to "Uit Commons >
+// Beeldt af" in the panel, which asks first when that block is locked shut (wish Olaf 10-12-2026).
+const detectionPanel = ref(null);
+async function showDepictsFromMagnifier() {
+  magnifierOpen.value = false;
+  await nextTick();
+  await detectionPanel.value?.showCommonsDepicts();
+}
+
 async function refineMask(obj) {
   if (busy.value) return; // paid: never twice from one double click
   if (!(await confirmCost(1, props.config.sam_usd, t("confirm.action_mask", { name: listNames.value[obj.id] || objectName(obj, props.config.taal, t) })))) return;
   const n = pageN.value;
   const mid = file.value.mid;
+  // The blue bar under the button while the AI looks for the outline (wish Olaf 9-12-2026).
+  busyAt.value = "vergroter";
   await withBusy(busy, async () => {
     const result = await post(`${pagePath(mid, n)}/detecties`, { masker_voor: obj.id });
     if (stillOn(`${mid}/${n}`)) replaceObject(result.object);
@@ -1631,6 +1692,7 @@ async function refineMask(obj) {
   }, (error) => {
     fail(error, "vergroter");
   });
+  busyAt.value = null;
 }
 
 // -- Selection and objects ----------------------------------------------------------------
@@ -1678,48 +1740,24 @@ function hoverObject(id, on) {
 
 // To the trash: first a confirmation that says where the trash is, afterwards
 // a notice with Undo and a link to the trash (/objecten, tab Prullenbak).
-// Remove only the shape SAM gave a rectangle: the object stays, with its own rectangle
-// (for a region: the one on Commons). Free; nothing changes on Commons.
-async function removeShape(id) {
-  const key = pageKey();
-  try {
-    const result = await del(`${objectPath(file.value.mid, pageN.value, id)}/vorm`);
-    if (stillOn(key)) objects.value = objects.value.map((o) => (o.id === id ? result.object : o));
-    notify("success", t("objects.shape_removed", { name: objectName(result.object, props.config.taal, t) }), { where: "objecten", at: id });
-  } catch (error) {
-    fail(error, "objecten", id);
-  }
-}
-
 async function trashObject(id) {
   const target = objects.value.find((o) => o.id === id);
-  // A region from Commons, or a rectangle with a shape from SAM: say what the trash does
-  // and does not do, and offer to remove only SAM's shape (wish Olaf, 6-11-2026).
+  // The trash is for the whole object, the same from the list and from the magnifier; removing
+  // only the transparent PNG is a button of its own in the magnifier (wish Olaf 9-12-2026).
+  // A region from Commons: say that nothing changes on Commons (wish Olaf, 6-11-2026).
   const fromCommons = target?.bron === "commons";
-  const shaped = Boolean(target?.box_regio && target?.masker);
   const links = trashLinks(fromCommons);
-  const choices = shaped
-    ? [
-        { value: "vorm", label: t("objects.trash_choice_shape"), help: t(fromCommons ? "objects.trash_choice_shape_help_commons" : "objects.trash_choice_shape_help"), go: t("objects.trash_shape_go"), destructive: false },
-        { value: "prullenbak", label: t("objects.trash_choice_object"), help: t("objects.trash_choice_object_help"), go: t("objects.trash"), destructive: true },
-      ]
-    : [];
   const commonsNote = fromCommons ? t("objects.trash_confirm_commons") : "";
-  const answer = await askConfirmValue(shaped ? t(fromCommons ? "objects.trash_shape_intro_commons" : "objects.trash_shape_intro") : t("objects.trash_confirm"), {
-    title: shaped ? t("objects.trash_shape_title") : t("objects.trash"),
+  const answer = await askConfirmValue(t("objects.trash_confirm"), {
+    title: t("objects.trash"),
     go: t("objects.trash"),
     destructive: true,
     links,
-    choices,
     // Always asked (wish Olaf), with the object itself in the question; no "don't ask again".
     objects: target ? [shownObject(target)] : [],
-    note: shaped ? commonsNote : [t("objects.trash_note"), commonsNote].filter(Boolean).join("\n\n"),
+    note: [t("objects.trash_note"), commonsNote].filter(Boolean).join("\n\n"),
   });
   if (!answer.ok) return;
-  if (answer.choice === "vorm") {
-    await removeShape(id);
-    return;
-  }
   const n = pageN.value;
   const mid = file.value.mid; // Undo later restores in this file, also after opening another
   // What the notice shows of the object: taken before it leaves the list.

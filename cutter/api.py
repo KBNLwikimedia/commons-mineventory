@@ -802,6 +802,12 @@ def shape_remove(mid, n, object_id):
     return jsonify(_service().remove_shape(_page_file(mid, n), n, object_id))
 
 
+@api.post("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/vorm/terug")
+def shape_restore(mid, n, object_id):
+    """Undo removing the shape: the shape SAM gave the rectangle comes back. Free."""
+    return jsonify(_service().restore_shape(_page_file(mid, n), n, object_id))
+
+
 @api.delete("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/ook/<woord>")
 def also_drop(mid, n, object_id, woord):
     """Remove a word the object was also found with, where the detection was wrong (wish Olaf).

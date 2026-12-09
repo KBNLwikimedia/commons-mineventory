@@ -206,6 +206,9 @@ class CompletionService:
         `prompt` your own (edited) prompt goes to the model instead of the app's; the
         version before goes to the history ("aangevuld_geschiedenis")."""
         obj = self.objects._find(file, n, object_id)
+        if not obj.get("masker"):
+            # A drawn rectangle without a shape has no transparent part: nothing to fill in (wish Olaf 9-12-2026).
+            raise DetectionError("Deze uitsnede heeft nog geen vorm: maak eerst de transparante PNG, dan is er iets aan te vullen.", status=409, code="no_shape")
         sent, size = prepare(self.objects.saved_file(file, n, object_id, "png"))
         name = subject(obj)
         default = PROMPT.format(name=name)

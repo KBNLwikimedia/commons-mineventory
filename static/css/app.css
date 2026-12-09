@@ -257,10 +257,12 @@ h4.cc-blok-kop { font-size: var(--font-size-medium, 1rem); }
 .cc-zoom { min-width: 3.5rem; text-align: center; font-variant-numeric: tabular-nums; }
 .cc-viewer-hint { margin-left: auto; font-size: var(--font-size-x-small, 0.75rem); color: var(--cc-tekst-zacht); }
 .viewer { position: relative; overflow: hidden; flex: 1; background: #eaecf0; cursor: grab; touch-action: none; user-select: none; }
-.viewer.pannen { cursor: grabbing; }
 .viewer.aanwijzen, .viewer.tekenen { cursor: crosshair; }
 /* Pointing or drawing: the crosshair stays, also above a frame (no hand). */
 .viewer.aanwijzen .object-rand, .viewer.tekenen .object-rand { cursor: crosshair; }
+/* Draw mode with the Space bar held down: a hand, dragging pans (wish Olaf 9-12-2026); panning anywhere: a closed hand. */
+.viewer.tekenen.verschuiven, .viewer.tekenen.verschuiven .object-rand { cursor: grab; }
+.viewer.pannen, .viewer.pannen .object-rand { cursor: grabbing; }
 .viewer-podium { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .viewer-podium img { display: block; width: 100%; height: 100%; }
 .viewer-podium svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -381,6 +383,7 @@ h4.cc-blok-kop { font-size: var(--font-size-medium, 1rem); }
 .cc-bijschrift-rij { display: flex; align-items: flex-start; gap: 0.4rem; }
 .cc-bijschrift-rij .cc-invoer-met-knop { flex: 1 1 auto; min-width: 0; }
 .cc-bijschrift .cc-bijschrift-uitleg { display: block; margin: 0.25rem 0 0; }
+.cc-bijschrift .cc-bijschrift-naam { display: block; margin: 0.25rem 0 0; }
 /* Earlier captions under the field: a small heading and the carousel of versions. */
 .cc-bijschrift .cc-versie-kop { margin: 0.75rem 0 0.25rem; font-size: var(--font-size-small, 0.875rem); }
 .cc-bijschrift-versie { padding: 0.25rem 0; }
@@ -761,7 +764,12 @@ button.cc-kaart-oog { border: 0; background: none; cursor: pointer; }
 .cc-opgeslagen-label { font-size: var(--font-size-x-small, 0.75rem); }
 .cc-beschreven-label { font-size: var(--font-size-x-small, 0.75rem); }
 /* Not described yet: a small amber tag, so it stands out in the list. */
-.cc-onbeschreven-label { font-size: var(--font-size-x-small, 0.75rem); padding: 0 0.3rem; border-radius: 2px; color: var(--color-warning, #886425); background: var(--background-color-warning-subtle, #fef6e7); border: 1px solid var(--border-color-warning, #ab7f2a); }
+.cc-onbeschreven-label, .cc-geen-png-label { font-size: var(--font-size-x-small, 0.75rem); padding: 0 0.3rem; border-radius: 2px; }
+/* Two things still to do, each its own colour from the Codex tokens, so you tell them apart at a glance
+   (wish Olaf 10-12-2026): not described yet in warning yellow, no transparent PNG yet in the light blue
+   of the AI buttons that make it. */
+.cc-onbeschreven-label { color: var(--color-warning, #886425); background: var(--background-color-warning-subtle, #fef6e7); border: 1px solid var(--border-color-warning, #ab7f2a); }
+.cc-geen-png-label { color: var(--color-progressive, #36c); background: var(--background-color-progressive-subtle, #f1f4fd); border: 1px solid var(--border-color-progressive, #36c); }
 .cc-bewaar-regel { margin: 0; }
 .cc-verloopt { font-style: italic; font-weight: bold; color: var(--color-base, #202122); white-space: nowrap; }
 .cc-verloopt.cc-verloopt-bijna { color: var(--color-warning, #ac6600); }
@@ -1009,6 +1017,9 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-zoombeeld-vlak.viewer { height: 50vh; min-height: 14rem; flex: none; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
 .cc-zoombeeld-vlak .viewer-podium img { width: 100%; height: 100%; }
 .cc-zoombeeld-vlak .cc-zoombeeld-laag { position: absolute; inset: 0; pointer-events: none; }
+/* While a new image comes in (another cut-out after paging), only the skeleton: the browser keeps
+   showing the previous image until the new one is there (wish Olaf 9-12-2026). */
+.cc-zoombeeld-vlak .viewer-podium.cc-skelet > * { visibility: hidden; }
 .cc-onzichtbaar { visibility: hidden; height: 0; overflow: hidden; }
 .cc-vergroter-beeld .cc-zoombeeld img { max-width: none; max-height: none; }
 /* The cut-out tab: the cut-out and the whole image side by side (wish Olaf 2-12-2026); under each
@@ -1244,7 +1255,28 @@ h5.cc-termen-kop { font-size: var(--font-size-x-small, 0.75rem); color: var(--co
 /* The header of the object list: the title, All · None · Invert on the left above the checkboxes, the
    search box on the right (wish Olaf 9-12-2026). */
 .cc-objecten-kop { display: flex; align-items: center; gap: 0.5rem 0.75rem; flex-wrap: wrap; }
-.cc-objecten-rechts { display: flex; align-items: center; gap: 0.6rem; margin-left: auto; }
+/* The list's own top (wish Olaf 10-12-2026): the search box with the filter button, the filters,
+   then the tick bar right above the list. */
+.cc-objecten-kop .cc-objecten-zoek-groep { display: flex; align-items: center; gap: 0.4rem; flex: 1 1 auto; min-width: 0; }
+.cc-objecten-kop .cc-objecten-zoek { flex: 1 1 auto; min-width: 8rem; }
+.cc-objecten-filterknop { flex: none; }
+.cc-filter-chip { display: inline-flex; align-items: center; gap: 0.25rem; font: inherit; font-size: var(--font-size-small, 0.875rem); padding: 0.1rem 0.6rem; border-radius: 999px; cursor: pointer; color: var(--color-subtle, #54595d); background: var(--background-color-interactive-subtle, #f8f9fa); border: 1px solid var(--border-color-base, #a2a9b1); }
+.cc-filter-chip:hover { text-decoration: underline; }
+/* The box for all in the column of the row boxes: past the row's left border, padding and thumbnail. */
+.cc-objecten-vinkregel { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.35rem 0.25rem 0.35rem calc(3px + 0.25rem + 3rem + 0.375rem); border-top: 1px solid var(--border-color-subtle, #c8ccd1); font-size: var(--font-size-small, 0.875rem); }
+.cc-objecten-vinkregel .cdx-checkbox { margin: 0; }
+.cc-objecten-aangevinkt { margin-left: auto; color: var(--color-subtle, #54595d); }
+/* Show only: two toggle buttons under the heading row (wish Olaf 10-12-2026). */
+.cc-objecten-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 0.25rem 0; }
+.cc-objecten-filters .cc-uitleg { margin: 0; }
+/* Show only: the labels of the rows as pills to click on and off; on is the same colour, filled. */
+.cc-filter-pil { display: inline-flex; align-items: center; gap: 0.2rem; font: inherit; font-size: var(--font-size-small, 0.875rem); padding: 0.1rem 0.6rem; border-radius: 999px; cursor: pointer; }
+.cc-filter-pil:enabled:hover { text-decoration: underline; }
+.cc-filter-pil:focus-visible { outline: 2px solid var(--outline-color-progressive--focus, #36c); outline-offset: 1px; }
+.cc-filter-pil:disabled { color: var(--color-disabled, #a2a9b1); background: var(--background-color-disabled-subtle, #eaecf0); border-color: var(--border-color-disabled, #c8ccd1); cursor: default; }
+.cc-filter-pil.cc-onbeschreven-label.aan { color: var(--color-inverted-fixed, #fff); background: var(--color-warning, #886425); }
+.cc-filter-pil.cc-geen-png-label.aan { color: var(--color-inverted-fixed, #fff); background: var(--background-color-progressive, #36c); }
+.cc-filter-pil .cdx-icon { color: inherit; }
 .cc-objecten-zoek.cdx-text-input { width: 11rem; min-width: 8rem; }
 .cc-objecten-zoek .cdx-text-input__input { min-height: 28px; padding-top: 2px; padding-bottom: 2px; font-size: var(--font-size-small, 0.875rem); }
 .cc-objecten-zoek-uitkomst { margin: 0 0 0.4rem; }
@@ -1352,8 +1384,6 @@ h5.cc-termen-kop { font-size: var(--font-size-x-small, 0.75rem); color: var(--co
 .cc-bulk-beschrijven .cc-bulk-velden > * + * { margin-top: 0.75rem; }
 .cc-bulk-beschrijven .cc-bulk-prompt { margin-top: 0.75rem; }
 /* "Select:" before All · None · Invert in the object list (wish Olaf). */
-.cc-objecten-alles { display: inline-flex; flex-wrap: wrap; column-gap: 0.3rem; }
-.cc-objecten-alles-links { white-space: nowrap; }
 /* A short list inside a small grey explanation (cc-uitleg). */
 .cc-uitleg-lijst { margin: 0.15rem 0 0; padding-left: 1.25rem; }
 .cc-uitleg-lijst li { margin: 0.05rem 0; }
@@ -1491,6 +1521,9 @@ details.cc-ai-bijsturing .cdx-radio .cdx-label__label__text { font-size: var(--f
    (wish Olaf 1-12-2026); a 1fr column took the width of its own text in each row. */
 .cc-blok .cc-sdc-rij.cc-sdc-rij-nieuw { display: grid; grid-template-columns: 1rem 3.5rem minmax(0, 16rem) 5.5rem minmax(0, 22rem) 1.75rem; gap: 0.5rem; align-items: center; }
 .cc-blok .cc-sdc-rij-nieuw > * { min-width: 0; }
+/* With the column Herkomst on the right (proposals of a cut-out, wish Olaf 10-12-2026). */
+.cc-blok .cc-met-herkomst .cc-sdc-rij.cc-sdc-rij-nieuw, .cc-blok .cc-sdc-tabelkop:has(+ .cc-sdc-selectie + .cc-met-herkomst) { grid-template-columns: 1rem 3.5rem minmax(0, 12rem) 5.5rem minmax(0, 1fr) minmax(0, 14rem) 1.75rem; }
+.cc-sdc-herkomst { display: flex; flex-direction: column; gap: 0.2rem; }
 /* The row is a block, not flex: the search for another item opens under the item, in its column
    (after tick box and image), not as a column of its own on the right (wish Olaf 1-12-2026). */
 .cc-blok .cc-origineel-rij { display: block; }
@@ -1539,6 +1572,9 @@ details.cc-ai-bijsturing .cdx-radio .cdx-label__label__text { font-size: var(--f
 .cc-uitsnede-actie { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); align-items: center; gap: 0.4rem; margin: 0.4rem 0; }
 .cc-uitsnede-actie-label { font-size: var(--font-size-small, 0.875rem); color: var(--color-subtle, #54595d); }
 .cc-uitsnede-actie-knoppen { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+/* Why a button of the row waits: under the buttons, in the column of the buttons. */
+.cc-uitsnede-actie-uitleg { grid-column: 2; margin: 0; }
+@media (max-width: 40rem) { .cc-uitsnede-actie-uitleg { grid-column: 1; } }
 @media (max-width: 40rem) { .cc-uitsnede-actie { grid-template-columns: minmax(0, 1fr); } }
 .cc-acties-voet { display: flex; justify-content: flex-end; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border-color-subtle, #c8ccd1); }
 .cc-achtergrond { margin-top: 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 2px; }

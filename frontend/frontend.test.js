@@ -17,7 +17,7 @@ import nl from "./i18n/nl.json";
 import { ApiError, errorText, objectPath, query, request } from "./api.js";
 import { readConfig } from "./config.js";
 import { createI18n, money, translate } from "./i18n.js";
-import { appUrl, objectName, readStart } from "./state.js";
+import { appUrl, hasNoPng, isUndescribed, itemVia, objectName, readStart } from "./state.js";
 import { nextZoomStep, normaliseRect, PageViewer, ZOOM_STEPS } from "./viewer/viewer.js";
 import ObjectList from "./components/ObjectList.vue";
 import TickLinks from "./components/TickLinks.vue";
@@ -232,9 +232,17 @@ describe("ObjectList component", () => {
     const twice = [...objects, { id: "c", label: "wapen", status: "kandidaat", bron: "dummy", box: { x: 0, y: 500, w: 10, h: 10 }, masker: null }];
     const numbered = mount(ObjectList, { props: { mid: "M1", n: 1, objects: twice }, global: { provide: { t: (key) => key, language: "nl" } } });
     expect(numbered.findAll(".cc-object-naam").map((n) => n.text())).toEqual(["Catharina", "wapen 1", "wapen 2"]);
+    // Without a shape (masker null) the row says there is no transparent PNG yet.
+    const noPng = numbered.findAll(".cc-geen-png-label").filter((l) => l.text() === "objects.no_png");
+    expect(noPng).toHaveLength(twice.filter((o) => !o.masker).length);
     expect(wrapper.find(".cc-object-duim img").attributes("src")).toContain("/objecten/b/uitsnede.jpg?w=96");
-    await wrapper.findAll('input[type="checkbox"]')[0].setValue(true);
+    await wrapper.findAll('li input[type="checkbox"]')[0].setValue(true);
     expect(wrapper.emitted("toggle")[0]).toEqual(["b"]);
+    // The bar above the list: one box for all (half when some are ticked), and how many are ticked.
+    const bar = wrapper.find(".cc-objecten-vinkregel");
+    expect(bar.text()).toContain("objects.tick_all_n");
+    await bar.find('input[type="checkbox"]').setValue(true);
+    expect(wrapper.emitted("select").at(-1)[0]).toEqual(["a", "b"].filter((id) => objects.some((o) => o.id === id)).sort());
   });
 });
 
@@ -374,6 +382,33 @@ describe("draw mode", () => {
     expect(viewer.drawMode).toBe(true);
     viewer.setDrawMode(false);
     expect(host.classList.contains("tekenen")).toBe(false);
+  });
+
+  it("pans instead of drawing while the Space bar is held over the viewer (wish Olaf 9-12-2026)", () => {
+    const { host, viewer } = viewerWithPage();
+    viewer.setDrawMode(true);
+    const drawn = [];
+    viewer.on("rectangle", (r) => drawn.push(r));
+    const pointer = (type, x, y) => host.dispatchEvent(Object.assign(new Event(type), { button: 0, clientX: x, clientY: y, pointerId: 1 }));
+    host.dispatchEvent(new Event("pointerenter"));
+    const space = new KeyboardEvent("keydown", { code: "Space", cancelable: true });
+    window.dispatchEvent(space);
+    expect(space.defaultPrevented).toBe(true);
+    expect(host.classList.contains("verschuiven")).toBe(true);
+    const before = viewer.tx;
+    pointer("pointerdown", 10, 10);
+    pointer("pointermove", 60, 40);
+    pointer("pointerup", 60, 40);
+    expect(viewer.tx).toBe(before + 50);
+    expect(drawn).toEqual([]);
+    // Space let go: a drag draws again.
+    window.dispatchEvent(new KeyboardEvent("keyup", { code: "Space" }));
+    expect(host.classList.contains("verschuiven")).toBe(false);
+    pointer("pointerdown", 10, 10);
+    pointer("pointermove", 60, 40);
+    pointer("pointerup", 60, 40);
+    expect(drawn.length).toBe(1);
+    viewer.destroy();
   });
 });
 
@@ -2021,4 +2056,21 @@ describe("categories on Commons in the same search (wish Olaf 8-12-2026)", () =>
     expect(search.moreItem.value.url).toContain("commons.wikimedia.org/w/index.php?search=Media");
     vi.unstubAllGlobals();
   });
+});
+
+it("state.js: what the list filters and labels call not described and without a PNG", () => {
+  expect(isUndescribed({})).toBe(true);
+  expect(isUndescribed({ bijschrift: { tekst: "pijp" } })).toBe(false);
+  expect(isUndescribed({ beschrijving: { beschrijving: "Een pijp." } })).toBe(false);
+  expect(hasNoPng({ masker: null })).toBe(true);
+  expect(hasNoPng({ masker: { breedte: 10, hoogte: 10 } })).toBe(false);
+});
+
+it("state.js: how an object got its Wikidata item", () => {
+  expect(itemVia({})).toBe("");
+  expect(itemVia({ wikidata: "Q1", bron: "commons" })).toBe("regio");
+  expect(itemVia({ wikidata: "Q1", herkomst: { item: "Q2", item_via: "hand" } })).toBe("hand");
+  // Older objects: the item a search was for, else a rename (the doll found as "child").
+  expect(itemVia({ wikidata: "Q7569", herkomst: { item: "Q7569" } })).toBe("zoekterm");
+  expect(itemVia({ wikidata: "Q168658", herkomst: { item: "Q7569" } })).toBe("naam");
 });

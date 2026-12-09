@@ -67,7 +67,7 @@
     <div v-if="state.choices?.length" class="cc-bevestig-keuze" role="radiogroup">
       <cdx-radio v-for="option in state.choices" :key="option.value" v-model="state.choice" name="cc-bevestig-keuze" :input-value="option.value">
         {{ option.label }}
-        <template v-if="option.help" #description>{{ option.help }}</template>
+        <template v-if="option.help" #description><linked-text :text="option.help" :links="state.links" /></template>
       </cdx-radio>
     </div>
     <!-- An optional text field; the placeholder (grey) is what is used when it stays empty. -->

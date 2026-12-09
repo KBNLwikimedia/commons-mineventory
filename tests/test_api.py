@@ -581,6 +581,13 @@ def test_group_and_ungroup(http):
     assert by_term.status_code == (201 if len(birds) >= 2 else 400)
 
 
+def test_no_completion_without_a_shape(http):
+    """A drawn rectangle has no transparent part: completing it is refused, nothing is paid (wish Olaf 9-12-2026)."""
+    obj = http.post(PAGE + "/detecties", json={"rechthoek": {"x": 10, "y": 10, "w": 200, "h": 150}}).get_json()["object"]
+    answer = http.post(f"{PAGE}/objecten/{obj['id']}/aanvulling", json={})
+    assert answer.status_code == 409 and answer.get_json()["code"] == "no_shape"
+
+
 def test_ai_completed_version(http):
     found = http.post(PAGE + "/detecties", json={"modus": "prompt", "prompt": "cat"}).get_json()
     obj = found["objecten"][0]
@@ -655,11 +662,16 @@ def test_link_object_to_an_item_and_back(http):
     wish Olaf); null removes the link."""
     found = http.post(PAGE + "/detecties", json={"modus": "prompt", "prompt": "basket"}).get_json()
     url = f"{PAGE}/objecten/{found['objecten'][0]['id']}"
-    linked = http.patch(url, json={"naam": "doll", "item": {"q": "Q168658", "label": "doll"}}).get_json()
+    linked = http.patch(url, json={"naam": "doll", "item": {"q": "Q168658", "label": "doll", "via": "naam"}}).get_json()
     assert linked["naam"] == "doll" and linked["wikidata"] == "Q168658"
+    # How it got linked, for "Wat staat hierop?" (wish Olaf 10-12-2026); without "via": by hand.
+    assert linked["herkomst"]["item"] == "Q168658" and linked["herkomst"]["item_via"] == "naam"
     assert http.patch(url, json={"item": {"q": "doll"}}).status_code == 400
+    assert http.patch(url, json={"item": {"q": "Q168658", "via": "ai"}}).status_code == 400
+    by_hand = http.patch(url, json={"item": {"q": "Q168658", "label": "doll"}}).get_json()
+    assert by_hand["herkomst"]["item_via"] == "hand"
     unlinked = http.patch(url, json={"item": None}).get_json()
-    assert not unlinked.get("wikidata")
+    assert not unlinked.get("wikidata") and "item_via" not in unlinked["herkomst"]
 
 
 
@@ -705,16 +717,24 @@ def test_detect_a_depicts_item_takes_its_dutch_label(http):
 
 
 def test_remove_only_the_sam_shape_of_a_region(http):
-    """The trash choice for a region with a SAM shape: remove only the shape (free)."""
+    """Removing the transparent PNG of a region with a SAM shape (free), and Undo."""
     regions = http.post(BOOK + "/detecties", json={"modus": "commons"}).get_json()["objecten"]
     region = next(o for o in regions if o["bron"] == "commons")
     original = region["box"]
     shaped = http.post(BOOK + "/detecties", json={"masker_voor": region["id"]}).get_json()["object"]
     assert shaped["masker"] and shaped["box_regio"] == original
+    nothing = http.post(f"{BOOK}/objecten/{region['id']}/vorm/terug")
+    assert nothing.status_code == 409 and nothing.get_json()["code"] == "no_removed_shape"
     back = http.delete(f"{BOOK}/objecten/{region['id']}/vorm").get_json()["object"]
     assert back["masker"] is None and back["box"] == original and "box_regio" not in back
+    assert back["vorm_terug"] is True and "vorm_weg" not in back
     again = http.delete(f"{BOOK}/objecten/{region['id']}/vorm")
     assert again.status_code == 409 and again.get_json()["code"] == "no_shape"
+    # Undo: the same shape comes back, without a new (paid) call to SAM.
+    restored = http.post(f"{BOOK}/objecten/{region['id']}/vorm/terug").get_json()["object"]
+    assert restored["masker"] == shaped["masker"] and restored["box"] == shaped["box"] and restored["box_regio"] == original
+    assert "vorm_terug" not in restored
+    assert http.get(f"{BOOK}/objecten/{region['id']}/uitsnede.png").status_code == 200
 
 
 def test_read_a_file_again_from_commons(http, app):

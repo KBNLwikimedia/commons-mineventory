@@ -151,6 +151,15 @@ def _locked(method):
     return wrapper
 
 
+# How an object got its Wikidata item (herkomst.item_via): found with the search term of a depicts
+# item, renamed to its word, or chosen by hand.
+ITEM_VIA = ("zoekterm", "naam", "hand")
+
+def _mask_files(obj):
+    """The mask files of an object: its shape and one removed but kept for Undo (vorm_weg)."""
+    return [m.get("bestand") for m in (obj.get("masker"), (obj.get("vorm_weg") or {}).get("masker")) if m and m.get("bestand")]
+
+
 class DetectionService:
     def __init__(self, detector, client, cache_dir, output_dir, verbruik):
         self.detector = detector
@@ -301,7 +310,7 @@ class DetectionService:
             obj["wikidata"] = q
             if name and name != q:
                 obj["label_item"] = name  # stored; label_nl is for display only
-            obj.setdefault("herkomst", {})["item"] = q
+            obj.setdefault("herkomst", {}).update(item=q, item_via="zoekterm")  # found with the search term of that item
 
     def _run_term(self, file, page, term, context, user, fresh=False):
         """Objects for one English term: from the cache or from the detector (always the
@@ -533,6 +542,7 @@ class DetectionService:
         obj["box_regio"] = obj.get("box_regio") or obj["box"]
         obj["box"] = found.box
         obj["masker_herkomst"] = {**found.herkomst, "bron": found.bron}
+        obj.pop("vorm_weg", None)  # a new shape: the one kept for Undo is overwritten (same mask file)
         self._write_store(file, n, store)
         return {"object": self.public(file, n, obj), "budget": self.verbruik.status(user)}
 
@@ -545,13 +555,31 @@ class DetectionService:
         obj = self._find_listed(store, object_id)
         if not obj.get("box_regio") or not obj.get("masker"):
             raise DetectionError("Dit object heeft geen vorm van SAM bij een rechthoek om weg te halen.", status=409, code="no_shape")
-        relative = (obj.get("masker") or {}).get("bestand")
+        # Kept (with its mask file) for Undo (restore_shape): making it again costs money
+        # (wish Olaf 9-12-2026). A new shape (refine_mask) replaces it.
+        obj["vorm_weg"] = {"masker": obj["masker"], "box": obj["box"], "masker_herkomst": obj.get("masker_herkomst")}
         obj["box"] = obj.pop("box_regio")
         obj["masker"] = None
         obj.pop("masker_herkomst", None)
         self._write_store(file, n, store)
-        if relative:
-            (self._store_path(file, n).parent / relative).unlink(missing_ok=True)
+        return {"object": self.public(file, n, obj)}
+
+    @_locked
+    def restore_shape(self, file, n, object_id):
+        """Undo remove_shape: the shape SAM gave the rectangle comes back, free (no new
+        call to SAM). 409 when there is no removed shape to put back."""
+        store = self._load_store(file, n)
+        obj = self._find_listed(store, object_id)
+        kept = obj.get("vorm_weg")
+        if not kept or obj.get("masker"):
+            raise DetectionError("Dit object heeft geen weggehaalde vorm om terug te zetten.", status=409, code="no_removed_shape")
+        obj["box_regio"] = obj["box"]
+        obj["box"] = kept["box"]
+        obj["masker"] = kept["masker"]
+        if kept.get("masker_herkomst"):
+            obj["masker_herkomst"] = kept["masker_herkomst"]
+        obj.pop("vorm_weg")
+        self._write_store(file, n, store)
         return {"object": self.public(file, n, obj)}
 
     @staticmethod
@@ -785,8 +813,8 @@ class DetectionService:
             merged["ook_weg"] = removed
         if other.get("opgeslagen"):
             self._remove_files(file, other)
-        if (other.get("masker") or {}).get("bestand"):
-            (self._store_path(file, n).parent / other["masker"]["bestand"]).unlink(missing_ok=True)
+        for relative in _mask_files(other):
+            (self._store_path(file, n).parent / relative).unlink(missing_ok=True)
         return merged
 
     @_locked
@@ -1004,11 +1032,17 @@ class DetectionService:
         counts for that item and goes to Commons as its depicts with this bounding box."""
         if value is not None and not (isinstance(value, dict) and isinstance(value.get("q"), str) and QID.fullmatch(value["q"])):
             raise DetectionError('Geef item als {"q": "Q…", "label": "…"} of null.', status=400, code="invalid_body")
+        # How the link came about, shown in "Wat staat hierop?" (wish Olaf 10-12-2026): "naam" when you
+        # renamed the object to the word of a depicts item; "zoekterm" (Undo puts that back); else by hand.
+        via = value.get("via") if value is not None else None
+        if via is not None and via not in ITEM_VIA:
+            raise DetectionError(f"'via' is een van: {', '.join(ITEM_VIA)}.", status=400, code="invalid_body")
         with self.editing(file, n, object_id) as (_store, obj):
             if value is None:
                 obj.pop("wikidata", None)
                 obj.pop("label_item", None)
                 obj.get("herkomst", {}).pop("item", None)
+                obj.get("herkomst", {}).pop("item_via", None)
             else:
                 obj["wikidata"] = value["q"]
                 label = value.get("label")
@@ -1016,7 +1050,7 @@ class DetectionService:
                     obj["label_item"] = " ".join(label.split())[:120]
                 else:
                     obj.pop("label_item", None)
-                obj.setdefault("herkomst", {})["item"] = value["q"]
+                obj.setdefault("herkomst", {}).update(item=value["q"], item_via=via or "hand")
         return self.public(file, n, obj)
 
     @_locked
@@ -1070,14 +1104,14 @@ class DetectionService:
         store[where] = [o for o in store[where] if o["id"] != object_id]
         in_use = {
             v for o in store["objecten"] + store["prullenbak"]
-            for v in [*(o.get("opgeslagen") or {}).values(), (o.get("masker") or {}).get("bestand")] if isinstance(v, str)
+            for v in [*(o.get("opgeslagen") or {}).values(), *_mask_files(o)] if isinstance(v, str)
         }
         for obj in gone:
             obj["opgeslagen"] = {k: v for k, v in (obj.get("opgeslagen") or {}).items() if v not in in_use}
             self._remove_files(file, obj)
-            relative = (obj.get("masker") or {}).get("bestand")
-            if relative and relative not in in_use:
-                (self._store_path(file, n).parent / relative).unlink(missing_ok=True)
+            for relative in _mask_files(obj):
+                if relative not in in_use:
+                    (self._store_path(file, n).parent / relative).unlink(missing_ok=True)
         self._write_store(file, n, store)
         return [self.public(file, n, o) for o in store["objecten"]]
 
@@ -1384,7 +1418,9 @@ class DetectionService:
         """API representation: the mask without its (large) payload, plus URLs;
         for a saved cut-out also when its files go (retention, 12.1)."""
         mask = obj.get("masker")
-        public = {k: v for k, v in obj.items() if k != "masker"}
+        public = {k: v for k, v in obj.items() if k not in ("masker", "vorm_weg")}
+        if obj.get("vorm_weg"):
+            public["vorm_terug"] = True  # a removed shape that Undo can put back (restore_shape)
         public["masker"] = (
             {"breedte": mask["width"], "hoogte": mask["height"], "codering": mask["encoding"]} if mask else None
         )

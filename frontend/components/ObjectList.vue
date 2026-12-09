@@ -1,25 +1,25 @@
 <!-- The objects of the page with checkboxes (functional design 10.4). -->
 <template>
   <section ref="root" class="cc-objecten">
+    <!-- Three layers, from top to bottom (wish Olaf 10-12-2026): what you see (slot "search": the search
+         box and the filters, from the app; the column header already names the objects), what you tick
+         (the bar right above the tick boxes), and the list itself. -->
     <header class="cc-objecten-kop">
-      <h3>{{ t("objects.title") }} <small>({{ objects.length }})</small></h3>
-      <!-- All · None · Invert on the left, above the checkboxes they set; the search box (slot "search", from
-           the app) on the right (wish Olaf 9-12-2026), outside the v-if, so it stays when a search finds nothing. -->
-      <span v-if="objects.length > 1" class="cc-objecten-alles">
-        <span class="cc-objecten-selecteer">{{ t("objects.select_label") }}</span>
-        <tick-links
-          class="cc-objecten-alles-links"
-          :titles="{ all: t('objects.tick_all_help'), none: t('objects.tick_none_help'), invert: t('objects.tick_invert_help') }"
-          @all="emit('select', objects.filter((o) => o.status !== 'uitgesloten').map((o) => o.id))"
-          @none="emit('select', [])"
-          @invert="emit('select', objects.filter((o) => o.status !== 'uitgesloten' && o.status !== 'geselecteerd').map((o) => o.id))"
-        />
-      </span>
-      <div class="cc-objecten-rechts">
-        <slot name="search" />
-      </div>
+      <slot name="search" />
     </header>
     <slot name="under-header" />
+    <!-- Ticking: one box for all (half when some), Invert, and how many are ticked. -->
+    <div v-if="objects.length > 1" class="cc-objecten-vinkregel">
+      <cdx-checkbox
+        :model-value="tickable.length > 0 && tickedCount === tickable.length"
+        :indeterminate="tickedCount > 0 && tickedCount < tickable.length"
+        inline
+        v-tooltip="tickedCount === tickable.length ? t('objects.tick_none_help') : t('objects.tick_all_help')"
+        @update:model-value="(on) => emit('select', on ? tickable.map((o) => o.id) : [])"
+      >{{ t("objects.tick_all_n", { n: tickable.length }) }}</cdx-checkbox>
+      <button type="button" class="cc-link" v-tooltip="t('objects.tick_invert_help')" @click="emit('select', tickable.filter((o) => o.status !== 'geselecteerd').map((o) => o.id))">{{ t("objects.tick_invert") }}</button>
+      <span class="cc-objecten-aangevinkt">{{ t("objects.ticked_n", { n: tickedCount }) }}</span>
+    </div>
     <p v-if="!objects.length" class="cc-leeg">{{ emptyText || t("objects.empty") }}</p>
     <ul ref="list" :class="{ 'cc-vaste-hoogte': listHeight }" :style="listHeight ? { height: `${listHeight}px` } : null">
       <!-- A message about an object that is gone and was first in the list (wish Olaf 1-12-2026). -->
@@ -66,10 +66,13 @@
           </template>
           <template #description>
             {{ sourceLabel(obj, t) }}<template v-if="obj.score != null"> · {{ Math.round(obj.score * 100) }}%</template>
+            <!-- No shape yet (a drawn rectangle, a region from Commons, a shape removed): no transparent PNG,
+                 so you see which ones still need "Transparante PNG maken met AI" (wish Olaf 10-12-2026). -->
+            <template v-if="hasNoPng(obj)"> · <span class="cc-geen-png-label" v-tooltip="t('objects.no_png_help', { price: priceLabel(config.sam_usd, config.betaald, config.taal, t) })">{{ t("objects.no_png") }}</span></template>
             <!-- Described: "Describe selected objects" skips it, so show it in the row. -->
             <template v-if="obj.beschrijving"> · <span class="cc-beschreven-label" v-tooltip="t('objects.described_help')">{{ t("objects.described") }}</span></template>
             <!-- Not described yet, neither by the AI nor with a caption of your own (wish Olaf). -->
-            <template v-else-if="!obj.bijschrift?.tekst"> · <span class="cc-onbeschreven-label" v-tooltip="t('objects.not_described_help')">{{ t("objects.not_described") }}</span></template>
+            <template v-else-if="isUndescribed(obj)"> · <span class="cc-onbeschreven-label" v-tooltip="t('objects.not_described_help')">{{ t("objects.not_described") }}</span></template>
             <template v-if="obj.opgeslagen"> · <saved-label :object="obj" /></template>
             <template v-if="obj.al_uitgesneden"> · {{ t("objects.already_extracted") }}</template>
             <span v-if="obj.bijschrift?.tekst && name(obj) !== obj.bijschrift.tekst" class="cc-object-bijschrift" v-tooltip="obj.bijschrift.tekst">“{{ obj.bijschrift.tekst }}”</span>
@@ -123,12 +126,11 @@ import { computed, inject, nextTick, ref, watch } from "vue";
 import { CdxButton, CdxCheckbox, CdxIcon } from "@wikimedia/codex";
 import { cdxIconEdit, cdxIconEye, cdxIconTrash } from "@wikimedia/codex-icons";
 import { objectPath } from "../api.js";
-import { useT } from "../i18n.js";
+import { priceLabel, useT } from "../i18n.js";
 import SavedLabel from "./SavedLabel.vue";
 import AlsoFoundAs from "./AlsoFoundAs.vue";
-import TickLinks from "./TickLinks.vue";
 import NoticeList from "./NoticeList.vue";
-import { numberedNames, objectName, sourceLabel } from "../state.js";
+import { hasNoPng, isUndescribed, numberedNames, objectName, sourceLabel } from "../state.js";
 import { classColor, classKey } from "../class-colors.js";
 import { readStored, removeStored, writeStored } from "../storage.js";
 
@@ -177,6 +179,10 @@ function saveName(obj) {
 }
 const t = useT();
 const language = inject("language", "nl");
+const config = inject("config", {});
+// What the bar above the list ticks: every object here but the excluded ones.
+const tickable = computed(() => props.objects.filter((o) => o.status !== "uitgesloten"));
+const tickedCount = computed(() => tickable.value.filter((o) => o.status === "geselecteerd").length);
 
 // The mouse on an object in the image: its row scrolls into view in the list, if it
 // is out of view. Only the list's own column scrolls (never the page), after a short

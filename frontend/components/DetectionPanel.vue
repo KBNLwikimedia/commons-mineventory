@@ -976,6 +976,8 @@ async function showCommonsDepicts() {
   if (!(await openForJump("commons"))) return;
   await showPart("beeldtaf");
 }
+// For a link elsewhere (the column Herkomst in the magnifier, wish Olaf 10-12-2026).
+defineExpose({ showCommonsDepicts });
 async function showSuggestions() {
   if (!(await openForJump("suggestions"))) return;
   pointTo(document.getElementById("cc-ai-suggesties"), { where: "start", focus: false });

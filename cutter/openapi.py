@@ -95,6 +95,7 @@ ENDPOINTS = [
     ("post", OBJECT + "/aanvulling/geschiedenis", "De laatst verwijderde AI-aangevulde versies terugzetten (gratis)", [MID, N, OID], '{"terugzetten": true}', 200, False),
     ("delete", OBJECT + "/aanvulling/geschiedenis/{sleutel}", "Een eerdere AI-aangevulde versie verwijderen (gratis)", [MID, N, OID, {"name": "sleutel", "in": "path", "required": True, "schema": {"type": "string"}}], None, 200, False),
     ("delete", OBJECT + "/vorm", "De vorm van SAM bij een rechthoek weghalen: terug naar de eigen rechthoek, bij een regio die van Commons (gratis; verandert niets op Commons)", [MID, N, OID], None, 200, False),
+    ("post", OBJECT + "/vorm/terug", "Een weggehaalde vorm van SAM terugzetten (Ongedaan maken van het weghalen; gratis, geen nieuwe vraag aan SAM)", [MID, N, OID], None, 200, False),
     ("get", OBJECT + "/aangevuld.png", "De AI-aangevulde versie als PNG", [MID, N, OID], None, 200, False),
     ("get", OBJECT + "/aangevuld-ingevuld.png", "Wat de AI invulde, als doorzichtige laag over de AI-aangevulde versie (bij benadering)", [MID, N, OID], None, 200, False),
     ("delete", OBJECT + "/ook/{woord}", "Een woord waarmee het object ook gevonden is weghalen (de detectie zat ernaast; gratis)", [MID, N, OID, {"name": "woord", "in": "path", "required": True, "schema": {"type": "string"}}], None, 200, False),

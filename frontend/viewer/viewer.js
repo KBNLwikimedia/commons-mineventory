@@ -14,7 +14,8 @@
  *
  * Objects are drawn with a class per status (kandidaat, geselecteerd,
  * uitgesloten) and per source (object-commons: the yellow regions from Commons).
- * Shift-drag, or any drag in draw mode, draws a manual rectangle; a click on
+ * Shift-drag, or any drag in draw mode, draws a manual rectangle (in draw mode a drag with the Space bar
+ * held down, or with the middle mouse button, still pans); a click on
  * an empty spot is a point.
  */
 
@@ -97,6 +98,10 @@ export class PageViewer {
     this.objectElements = new Map();
     this.pointMode = false;
     this.drawMode = false;
+    // The Space bar held down over the viewer in draw mode: dragging pans instead of drawing (wish Olaf
+    // 9-12-2026), so you can bring the object into view before you draw around it.
+    this.spaceDown = false;
+    this.pointerOver = false;
     this._bindEvents();
   }
 
@@ -532,6 +537,27 @@ export class PageViewer {
       { passive: false }
     );
 
+    // Space held down in draw mode: pan. Only while the pointer is over the viewer and you are not typing.
+    this.el.addEventListener("pointerenter", () => (this.pointerOver = true));
+    this.el.addEventListener("pointerleave", () => (this.pointerOver = false));
+    const typing = (target) => target instanceof Element && Boolean(target.closest("input, textarea, select, [contenteditable]"));
+    const setSpace = (on) => {
+      this.spaceDown = on;
+      this.el.classList.toggle("verschuiven", on);
+    };
+    this._keyDown = (e) => {
+      if (e.code !== "Space" || !this.drawMode || !this.pointerOver || typing(e.target)) return;
+      e.preventDefault(); // no page scroll
+      if (!this.spaceDown) setSpace(true);
+    };
+    this._keyUp = (e) => e.code === "Space" && this.spaceDown && setSpace(false);
+    this._blur = () => this.spaceDown && setSpace(false);
+    if (typeof window !== "undefined") {
+      window.addEventListener("keydown", this._keyDown);
+      window.addEventListener("keyup", this._keyUp);
+      window.addEventListener("blur", this._blur);
+    }
+
     let start = null;
     this.el.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.button !== 1) return;
@@ -543,7 +569,7 @@ export class PageViewer {
         object: this.hoverObject,
         point: this.pagePoint(e),
         ctrl: e.ctrlKey || e.metaKey,
-        shift: (e.shiftKey || this.drawMode) && e.button === 0,
+        shift: (e.shiftKey || (this.drawMode && !this.spaceDown)) && e.button === 0,
       };
       this.el.setPointerCapture?.(e.pointerId);
     });
@@ -612,5 +638,10 @@ export class PageViewer {
   destroy() {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    if (typeof window !== "undefined") {
+      window.removeEventListener("keydown", this._keyDown);
+      window.removeEventListener("keyup", this._keyUp);
+      window.removeEventListener("blur", this._blur);
+    }
   }
 }

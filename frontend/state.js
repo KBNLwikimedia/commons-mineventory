@@ -161,6 +161,22 @@ export function forgetFileInBrowser(mid, storage = window.localStorage) {
   }
 }
 
+// Not described yet: no description by the AI and no caption of your own (label and filter in the list).
+export const isUndescribed = (obj) => !obj.beschrijving && !obj.bijschrift?.tekst;
+// No transparent PNG yet: no shape (a drawn rectangle, a region from Commons, a removed shape).
+export const hasNoPng = (obj) => !obj.masker;
+
+// How an object got its Wikidata item (wish Olaf 10-12-2026): a region from Commons has it there;
+// otherwise what the server noted (herkomst.item_via). Older objects did not note it: the item a
+// search was for is still herkomst.item; another one came from renaming (the only other way then).
+export function itemVia(obj) {
+  if (!obj?.wikidata) return "";
+  if (obj.bron === "commons") return "regio";
+  const via = obj.herkomst?.item_via;
+  if (via) return via;
+  return obj.herkomst?.item === obj.wikidata ? "zoekterm" : "naam";
+}
+
 export function objectName(obj, language = "nl", t = null) {
   // A name you gave it yourself (in the list, like a layer in Photoshop) comes first.
   if (obj.naam) return obj.naam;

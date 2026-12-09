@@ -30,6 +30,8 @@
            language still shows it (Olaf 6-12-2026). -->
       <span class="cc-klein cc-sdc-beschrijving"><span class="cc-sdc-beschrijving-tekst">{{ row.beschrijving }}</span><language-mark :lang="row.beschrijvingTaal" /></span>
       <span v-if="$slots.default" class="cc-klein cc-sdc-locatie"><slot /></span>
+      <!-- Slot "origin": where the row comes from as a column of its own, on the right (wish Olaf 10-12-2026). -->
+      <span v-if="$slots.origin" class="cc-klein cc-sdc-herkomst"><slot name="origin" /></span>
       <cdx-button action="destructive" weight="quiet" size="small" :aria-label="t('original.hide_row', { item: row.label })" v-tooltip="t('original.hide_row', { item: row.label })" @click="emit('hide')">
         <cdx-icon :icon="cdxIconTrash" size="small" />
       </cdx-button>

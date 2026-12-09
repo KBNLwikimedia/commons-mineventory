@@ -95,7 +95,9 @@
         </side-panes>
         <dl class="cc-gegevens">
           <dt>{{ t("magnifier.source") }}</dt>
-          <dd>{{ sourceLabel(object, t) }}<template v-if="groupNames">: {{ groupNames }}</template> <ai-badge v-if="object.bron === 'sam'" kind="detectie" :model="object.herkomst?.model || config.sam_model" :score="object.score" /><template v-if="object.wikidata"> · <a :href="wikidataUrl(object.wikidata)" target="_blank" rel="noopener">{{ object.wikidata }}</a></template></dd>
+          <dd>{{ sourceLabel(object, t) }}<template v-if="groupNames">: {{ groupNames }}</template> <ai-badge v-if="object.bron === 'sam'" kind="detectie" :model="object.herkomst?.model || config.sam_model" :score="object.score" /></dd>
+          <!-- No Wikidata item here: this tab is about the cut-out; the item is in "Wat staat hierop?",
+               with how it got linked (wish Olaf 10-12-2026). -->
           <!-- Also while Undo waits after the last word went (Olaf: the row and its Undo disappeared). -->
           <template v-if="(object.ook || []).length || alsoPending">
             <dt>{{ t("objects.also_found_as_title") }}</dt>
@@ -123,7 +125,6 @@
                 :maxlength="LIMITS.caption"
                 :aria-label="t('magnifier.caption')"
                 :placeholder="removedCaption ? t('magnifier.caption_removed', { text: removedCaption }) : t('magnifier.caption_placeholder')"
-                v-tooltip="plainText(t('magnifier.caption_help', { describe_tab: t('describe.title') }))"
               /><char-count :text="caption" :max="LIMITS.caption" />
               <cdx-button
                 v-if="removedCaption && !caption"
@@ -151,9 +152,16 @@
             <cdx-button action="progressive" size="small" :disabled="caption === (object.bijschrift?.tekst || '')" @click="saveCaption(true)">{{ t("actions.save_short") }}</cdx-button>
             </div>
             <undo-message :note="captionNote" />
-            <!-- What the caption is for, in plain words for someone new to the app (wish Olaf 2-12-2026). -->
+            <!-- First the invitation to write it yourself, with examples (wish Olaf 2-12-2026); only then,
+                 as a way out when you are not sure, the current name in one click (wish Olaf 9-12-2026).
+                 Never filled in by itself: a caption counts as the user's word for the AI, the stored
+                 answers and Commons, so the user takes it over and saves it. -->
             <p class="cc-uitleg cc-bijschrift-uitleg">
               <em-text :text="t('magnifier.caption_help')" /> <field-info topic="magnifier.caption_help_info" />
+            </p>
+            <p class="cc-uitleg cc-bijschrift-naam">
+              {{ t("magnifier.caption_unsure") }}
+              <button type="button" class="cc-link" :disabled="!name || cleanText(caption) === cleanText(name)" v-tooltip="t('magnifier.caption_take_name_help')" @click="caption = name">{{ t("magnifier.caption_take_name", { name: name || "…" }) }}</button>
             </p>
             <!-- Earlier captions, one at a time, as with the descriptions and prompts (wish Olaf 2-12-2026):
                  use one again, remove one, or all of them when there are more than five; Undo after each. -->
@@ -181,29 +189,41 @@
             <span class="cc-uitsnede-actie-label">{{ t("magnifier.download") }}</span>
             <span class="cc-uitsnede-actie-knoppen">
             <cdx-button action="progressive" @click="download('jpg')"><cdx-icon :icon="cdxIconDownload" /> JPG</cdx-button>
-            <cdx-button action="progressive" @click="download('png')"><cdx-icon :icon="cdxIconDownload" /> PNG</cdx-button>
+            <!-- The PNG is the transparent one: without a shape (a drawn rectangle) it is not there yet (wish Olaf 9-12-2026). -->
+            <cdx-button action="progressive" :disabled="!object.masker" @click="download('png')"><cdx-icon :icon="cdxIconDownload" /> PNG</cdx-button>
             </span>
           </div>
           <div class="cc-uitsnede-actie" role="group" :aria-label="t('magnifier.view_full')">
             <span class="cc-uitsnede-actie-label">{{ t("magnifier.view_full") }}</span>
             <span class="cc-uitsnede-actie-knoppen">
             <cdx-button action="progressive" weight="quiet" @click="viewFull('jpg')"><cdx-icon :icon="cdxIconLinkExternal" /> JPG</cdx-button>
-            <cdx-button action="progressive" weight="quiet" @click="viewFull('png')"><cdx-icon :icon="cdxIconLinkExternal" /> PNG</cdx-button>
+            <cdx-button action="progressive" weight="quiet" :disabled="!object.masker" @click="viewFull('png')"><cdx-icon :icon="cdxIconLinkExternal" /> PNG</cdx-button>
             </span>
           </div>
-          <div v-if="!object.masker || (!object.aangevuld && !completionHistory.length)" class="cc-uitsnede-actie">
+          <div v-if="!object.masker || object.box_regio || (!object.aangevuld && !completionHistory.length)" class="cc-uitsnede-actie">
             <span class="cc-uitsnede-actie-label">{{ t("magnifier.actions_ai") }}</span>
             <span class="cc-uitsnede-actie-knoppen">
             <!-- No shape yet (a rectangle): the AI image detection finds the outline, for a transparent PNG. -->
             <cdx-button action="progressive" v-if="!object.masker" :disabled="refineBusy" v-tooltip="t('magnifier.refine_mask_help')" @click="emit('refine', object)">
-              {{ t("magnifier.refine_mask", { cost: priceLabel(config.sam_usd, config.betaald, config.taal, t, { brackets: false }) }) }}
+              <!-- Short, with the price apart, like the button beside it: a long label was cut off (wish Olaf 9-12-2026). -->
+              {{ t("magnifier.refine_mask") }} <span class="cc-kosten">{{ priceLabel(config.sam_usd, config.betaald, config.taal, t) }}</span>
+            </cdx-button>
+            <!-- Its opposite, a button of its own and not hidden in the trash (wish Olaf 9-12-2026): the
+                 rectangle again, only the JPG. Free, with Undo (the server keeps the shape). -->
+            <cdx-button v-else-if="object.box_regio" action="destructive" :disabled="removingShape" v-tooltip="t('magnifier.remove_png_help')" @click="removeShape">
+              {{ t("magnifier.remove_png") }}
             </cdx-button>
             <!-- Fill in what is missing (Muse Image): invented by AI, kept apart from the cut-out (7.7). -->
             <!-- Only the first time; asking again is on the AI-completed tab (wish Olaf). -->
-            <cdx-button v-if="!object.aangevuld && !completionHistory.length" action="progressive" :disabled="completing" v-tooltip="t('completion.help')" @click="complete">
+            <!-- Without a shape (a drawn rectangle) there is nothing to fill in: the cut-out has no transparent part,
+                 so the button waits for the transparent PNG (wish Olaf 9-12-2026). -->
+            <cdx-button v-if="!object.aangevuld && !completionHistory.length" action="progressive" :disabled="completing || !object.masker" v-tooltip="t('completion.help')" @click="complete">
               {{ t("completion.make") }} <span class="cc-kosten">{{ completionCost }}</span>
             </cdx-button>
             </span>
+            <busy-note v-if="shapeBusy" class="cc-uitsnede-actie-uitleg" :message="t('busy.shape')" />
+            <p v-else-if="!object.masker" class="cc-uitleg cc-uitsnede-actie-uitleg">{{ t("completion.needs_shape") }}</p>
+            <undo-message class="cc-uitsnede-actie-uitleg" :note="shapeNote" />
           </div>
           <!-- The outcome of asking for the shape, here and not at the top of the page behind this window (wish Olaf). -->
           <notice-list v-if="notices.length" class="cc-vergroter-melding" :notices="notices" @dismiss="emit('dismiss-notice', $event)" />
@@ -698,6 +718,7 @@
                       <span>{{ t("original.col_item") }}</span>
                       <span>{{ t("original.col_q") }}</span>
                       <span>{{ t("original.col_description") }}</span>
+                      <span>{{ t("describe.col_origin") }}</span>
                       <span></span>
                     </div>
                     <!-- Under the column heads, right above the tick boxes (wish Olaf 6-12-2026). -->
@@ -708,12 +729,14 @@
                       @none="shownProposals.forEach((row) => (row.checked = false))"
                       @invert="shownProposals.forEach((row) => (row.checked = !row.checked))"
                     />
-                    <ul class="cc-sdc-items">
+                    <ul class="cc-sdc-items cc-met-herkomst">
                       <original-row v-for="row in shownProposals" :key="row.key" v-bind="proposalProps(row)" :ai="row.ai" changeable v-on="proposalEvents(row)">
-                        <template #source>
-                          <div class="cc-klein cc-origineel-bron">
-                            {{ row.bronnen.map((b) => t(`describe.proposal_source_${b}`)).join(" · ") }}<template v-if="row.terms.length"> ({{ row.terms.join(", ") }})</template>
-                          </div>
+                        <!-- Where it comes from, in a column on the right, one line per source; "Beeldt af" and
+                             "Commons" are links (wish Olaf 10-12-2026). -->
+                        <template #origin>
+                          <span v-for="b in row.bronnen" :key="b" class="cc-origineel-bron cc-herkomst-regel">
+                            <linked-text :text="t(`describe.proposal_source_${b}`)" :links="originLinks" /><template v-if="row.terms.length && !b.startsWith('gekoppeld')"> ({{ row.terms.join(", ") }})</template>
+                          </span>
                         </template>
                       </original-row>
                     </ul>
@@ -794,7 +817,7 @@ import UndoMessage from "./UndoMessage.vue";
 import { descriptionVersion, promptLine, removeVersions, useUndoMessage, versionDeleteQuestion, versionWhen, versionBack } from "../undo.js";
 import PromptLabelField from "./PromptLabelField.vue";
 import { movableDialog } from "../movable.js";
-import { fileName, magnifierTabUrl, objectName, savedLabel, sourceLabel } from "../state.js";
+import { commonsFileUrl, fileName, itemVia, magnifierTabUrl, objectName, savedLabel, sourceLabel } from "../state.js";
 import QidLink from "./QidLink.vue";
 import KindsInfo from "./KindsInfo.vue";
 import KindPicker from "./KindPicker.vue";
@@ -835,8 +858,13 @@ const props = defineProps({
   inTrash: { type: Boolean, default: false },
   // A new shape is being asked (paid): its button waits, so a second click asks nothing.
   refineBusy: { type: Boolean, default: false },
+  // The AI is making the transparent PNG of this rectangle: the blue bar under the button.
+  shapeBusy: { type: Boolean, default: false },
+  // The page can show "Uit Commons > Beeldt af" (the image page): the link there closes this window
+  // and goes to it; elsewhere it opens Depicts on Commons.
+  canShowDepicts: { type: Boolean, default: false },
 });
-const emit = defineEmits(["update:open", "changed", "trashed", "refine", "step", "dismiss-notice", "tabs"]);
+const emit = defineEmits(["update:open", "changed", "trashed", "refine", "step", "dismiss-notice", "tabs", "show-depicts"]);
 
 // ← and → go to the previous and next object, except while typing or on a slider.
 function onStepKey(event) {
@@ -1055,8 +1083,9 @@ const captionNote = useUndoMessage(t);
 const describeNote = useUndoMessage(t);
 const historyNote = useUndoMessage(t); // deleting earlier versions, shown under them
 const completionNote = useUndoMessage(t);
+const shapeNote = useUndoMessage(t);
 const promptNote = useUndoMessage(t);
-const clearNotes = () => [captionNote, describeNote, historyNote, completionNote, promptNote, ...Object.values(textNotes)].forEach((note) => note.clear());
+const clearNotes = () => [captionNote, describeNote, historyNote, completionNote, promptNote, shapeNote, ...Object.values(textNotes)].forEach((note) => note.clear());
 
 // Move by the title bar, resize at the edges; double-click the title bar to
 // centre it again. Codex renders the dialog elsewhere in the page (teleport).
@@ -1803,6 +1832,33 @@ async function saveCaption(announce = false) {
 // Earlier captions (versies.py on the server; removeVersions here, as for every history).
 const captionHistory = computed(() => props.object.bijschrift_geschiedenis || []);
 const showCaptionObject = (changed) => changed?.id === props.object.id && emit("changed", changed);
+
+// The links in the column Herkomst of the proposals: "Beeldt af" goes to "Uit Commons > Beeldt af" on
+// the page (the image page asks first when that block is locked shut, DetectionPanel.openForJump),
+// "Commons" opens the depicts of the file there.
+const originLinks = computed(() => {
+  const onCommons = commonsFileUrl(props.file.titel, "P180");
+  return {
+    depicts: props.canShowDepicts
+      ? { href: onCommons, label: t("describe.origin_depicts"), em: true, onClick: (event) => { event.preventDefault(); emit("show-depicts"); } }
+      : { href: onCommons, label: t("describe.origin_depicts"), em: true },
+    commons: { href: onCommons, label: "Commons" },
+  };
+});
+
+// Remove the transparent PNG the AI made of a rectangle (a drawn one or a region from Commons):
+// the object is its rectangle again, only the JPG. Free; Undo puts the same shape back without
+// asking the AI again (wish Olaf 9-12-2026).
+const removingShape = ref(false);
+async function removeShape() {
+  const path = base.value;
+  await withBusy(removingShape, async () => {
+    showCaptionObject((await del(`${path}/vorm`)).object);
+    shapeNote.show("success", t("feedback.shape_back"), async () => {
+      showCaptionObject((await post(`${path}/vorm/terug`, {})).object);
+    }, { done: t("feedback.shape_restored") });
+  }, (e) => shapeNote.show("error", errorText(t, e)));
+}
 async function useCaption(entry) {
   const path = base.value;
   const before = props.object.bijschrift?.tekst || "";
@@ -1907,7 +1963,8 @@ async function buildProposals() {
   const obj = props.object;
   const id = obj.id;
   const list = [];
-  if (obj.wikidata) list.push({ key: `q:${obj.wikidata}`, q: obj.wikidata, label: obj.label_item || obj.label_nl || obj.label, bronnen: ["gekozen"], terms: [] });
+  // The object's own item, with how it got linked (wish Olaf 10-12-2026), not just "already chosen".
+  if (obj.wikidata) list.push({ key: `q:${obj.wikidata}`, q: obj.wikidata, label: obj.label_item || obj.label_nl || obj.label, bronnen: [`gekoppeld_${itemVia(obj)}`], terms: [] });
   const title = titleTerm(obj);
   if (title) list.push({ key: `n:${title}`, bronnen: ["titel"], terms: [title], search: title });
   for (const term of obj.beschrijving?.wikidata_suggesties || []) list.push({ key: `s:${term}`, bronnen: ["suggestie"], terms: [term], search: term, ai: true });

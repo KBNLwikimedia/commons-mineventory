@@ -5,6 +5,27 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-12-10
+
+### Toegevoegd
+- Bijschrift: onder het veld eerst de uitnodiging om het zelf te schrijven, nu met voorbeelden (*‘Jan Steen’, ‘Damrak’, ‘grote karakiet’*), en daaronder als uitweg *Weet je het niet precies? Neem dan de huidige naam ‘pijp’ over*; die link zet de naam in het veld. Het bijschrift wordt niet vanzelf ingevuld: het geldt als het woord van de gebruiker voor de AI, de bewaarde antwoorden en Commons, dus je neemt het over en slaat het zelf op. De tooltip op het veld, die de uitleg eronder herhaalde, is weg (Olaf 9-12-2026).
+- Objectenlijst: een lichtblauw label *nog geen PNG* (Codex-token *progressive-subtle*; *nog niet beschreven* blijft geel, zodat je ze aan de kleur uit elkaar houdt) bij objecten zonder vorm (een getekende rechthoek, een regio uit Commons, een weggehaalde vorm), in de stijl van *nog niet beschreven*; de tooltip zegt dat je de transparante PNG in de vergroter met AI maakt, met het bedrag (Olaf 10-12-2026).
+- Objectenlijst: onder de kop twee pillen *Alleen tonen: nog niet beschreven (n)* en *nog geen PNG (n)*, in de kleur van hun label in de rijen, aan en uit te klikken (aan: gevuld, met een vinkje; een knop met `aria-pressed`), om alleen te zien wat nog moet; samen aan betekent beide. Net als het zoekveld alleen een weergave: Alle, Geen, Omkeren en *alle* in de bulkacties gaan over wat je ziet. Dezelfde regels als de labels in de lijst (`isUndescribed`, `hasNoPng` in `state.js`) (Olaf 10-12-2026).
+
+### Gewijzigd
+
+- Uitsnedevenster: het tabblad *Uitsnede* noemt bij *Bron* geen Wikidata-item meer; dat hoort bij *Wat staat hierop?*. Daar staat bij de voorstellen een kolom *Herkomst* rechts, en zegt het gekoppelde item hoe de koppeling ontstond (in plaats van *al gekozen*), met links naar *Beeldt af* (sluit het venster en gaat naar *Uit Commons › Beeldt af*; staat dat blok op slot, dan eerst de bekende vraag *Slot eraf en ernaartoe*) en naar Commons: gevonden met de zoekterm van een item uit *Beeldt af*, omdat je het object zo noemde, een regio uit *Beeldt af*, of met de hand. De server houdt dat bij in `herkomst.item_via` (`zoekterm`, `naam`, `hand`; PATCH `item` neemt `via` mee); oudere objecten leidt de app het af (Olaf 10-12-2026).
+- Objectenlijst rustiger, in drie lagen (Olaf 10-12-2026): bovenaan wat je ziet, met het zoekveld (*Zoeken in 19 objecten*; de kop *Objecten (19)* is weg, de kolom heet al *Gevonden objecten*) en een knop *Filters (n)* die de minimale zekerheid uitklapt; daaronder de pillen en, als de zekerheid objecten verbergt, een grijze chip *zekerheid ≥ 62% · 10 verborgen* met een kruisje dat de schuif terugzet. Dan wat je aanvinkt: een regel direct boven de lijst met één vakje *Alle 19 aanvinken* (half gevuld als een deel aan staat) in de kolom van de vinkjes, *Omkeren* en rechts *3 aangevinkt*; dat vervangt *Vinkjes selecteren: Alle · Geen · Omkeren*.
+- De prullenbak is altijd voor het hele object en vraagt in de vergroter hetzelfde als het icoontje in de lijst; de keuze *Alleen de vorm van SAM* zit er niet meer in. De transparante PNG van een getekende rechthoek of een regio haal je nu weg met een eigen knop *Transparante PNG weghalen* in de vergroter, op de plek van *Transparante PNG maken met AI*: het object is weer een rechthoek, alleen de JPG. Gratis, met *Ongedaan maken*: de server bewaart de vorm, dus terugzetten kost geen nieuwe vraag aan de AI; nieuw is `POST …/objecten/{id}/vorm/terug` (Olaf 9-12-2026).
+- Met *Rechthoek tekenen* aan kun je de afbeelding toch verschuiven: houd de spatiebalk ingedrukt en sleep (de muis wordt een handje), of sleep met de middelste muisknop. Laat je de spatiebalk los, dan tekent slepen weer een rechthoek. Zo breng je eerst het object in beeld en teken je er daarna omheen. De uitleg boven de afbeelding en onder *Tekenen* zegt het, met als eenvoudigste weg: zet de schakelaar even uit (Olaf 9-12-2026).
+
+### Opgelost
+
+- De knop *Transparante PNG maken met AI* bij een getekende rechthoek is korter, met het bedrag apart zoals bij *Afbeelding aanvullen met AI*; de lange tekst viel buiten de knop (Olaf 9-12-2026).
+- Zolang een uitsnede geen vorm heeft (een getekende rechthoek) zijn *Afbeelding aanvullen met AI* en de knoppen om de PNG te downloaden en te bekijken uitgeschakeld: er is dan nog geen transparante PNG en niets aan te vullen. Een regel onder de knoppen zegt dat je eerst de transparante PNG maakt; de server weigert aanvullen zonder vorm (409 `no_shape`) (Olaf 9-12-2026).
+- *Transparante PNG maken met AI* toont nu onder de knop de blauwe wachtbalk met *De AI zoekt de omtrek van het object…* en de seconden, zoals de andere AI-knoppen; er was geen teken dat de AI bezig was. Nagelopen: zoeken, aanwijzen, rechthoek met hint, voorstellen uit *Beeldt af*, het overzicht en de beschrijving van de hele afbeelding, zoektermen, beschrijven (los en in bulk), aanvullen en zoektermen uit de beschrijving hadden er al een (Olaf 9-12-2026).
+- Doorbladeren naar een andere uitsnede: links staat meteen het skelet in plaats van nog even de vorige uitsnede, tot de nieuwe geladen is (Olaf 9-12-2026).
+
 ## [0.63.1] - 2026-12-09
 
 ### Opgelost
