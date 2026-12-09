@@ -287,6 +287,9 @@ def test_rectangle_with_a_hint_and_nothing_found_stays_a_named_rectangle(service
     result = service.rectangle(album, 1, {"x": 10, "y": 10, "w": 300, "h": 200}, hint="car")
     assert result["gevonden"] is False and result["object"]["bron"] == "handmatig"
     assert result["object"]["zoekterm"] == "car" and result["object"]["masker"] is None
+    assert result["object"]["label"] == "car"  # named after the hint, not "rechthoek" (wish Olaf 9-12-2026)
+    plain = service.rectangle(album, 1, {"x": 400, "y": 400, "w": 100, "h": 100})
+    assert plain["object"]["label"] == "rechthoek"
 
 
 def test_changed_search_word_counts_under_its_term(service, album):

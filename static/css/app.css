@@ -85,7 +85,7 @@ h2, h3, h4 { margin: 0.5rem 0; }
 /* A button wider than a narrow column wraps its text instead of being cut off on both sides. */
 .cc-knoppen .cdx-button { max-width: 100%; white-space: normal; height: auto; min-height: 32px; text-align: left; }
 .cc-knoppen .cdx-button--size-small { min-height: 24px; }
-.cc-link { background: none; border: 0; padding: 0; color: var(--color-progressive, #36c); cursor: pointer; font: inherit; }
+.cc-link { background: none; border: 0; padding: 0; color: var(--color-progressive, #36c); cursor: pointer; font: inherit; text-align: start; }
 /* As Codex' link: underlined on hover, a focus ring for the keyboard, grey when disabled. */
 .cc-link:enabled:hover { color: var(--color-progressive--hover, #3056a9); text-decoration: underline; }
 .cc-link:enabled:active { color: var(--color-progressive--active, #233566); }
@@ -1074,6 +1074,8 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 .cc-objecten li.cc-uitkomst { outline: 2px solid var(--color-success, #14866d); outline-offset: -2px; }
 .cc-andere-weg { margin: 0.25rem 0 0; padding-left: 1.2rem; }
 .cc-andere-weg li { margin: 0.1rem 0; }
+/* A link that wraps stays left, with its bullet next to the first line (wish Olaf 9-12-2026). */
+.cc-andere-weg .cc-link { vertical-align: top; }
 
 /* Earlier versions as a carousel (VersionCarousel.vue): bar, one version, dots. */
 .cc-versies { border: 1px solid var(--cc-rand); border-radius: 2px; padding: 0.4rem 0.6rem 0.5rem; background: var(--background-color-interactive-subtle, #f8f9fa); }

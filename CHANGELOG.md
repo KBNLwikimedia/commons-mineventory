@@ -5,6 +5,13 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.63.1] - 2026-12-09
+
+### Opgelost
+
+- Een getekende rechthoek met een AI-hint waarin de hint niet gevonden werd, heet nu naar de hint (bijvoorbeeld *pipe*) in plaats van *rechthoek*, zoals wanneer de AI hem wel vindt. Zonder hint blijft het *rechthoek*; bestaande rechthoeken veranderen niet (Olaf 9-12-2026).
+- Een link-knop die over twee regels loopt (zoals *Zoek met een ander of algemener woord* in de gele melding na niets gevonden) staat links uitgelijnd, met het opsommingsteken naast de eerste regel; eerst stond de tekst gecentreerd en de bullet onderaan (Olaf 9-12-2026).
+
 ## [0.63.0] - 2026-12-09
 
 ### Toegevoegd

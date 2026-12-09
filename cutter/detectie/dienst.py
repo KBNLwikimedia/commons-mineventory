@@ -497,7 +497,8 @@ class DetectionService:
         obj = {
             "id": "obj-" + hashlib.sha1(key.encode()).hexdigest()[:10],
             "bron": "handmatig",
-            "label": "rechthoek",
+            # With a hint the rectangle is named after it, as when it is found (wish Olaf 9-12-2026).
+            "label": term["en"] if term else "rechthoek",
             "zoekterm": term["term"] if term else "rechthoek",
             "score": None,
             "box": box,
