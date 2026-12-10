@@ -506,7 +506,20 @@ h4.cc-blok-kop { font-size: var(--font-size-medium, 1rem); }
   #990000 0 2px, transparent 2px 3px, #990000 3px 5px, transparent 5px 6px, #990000 6px 7px, transparent 7px 8px,
   #339966 8px 10px, transparent 10px 11px, #339966 11px 12px, transparent 12px 13px,
   #006699 13px 15px, transparent 15px 16px, #006699 16px 17px, transparent 17px 18px, #006699 18px 20px); }
-.cc-ikoon-bewerken::before { content: "✎"; color: var(--color-progressive, #36c); font-size: 0.95em; }
+/* The pencil of a template that edits on Wikidata: the same pencil as ours, with a small label
+   "Wikidata" after it, so you see that this edit happens there, not here (wish Olaf 10-12-2026). */
+.cc-ikoon-bewerken { white-space: nowrap; }
+.cc-ikoon-bewerken::before {
+  content: ""; display: inline-block; width: 14px; height: 14px; vertical-align: -2px;
+  background-color: var(--color-progressive, #36c);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m16.77 8 1.94-2a1 1 0 000-1.41l-3.34-3.3a1 1 0 00-1.41 0L12 3.23zM1 14.25V19h4.75l9.96-9.96-4.75-4.75z'/%3E%3C/svg%3E") no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m16.77 8 1.94-2a1 1 0 000-1.41l-3.34-3.3a1 1 0 00-1.41 0L12 3.23zM1 14.25V19h4.75l9.96-9.96-4.75-4.75z'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+.cc-ikoon-bewerken::after {
+  content: "Wikidata"; margin-inline-start: 0.2em; padding: 0 0.3em; vertical-align: 1px;
+  font-size: var(--font-size-x-small, 0.75rem); line-height: 1.4; color: var(--color-subtle, #54595d);
+  border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 2px;
+}
 /* A notice about one object (e.g. "Naar de prullenbak"): one compact line. */
 .cc-melding-object { display: inline-flex; gap: 0.4rem; align-items: center; margin-right: 0.5rem; vertical-align: middle; }
 .cc-melding-object img { width: 1.5rem; height: 1.5rem; object-fit: cover; border: 1px solid var(--cc-rand); background: var(--background-color-interactive-subtle, #f8f9fa); flex-shrink: 0; }
@@ -862,7 +875,7 @@ button.cc-kaart-oog { border: 0; background: none; cursor: pointer; }
 /* As a file page on Commons: the two tabs, the captions box with Edit, [edit] after a heading. */
 .cc-commons-tabs { margin-top: 0.5rem; }
 .cc-commons-kader { border: 1px solid var(--cc-rand); padding: 0.75rem 1rem; margin: 0.75rem 0; }
-.cc-commons-kader-kop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+.cc-commons-kader-kop { display: flex; justify-content: flex-start; gap: 0.3rem; align-items: center; margin-bottom: 0.5rem; }
 .cc-captions { width: 100%; border-collapse: collapse; }
 .cc-captions th, .cc-captions td { text-align: left; font-weight: normal; padding: 0.4rem 0.25rem; border-bottom: 1px solid var(--cc-rand); vertical-align: top; }
 .cc-captions tr:last-child th, .cc-captions tr:last-child td { border-bottom: 0; }
@@ -1764,3 +1777,31 @@ ul.cc-kolommen { columns: 9rem 3; column-gap: 2rem; }
 ul.cc-kolommen > li { break-inside: avoid; }
 /* The button that folds away the right-hand pane keeps its text and arrow together. */
 .cc-context-dicht-knop.cdx-button { flex: none; white-space: nowrap; }
+
+/* The length slider inside the rendered description (wish Olaf 10-12-2026): in the app's own font and
+   colours, set off from the Commons text below it. */
+.cc-weergave-commons .cc-lengte-in-weergave {
+  font-family: var(--font-family-system-sans, sans-serif);
+  margin-block-end: 0.5rem;
+  padding-block-end: 0.5rem;
+  border-block-end: 1px dashed var(--border-color-subtle, #c8ccd1);
+}
+.cc-weergave-commons .cc-lengte-in-weergave p {
+  margin: 0.2rem 0 0;
+}
+
+/* The explaining lines in the menu of the concept's subject: smaller than the choices (wish Olaf 10-12-2026). */
+.cc-onderwerp-veld .cdx-menu-item .cdx-menu-item__text__description {
+  font-size: var(--font-size-x-small, 0.75rem);
+}
+
+/* The menu of the concept's subject in four clear blocks (wish Olaf 10-12-2026): the app's choice, then
+   each group with a line above it and its heading on a light background (Codex tokens). */
+.cc-onderwerp-veld .cdx-menu__listbox > .cdx-menu__group-wrapper {
+  border-block-start: 1px solid var(--border-color-subtle, #c8ccd1);
+}
+.cc-onderwerp-veld .cdx-menu__group-wrapper .cdx-menu__group__header {
+  background-color: var(--background-color-interactive-subtle, #f8f9fa);
+}
+.cc-weergave-potlood .cdx-icon { color: inherit; }
+.cc-weergave-commons .cc-ai-in-weergave { display: block; font-family: var(--font-family-system-sans, sans-serif); font-weight: normal; }

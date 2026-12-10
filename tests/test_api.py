@@ -1426,3 +1426,78 @@ def test_an_older_drawn_rectangle_with_a_depicts_hint_is_linked_when_read(http, 
     again = next(o for o in page["objecten"] if o["id"] == made["id"])
     assert again["wikidata"] == item["waarde"] and again["herkomst"]["item_via"] == "hint"
 
+
+
+def test_earlier_names_are_kept_and_can_be_removed_and_restored(http):
+    """Each new name of your own puts the one before in naam_geschiedenis (wish Olaf 10-12-2026)."""
+    obj = http.post(PAGE + "/detecties", json={"rechthoek": {"x": 0, "y": 0, "w": 80, "h": 60}}).get_json()["object"]
+    url = f"{PAGE}/objecten/{obj['id']}"
+    for name in ("child", "boy", "sailor", "person"):
+        latest = http.patch(url, json={"naam": name}).get_json()
+    assert latest["naam"] == "person"
+    assert [h["naam"] for h in latest["naam_geschiedenis"]] == ["sailor", "boy", "child"]
+    # The same name again changes nothing; an earlier one used again leaves the list.
+    assert http.patch(url, json={"naam": "person"}).get_json()["naam_geschiedenis"] == latest["naam_geschiedenis"]
+    back = http.patch(url, json={"naam": "boy"}).get_json()
+    assert [h["naam"] for h in back["naam_geschiedenis"]] == ["person", "sailor", "child"]
+    one = back["naam_geschiedenis"][-1]["bewaard_op"]
+    after = http.delete(f"{url}/naam/geschiedenis/{one}").get_json()["object"]
+    assert [h["naam"] for h in after["naam_geschiedenis"]] == ["person", "sailor"]
+    restored = http.post(f"{url}/naam/geschiedenis", json={"terugzetten": True}).get_json()["object"]
+    assert "child" in [h["naam"] for h in restored["naam_geschiedenis"]]
+
+
+def test_a_chosen_subject_sets_file_name_and_captions(http):
+    """The subject chosen in the concept (wish Olaf 10-12-2026): file name and captions follow it, also
+    after a caption was changed by hand; null goes back to the app's own choice."""
+    obj = http.post(PAGE + "/detecties", json={"rechthoek": {"x": 0, "y": 0, "w": 80, "h": 60}}).get_json()["object"]
+    url = f"{PAGE}/objecten/{obj['id']}/commons"
+    http.patch(url, json={"caption": {"nl": "met de hand", "en": "by hand"}})
+    chosen = http.patch(url, json={"onderwerp": {"en": "boy", "nl": "jongen", "bron": "item", "q": "Q3010"}}).get_json()
+    assert chosen["bestandsnaam"].startswith("Boy – extracted from")
+    assert chosen["caption"] == {"nl": "jongen", "en": "boy"}
+    assert chosen["onderwerp"]["q"] == "Q3010"
+    back = http.patch(url, json={"onderwerp": None}).get_json()
+    assert not back["bestandsnaam"].startswith("Boy") and back["onderwerp"] is None
+    assert http.patch(url, json={"onderwerp": {"en": "x", "bron": "fantasie"}}).status_code == 400
+
+
+def test_a_chosen_subject_also_sets_the_description_in_both_languages(http):
+    """Without an AI description the description follows the subject, in Dutch and English (Olaf 10-12-2026)."""
+    obj = http.post(PAGE + "/detecties", json={"rechthoek": {"x": 0, "y": 0, "w": 80, "h": 60}}).get_json()["object"]
+    url = f"{PAGE}/objecten/{obj['id']}/commons"
+    whole = http.get(url).get_json()
+    sent = {key: whole[key] for key in ("bestandsnaam", "caption", "beschrijving")}
+    chosen = http.patch(url, json={**sent, "onderwerp": {"en": "boy", "nl": "jongen", "bron": "item", "q": "Q3010"}}).get_json()
+    assert chosen["beschrijving"] == {"nl": "Jongen", "en": "Boy"}
+    typed = http.patch(url, json={"beschrijving": {"nl": "Een jongen in matrozenpak", "en": "Boy"}}).get_json()
+    again = http.patch(url, json={**{k: typed[k] for k in ("beschrijving",)}, "onderwerp": {"en": "sailor", "nl": "zeeman", "bron": "item"}}).get_json()
+    assert again["beschrijving"] == {"nl": "Een jongen in matrozenpak", "en": "Sailor"}
+
+
+def test_the_concept_takes_the_chosen_length_of_the_description(http):
+    """The length slider in the concept (wish Olaf 10-12-2026): the description follows the chosen
+    AI length; text typed by hand stays; a length that is not one of the four is refused."""
+    obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
+    lengths = http.post(f"{PAGE}/objecten/{obj['id']}/beschrijving", json={}).get_json()["object"]["beschrijving"]["beschrijvingen"]
+    url = f"{PAGE}/objecten/{obj['id']}/commons"
+    whole = http.get(url).get_json()
+    assert whole["beschrijving"]["nl"] == lengths["uitgebreid"]["nl"] and whole["lengte"] is None
+    short = http.patch(url, json={"beschrijving": whole["beschrijving"], "lengte": "kort"}).get_json()
+    assert short["beschrijving"] == {"nl": lengths["kort"]["nl"], "en": lengths["kort"]["en"]}
+    typed = http.patch(url, json={"beschrijving": {"nl": "Met de hand", "en": short["beschrijving"]["en"]}}).get_json()
+    normal = http.patch(url, json={"beschrijving": typed["beschrijving"], "lengte": "normaal"}).get_json()
+    assert normal["beschrijving"] == {"nl": "Met de hand", "en": lengths["normaal"]["en"]}
+    assert http.patch(url, json={"lengte": "roman"}).status_code == 400
+
+
+def test_the_concept_says_which_texts_the_ai_wrote(http):
+    """For the AI mark at the captions and the description (wish Olaf 10-12-2026)."""
+    obj = http.post(PAGE + "/detecties", json={"prompt": "wapen"}).get_json()["objecten"][0]
+    url = f"{PAGE}/objecten/{obj['id']}/commons"
+    assert http.get(url).get_json()["door_ai"]["caption"] == {"nl": False, "en": False}
+    http.post(f"{PAGE}/objecten/{obj['id']}/beschrijving", json={})
+    whole = http.get(url).get_json()
+    assert whole["door_ai"] == {"caption": {"nl": True, "en": True}, "beschrijving": {"nl": True, "en": True}}
+    typed = http.patch(url, json={"caption": {"nl": "Met de hand", "en": whole["caption"]["en"]}}).get_json()
+    assert typed["door_ai"]["caption"] == {"nl": False, "en": True}

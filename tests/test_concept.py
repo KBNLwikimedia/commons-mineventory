@@ -28,6 +28,10 @@ def test_subject_choice():
     assert concept.subject_of({"bron": "commons", "label_en": "Catherine of Alexandria", "label": "Catharina"}) == "Catherine of Alexandria"
     assert concept.subject_of({"label": "coat of arms", "beschrijving": {"onderwerp_en": "Arms of Batenburg"}}) == "Arms of Batenburg"
     assert concept.subject_of({"label": "portrait"}) == "portrait"
+    # A name given in the list beats the detection's word, not the AI description or a caption.
+    assert concept.subject_of({"label": "child", "naam": "boy"}) == "boy"
+    assert concept.subject_of({"label": "child", "naam": "boy", "bijschrift": {"tekst": "a boy in a sailor suit"}}) == "a boy in a sailor suit"
+    assert concept.subject_of({"label": "child", "naam": "boy", "beschrijving": {"onderwerp_en": "Boy in sailor suit"}}) == "Boy in sailor suit"
     assert concept.subject_of({"label": "klik"}) == "Detail"
 
 

@@ -98,6 +98,16 @@
           <dd>{{ sourceLabel(object, t) }}<template v-if="groupNames">: {{ groupNames }}</template> <ai-badge v-if="object.bron === 'sam'" kind="detectie" :model="object.herkomst?.model || config.sam_model" :score="object.score" /></dd>
           <!-- No Wikidata item here: this tab is about the cut-out; the item is in "Wat staat hierop?",
                with how it got linked (wish Olaf 10-12-2026). -->
+          <!-- The name: your own or that of the detection, with the earlier names of your own (wish Olaf
+               10-12-2026: child, boy, sailor, person), to use again or remove; Undo after each. -->
+          <template v-if="!inTrash">
+            <dt>{{ t("magnifier.name") }}</dt>
+            <dd class="cc-naam-rij">
+              {{ name }} <span class="cc-klein cc-uitleg">{{ t(`magnifier.name_from_${nameSource}`) }}</span>
+              <back-to-default v-if="object.naam" @click="useName({ naam: '' })">{{ t("magnifier.name_back_auto") }}</back-to-default>
+              <undo-message :note="nameNote" />
+            </dd>
+          </template>
           <!-- Also while Undo waits after the last word went (Olaf: the row and its Undo disappeared). -->
           <template v-if="(object.ook || []).length || alsoPending">
             <dt>{{ t("objects.also_found_as_title") }}</dt>
@@ -165,13 +175,16 @@
             </p>
             <!-- Earlier captions, one at a time, as with the descriptions and prompts (wish Olaf 2-12-2026):
                  use one again, remove one, or all of them when there are more than five; Undo after each. -->
-            <template v-if="captionHistory.length">
-              <h5 class="cc-versie-kop">{{ t("magnifier.caption_history", { n: captionHistory.length }) }}</h5>
-              <version-carousel :items="captionHistory" item-key="bewaard_op" :label="t('magnifier.caption_history_short')" :delete-all-from="5" @use="useCaption" @delete="deleteCaption" @delete-all="deleteAllCaptions">
+            <!-- Earlier names and captions in one carousel (wish Olaf 10-12-2026), newest first; each says
+                 what it was, and "Deze gebruiken" puts it back in the same place (a name stays a name,
+                 a caption a caption: they do different things). Stored apart on the server. -->
+            <template v-if="wordHistory.length">
+              <h5 class="cc-versie-kop">{{ t("magnifier.words_history", { n: wordHistory.length }) }}</h5>
+              <version-carousel :items="wordHistory" item-key="sleutel" :label="t('magnifier.words_history_short')" :delete-all-from="5" @use="useWord" @delete="deleteWord" @delete-all="deleteAllWords">
                 <template #default="{ item: entry }">
                   <div class="cc-bijschrift-versie">
-                    <strong>{{ entry.tekst }}</strong>
-                    <div class="cc-klein">{{ formatTime(entry.bewaard_op) }}</div>
+                    <strong>{{ entry.soort === "naam" ? entry.naam : entry.tekst }}</strong>
+                    <div class="cc-klein">{{ t(entry.soort === "naam" ? "magnifier.words_as_name" : "magnifier.words_as_caption") }} · {{ formatTime(entry.bewaard_op) }}</div>
                   </div>
                 </template>
               </version-carousel>
@@ -407,7 +420,7 @@
                       <template v-if="group.always || group.fields.some((f) => description[f]) || editingGroup === group.key">
                         <dt>
                           {{ t(group.label) }}
-                          <ai-badge v-if="group.ai" :model="description.model" :edited="group.fields.some((f) => aiEdited(f))" />
+                          <ai-badge v-if="group.ai" :kind="group.key" :model="description.model" :edited="group.fields.some((f) => aiEdited(f))" />
                         </dt>
                         <dd v-if="editingGroup === group.key" ref="editBox" class="cc-veld-bewerken">
                           <template v-for="field in group.fields" :key="field">
@@ -780,7 +793,7 @@
       </cdx-tab>
 
       <cdx-tab v-if="!inTrash" name="commons" :label="t('concept.tab')">
-        <concept-editor ref="editor" :mid="file.mid" :n="n" :object-id="object.id" :file-title="file.titel" @texts-changed="emit('changed', $event)" @format="(format) => (view = format)" />
+        <concept-editor ref="editor" :mid="file.mid" :n="n" :object-id="object.id" :object="object" :file-title="file.titel" @texts-changed="emit('changed', $event)" @format="(format) => (view = format)" />
       </cdx-tab>
     </cdx-tabs>
     <cdx-message v-if="error" type="error" :inline="true">{{ error }}</cdx-message>
@@ -1088,12 +1101,13 @@ watch(margin, (value) => marginLater(() => (shownMargin.value = value)));
 const editor = ref(null);
 // The messages after a change, with Undo (undo.js): per place in the magnifier, one at a time.
 const captionNote = useUndoMessage(t);
+const nameNote = useUndoMessage(t);
 const describeNote = useUndoMessage(t);
 const historyNote = useUndoMessage(t); // deleting earlier versions, shown under them
 const completionNote = useUndoMessage(t);
 const shapeNote = useUndoMessage(t);
 const promptNote = useUndoMessage(t);
-const clearNotes = () => [captionNote, describeNote, historyNote, completionNote, promptNote, shapeNote, ...Object.values(textNotes)].forEach((note) => note.clear());
+const clearNotes = () => [captionNote, nameNote, describeNote, historyNote, completionNote, promptNote, shapeNote, ...Object.values(textNotes)].forEach((note) => note.clear());
 
 // Move by the title bar, resize at the edges; double-click the title bar to
 // centre it again. Codex renders the dialog elsewhere in the page (teleport).
@@ -1361,6 +1375,7 @@ const readTexts = computed(() =>
           label: t(`describe.long_${lang}`),
           text: longDescription(lang),
           ai: true,
+          kind: "beschrijving",
           model: description.value.model,
         })),
         ...READ_TEXTS.map((key) => ({
@@ -1368,6 +1383,7 @@ const readTexts = computed(() =>
           label: t(`describe.field_${key}`),
           text: description.value[key],
           ai: true,
+          kind: "tekst",
           model: description.value.model,
           edited: key in (description.value.ai_origineel || {}),
         })),
@@ -1903,14 +1919,64 @@ async function deleteCaption(entry) {
     done: t("feedback.caption_deleted_which", { text: entry.tekst }), onError: (e) => (error.value = errorText(t, e)),
   });
 }
-async function deleteAllCaptions() {
-  const n = captionHistory.value.length;
+// Where the shown name comes from, in the order of objectName (state.js): your own name, the subject of
+// the AI description, your caption, else the word of the detection (wish Olaf 10-12-2026: a caption was
+// called "the name from the AI image detection").
+const nameSource = computed(() => {
+  const obj = props.object;
+  if (obj.naam) return "own";
+  const subject = language === "en" ? obj.beschrijving?.onderwerp_en : obj.beschrijving?.onderwerp;
+  if (subject) return "ai";
+  if (obj.bijschrift?.tekst) return "caption";
+  return obj.bron === "handmatig" ? "drawn" : "detection";
+});
+// Earlier names of your own (server naam_geschiedenis, versies.py), as with the captions.
+const nameHistory = computed(() => props.object.naam_geschiedenis || []);
+async function useName(entry, note = nameNote) {
+  const path = base.value;
+  const before = props.object.naam || "";
+  try {
+    showCaptionObject(await patch(path, { naam: entry.naam || null }));
+    note.show("success", entry.naam ? t("feedback.name_used", { text: entry.naam }) : t("feedback.name_auto"), async () => {
+      showCaptionObject(await patch(path, { naam: before || null }));
+    });
+  } catch (e) {
+    error.value = errorText(t, e);
+  }
+}
+async function deleteName(entry, note = nameNote) {
   await removeVersions({
-    ask: () => confirmDeleteAllVersions(t("magnifier.caption_history_delete_all", { n }), t, n),
-    path: `${base.value}/bijschrift/geschiedenis`,
-    show: (answer) => showCaptionObject(answer.object), note: captionNote,
-    done: t("feedback.captions_deleted", { n }), onError: (e) => (error.value = errorText(t, e)),
+    ask: () => confirmDeleteVersion(t("magnifier.name_history_delete", { time: formatTime(entry.bewaard_op) }), t, entry.naam),
+    path: `${base.value}/naam/geschiedenis`, version: entry.bewaard_op,
+    show: (answer) => showCaptionObject(answer.object), note,
+    done: t("feedback.name_deleted_which", { text: entry.naam }), onError: (e) => (error.value = errorText(t, e)),
   });
+}
+// Earlier names and captions together, newest first (wish Olaf 10-12-2026).
+const wordHistory = computed(() =>
+  [
+    ...nameHistory.value.map((entry) => ({ ...entry, soort: "naam", sleutel: `naam:${entry.bewaard_op}` })),
+    ...captionHistory.value.map((entry) => ({ ...entry, soort: "bijschrift", sleutel: `bijschrift:${entry.bewaard_op}` })),
+  ].sort((a, b) => String(b.bewaard_op || "").localeCompare(String(a.bewaard_op || ""))),
+);
+const useWord = (entry) => (entry.soort === "naam" ? useName(entry, captionNote) : useCaption(entry));
+const deleteWord = (entry) => (entry.soort === "naam" ? deleteName(entry, captionNote) : deleteCaption(entry));
+// All of them: both lists, with one Undo that brings both back.
+async function deleteAllWords() {
+  const n = wordHistory.value.length;
+  if (!(await confirmDeleteAllVersions(t("magnifier.words_history_delete_all", { n }), t, n))) return;
+  const paths = [
+    ...(nameHistory.value.length ? [`${base.value}/naam/geschiedenis`] : []),
+    ...(captionHistory.value.length ? [`${base.value}/bijschrift/geschiedenis`] : []),
+  ];
+  try {
+    for (const path of paths) showCaptionObject((await del(path)).object);
+    captionNote.show("success", t("feedback.words_deleted", { n }), async () => {
+      for (const path of paths) showCaptionObject((await post(path, { terugzetten: true })).object);
+    });
+  } catch (e) {
+    error.value = errorText(t, e);
+  }
 }
 
 // An item from your own search: into 'depicts' of the concept and onto the list of proposals,

@@ -265,7 +265,7 @@
           </h4>
           <p class="cc-klein"><strong>{{ t("original.caption_now") }}</strong> {{ captions[lang].existing || t("original.caption_none") }}</p>
           <p v-if="captions[lang].ai" class="cc-klein">
-            <strong>{{ t("original.caption_ai") }}</strong> {{ captions[lang].ai }} <ai-badge kind="beschrijving" :model="''" />
+            <strong>{{ t("original.caption_ai") }}</strong> {{ captions[lang].ai }} <ai-badge kind="origineel_caption" :model="''" />
           </p>
           <p v-if="captions[lang].ai && clean(captions[lang].ai).length > CAPTION_MAX" class="cc-klein cc-te-lang">
             {{ t("original.caption_ai_too_long", { n: clean(captions[lang].ai).length, max: CAPTION_MAX }) }}

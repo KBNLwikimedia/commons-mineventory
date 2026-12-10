@@ -57,7 +57,7 @@ MAX_TERMS_PER_REQUEST = 20  # search terms in one request (each uncached term is
 MAX_CAPTION_HISTORY = 20  # earlier captions kept per object (wish Olaf 2-12-2026)
 SAVED_META = ("tijdstempel", "breedte", "hoogte")  # in "opgeslagen", next to the file paths
 # Fields made by the user or paid for, kept when a search returns an object again.
-KEPT_ON_UPDATE = ("bijschrift", "bijschrift_geschiedenis", "ook", "ook_weg", "beschrijving", "commons", "masker", "masker_herkomst", "status", "wikidata", "label_item", "prompt_eigen", "prompt_geschiedenis", "soort_geschiedenis")
+KEPT_ON_UPDATE = ("naam", "naam_op", "naam_geschiedenis", "bijschrift", "bijschrift_geschiedenis", "ook", "ook_weg", "beschrijving", "commons", "masker", "masker_herkomst", "status", "wikidata", "label_item", "prompt_eigen", "prompt_geschiedenis", "soort_geschiedenis")
 
 
 def _intersection(a, b):
@@ -1052,16 +1052,44 @@ class DetectionService:
     @_locked
     def set_name(self, file, n, object_id, value):
         """Your own name for an object in the list, like a layer name in Photoshop:
-        a text sets it, "" or None goes back to the automatic name. Not the caption,
-        not for Commons."""
+        a text sets it, "" or None goes back to the automatic name. The name before goes on top of
+        its history ("naam_geschiedenis", each name once), so it can be used again (wish Olaf
+        10-12-2026: child, boy, sailor, person). The Commons concept can take it as its subject."""
         if value is not None and not isinstance(value, str):
             raise DetectionError("'naam' is een tekst of null.", status=400, code="invalid_body")
         with self.editing(file, n, object_id) as (_store, obj):
             name = " ".join((value or "").split())[:120]
+            previous = obj.get("naam")
+            if previous == (name or None):
+                return self.public(file, n, obj)
+            kept = {"naam": previous, "bewaard_op": obj.get("naam_op") or now_iso(ms=True)} if previous else None
+            versies.keep(obj, "naam_geschiedenis", kept, lambda a, b: a.get("naam") == b.get("naam"), MAX_CAPTION_HISTORY, current={"naam": name})
             if name:
                 obj["naam"] = name
+                obj["naam_op"] = now_iso(ms=True)
             else:
                 obj.pop("naam", None)
+                obj.pop("naam_op", None)
+        return self.public(file, n, obj)
+
+    @_locked
+    def forget_name_versions(self, file, n, object_id, version=None):
+        """Remove one earlier name (its "bewaard_op") or, without `version`, all of them; kept once for
+        Undo (versies.py). Returns the object and how many went."""
+        with self.editing(file, n, object_id) as (_store, obj):
+            which = None if version is None else (lambda h: h.get("bewaard_op") == version)
+            gone = versies.forget(obj, "naam_geschiedenis", which, missing="Deze eerdere naam bestaat niet (meer).")
+        return self.public(file, n, obj), gone
+
+    @_locked
+    def restore_name_versions(self, file, n, object_id):
+        """Undo the last delete of earlier names (one or all)."""
+        with self.editing(file, n, object_id) as (_store, obj):
+            current = obj.get("naam")
+            versies.restore(
+                obj, "naam_geschiedenis", same=lambda a, b: a.get("naam") == b.get("naam"), is_current=lambda e: e.get("naam") == current,
+                order=lambda h: h.get("bewaard_op") or "", limit=MAX_CAPTION_HISTORY,
+            )
         return self.public(file, n, obj)
 
     @_locked

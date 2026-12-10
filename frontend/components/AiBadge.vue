@@ -57,6 +57,13 @@ const t = useT();
 const open = ref(false);
 const TEXTS = {
   beschrijving: { what: "ai.what", risk: "ai.risk", check: "ai.check" },
+  // Each place its own explanation (wish Olaf 10-12-2026: one text for all did not fit everywhere).
+  onderwerp: { what: "ai.what_subject", risk: "ai.risk", check: "ai.check_subject" },
+  tekst: { what: "ai.what_text", risk: "ai.risk_text", check: "ai.check_text" },
+  concept_caption: { what: "ai.what_concept_caption", risk: "ai.risk", check: "ai.check_concept_caption" },
+  concept_titel: { what: "ai.what_concept_title", risk: "ai.risk", check: "ai.check_concept_title" },
+  concept_beschrijving: { what: "ai.what_concept_description", risk: "ai.risk", check: "ai.check_concept_description" },
+  origineel_caption: { what: "ai.what_original_caption", risk: "ai.risk", check: "ai.check_original_caption" },
   pagina: { what: "ai.what_page", risk: "ai.risk", check: "ai.check_page" },
   detectie: { what: "ai.what_detection", risk: "ai.risk_detection", check: "ai.check_detection" },
   soort: { what: "ai.what_kind", risk: "ai.risk", check: "ai.check_kind" },

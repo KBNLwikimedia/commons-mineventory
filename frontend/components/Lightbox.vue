@@ -74,7 +74,7 @@
         <p v-if="visibleTexts.some((item) => item.key)" class="cc-uitleg cc-lightbox-teksten-uitleg">{{ t("lightbox.texts_help") }}</p>
         <section v-for="item in visibleTexts" :key="item.key || item.label">
           <h3>
-            {{ item.label }} <ai-badge v-if="item.ai" kind="beschrijving" :model="item.model || ''" :edited="item.edited" />
+            {{ item.label }} <ai-badge v-if="item.ai" :kind="item.kind || 'beschrijving'" :model="item.model || ''" :edited="item.edited" />
             <cdx-button v-if="item.key && editing !== item.key" weight="quiet" action="progressive" size="small" @click="startEdit(item)">
               <cdx-icon :icon="cdxIconEdit" size="small" /> {{ t("lightbox.edit") }}
             </cdx-button>

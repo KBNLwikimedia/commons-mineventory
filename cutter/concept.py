@@ -85,7 +85,14 @@ EDITABLE = {
     # Proposals for depicts thrown away with the bin (Q-ids), so they stay away after a reload
     # (Olaf 6-12-2026), as "verborgen" for the whole image (origineel.py). Not sent to Commons.
     "voorstellen_verborgen",
+    # The subject chosen for the file name and the captions ({en, nl, bron, q}; wish Olaf 10-12-2026):
+    # a depicts item, a name, the caption, the AI subject or the detection word. Not sent to Commons.
+    "onderwerp",
+    # Which of the four AI lengths is the description (wish Olaf 10-12-2026); None is the longest.
+    "lengte",
 }
+LENGTHS = ("kort", "normaal", "caption", "uitgebreid")
+SUBJECT_SOURCES = ("item", "naam", "eerdere_naam", "bijschrift", "ai", "detectie")
 # Statements from the original whose values can be changed in the app (not their
 # qualifiers or references; fine-tuning is for Commons itself, after the upload).
 # The facts of the file (P31, P1163, P4092, P3575, P2048, P2049) are not edited.
@@ -131,10 +138,16 @@ def own_caption(obj):
     return " ".join(str((obj.get("bijschrift") or {}).get("tekst") or "").split())
 
 
+def own_name(obj):
+    """The name the user gave the object in the list (a group: its name), or ""."""
+    return " ".join(str(obj.get("naam") or (obj.get("groep") or {}).get("naam") or "").split())
+
+
 def subject_of(obj):
     """The English subject (9.2): the Wikidata label of a region, else the
     English subject from "Wat staat hierop?", else the caption the user wrote (as long as there is
-    no AI description; wish Olaf 8-12-2026), else the English SAM label."""
+    no AI description; wish Olaf 8-12-2026), else the name the user gave it in the list (wish Olaf
+    10-12-2026: "boy" instead of the detection's "child"), else the English SAM label."""
     if obj.get("bron") == "commons" and obj.get("label_en"):
         return obj["label_en"]
     description = obj.get("beschrijving") or {}
@@ -142,6 +155,8 @@ def subject_of(obj):
         return description["onderwerp_en"]
     if own_caption(obj):
         return own_caption(obj)
+    if own_name(obj):
+        return own_name(obj)
     label = obj.get("label") or "detail"
     return "Detail" if label in INTERNAL_LABELS else label
 
@@ -196,7 +211,7 @@ def categories_of(file):
     return [{"naam": c, "gekozen": True} for c in dict.fromkeys(names)]
 
 
-def default_concept(file, obj):
+def default_concept(file, obj, subject=None, length=None):
     """The proposal for an object, from the original and the object (free)."""
     text = file.get("_wikitekst") or ""
     info = wikitekst.info_template(text)
@@ -206,8 +221,15 @@ def default_concept(file, obj):
     # Commons caption length for the caption in the structured data (wish Olaf 17-11-2026).
     lengths = description.get("beschrijvingen") or {}
     longest, short = lengths.get("uitgebreid") or {}, lengths.get("caption") or {}
+    if length in LENGTHS and any((lengths.get(length) or {}).values()):
+        longest = lengths[length]  # the length chosen in the concept (wish Olaf 10-12-2026)
     label_nl = obj.get("label_nl") or obj.get("label")
     own = own_caption(obj)  # the user's own words win over the labels of the detection (wish Olaf 8-12-2026)
+    name = own_name(obj)  # so does the name given in the list (wish Olaf 10-12-2026)
+    # A subject chosen in the concept wins for the file name and the captions (wish Olaf 10-12-2026).
+    chosen = subject if isinstance(subject, dict) else {}
+    chosen_en = (chosen.get("en") or chosen.get("nl") or "").strip()
+    chosen_nl = (chosen.get("nl") or chosen.get("en") or "").strip()
     date, maker, sources = date_and_maker(file, params)
     depicts = []
     if obj.get("wikidata"):
@@ -215,15 +237,19 @@ def default_concept(file, obj):
     return {
         # A cut-out with its shape goes as PNG (transparent outside the shape), else as JPG: the same
         # as the view on the Cut-out tab, which sets this format too (wish Olaf 8-12-2026).
-        "bestandsnaam": filename(subject_of(obj), file["titel"], "png" if obj.get("masker") else "jpg"),
+        "bestandsnaam": filename(chosen_en or subject_of(obj), file["titel"], "png" if obj.get("masker") else "jpg"),
         "formaat": "png" if obj.get("masker") else "jpg",
         "beschrijving": {
-            "nl": longest.get("nl") or description.get("beschrijving") or own or (label_nl or "").capitalize(),
-            "en": longest.get("en") or description.get("beschrijving_en") or "",
+            # A chosen subject before your caption: you chose it for this concept (Olaf 10-12-2026).
+            "nl": longest.get("nl") or description.get("beschrijving") or chosen_nl.capitalize() or own or (name or label_nl or "").capitalize(),
+            # Without an AI description the subject in English too (wish Olaf 10-12-2026: bilingual).
+            "en": longest.get("en") or description.get("beschrijving_en") or (chosen_en or obj.get("label_en") or "").capitalize(),
         },
+        # The AI text of caption length first (wish Olaf 10-12-2026: it was made for this), then the
+        # chosen subject.
         "caption": {
-            "nl": (short.get("nl") or description.get("onderwerp") or own or label_nl or "")[:MAX_CAPTION],
-            "en": (short.get("en") or description.get("onderwerp_en") or obj.get("label_en") or "")[:MAX_CAPTION],
+            "nl": (short.get("nl") or chosen_nl or description.get("onderwerp") or own or name or label_nl or "")[:MAX_CAPTION],
+            "en": (short.get("en") or chosen_en or description.get("onderwerp_en") or obj.get("label_en") or "")[:MAX_CAPTION],
         },
         "datum": date,
         "maker": maker,
@@ -240,6 +266,30 @@ def default_concept(file, obj):
         "merk_bevestigd": None,
         "gekozen": None,
         "voorstellen_verborgen": [],
+        "onderwerp": None,
+        "lengte": None,
+    }
+
+
+def written_by_ai(obj, result):
+    """Per language whether the caption and the description are a text the AI wrote (any of its
+    lengths, its description or its subject), for the AI mark in the app (wish Olaf 10-12-2026).
+    A text typed or changed by hand, a caption or name of the user, or a subject chosen from the
+    list is not."""
+    description = obj.get("beschrijving") or {}
+    texts = {"nl": set(), "en": set()}
+    for value in (description.get("beschrijvingen") or {}).values():
+        if isinstance(value, dict):
+            for lang in texts:
+                texts[lang].add((value.get(lang) or "").strip())
+    for lang, suffix in (("nl", ""), ("en", "_en")):
+        for key in ("beschrijving", "onderwerp"):
+            texts[lang].add((description.get(key + suffix) or "").strip())
+        texts[lang].discard("")
+    own = {(own_caption(obj) or "").strip(), (own_name(obj) or "").strip()} - {""}
+    return {
+        field: {lang: bool((result[field].get(lang) or "").strip() in texts[lang] - own) for lang in texts}
+        for field in ("caption", "beschrijving")
     }
 
 
@@ -248,11 +298,12 @@ def concept(file, obj, facts=None, page=None):
     (`obj["commons"]`) on top, plus the derived rights label, wikitext and SDC.
     `facts` (size, checksum, dimensions of the cut-out file) complete the SDC;
     with `page` (its size) comes what the original would get as region."""
-    result = default_concept(file, obj)
     stored = obj.get("commons") or {}
+    result = default_concept(file, obj, stored.get("onderwerp"), stored.get("lengte"))
     for key, value in stored.items():
         if key in EDITABLE:
             result[key] = value
+    result["door_ai"] = written_by_ai(obj, result)
     # The extension follows the format; a name the user typed keeps its stem.
     stem = result["bestandsnaam"].rsplit(".", 1)[0]
     result["bestandsnaam"] = f"{stem}.{result['formaat']}"
@@ -315,6 +366,18 @@ def validate_patch(body):
         isinstance(body["beeldt_af"], list) and all(isinstance(d, dict) and QID.fullmatch(str(d.get("q", ""))) for d in body["beeldt_af"])
     ):
         raise ValueError("'beeldt_af' is een lijst van {\"q\": \"Q…\", \"label\": …}.")
+    if body.get("lengte") is not None and body["lengte"] not in LENGTHS:
+        raise ValueError(f"'lengte' is een van: {', '.join(LENGTHS)}, of null.")
+    if "onderwerp" in body and body["onderwerp"] is not None:
+        value = body["onderwerp"]
+        if not isinstance(value, dict) or not set(value) <= {"en", "nl", "bron", "q"} or not any(isinstance(value.get(k), str) and value[k].strip() for k in ("en", "nl")):
+            raise ValueError("'onderwerp' is {\"en\": …, \"nl\": …, \"bron\": …} of null.")
+        if any(not isinstance(value.get(k, ""), str) or len(value.get(k, "")) > MAX_CAPTION for k in ("en", "nl")):
+            raise ValueError(f"Een onderwerp is hooguit {MAX_CAPTION} tekens per taal.")
+        if value.get("bron") is not None and value.get("bron") not in SUBJECT_SOURCES:
+            raise ValueError(f"'bron' van het onderwerp is een van: {', '.join(SUBJECT_SOURCES)}.")
+        if value.get("q") is not None and not QID.fullmatch(str(value["q"])):
+            raise ValueError("'q' van het onderwerp is een Q-id.")
     if "voorstellen_verborgen" in body and not (
         isinstance(body["voorstellen_verborgen"], list) and all(isinstance(q, str) and QID.fullmatch(q) for q in body["voorstellen_verborgen"])
     ):

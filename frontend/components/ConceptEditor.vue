@@ -25,6 +25,17 @@
     <!-- Left: rights label, file name and format; right: the cut-out as it goes to Commons. -->
     <div class="cc-concept-kop">
       <div class="cc-concept-links">
+        <!-- One choice for what the cut-out shows (wish Olaf 10-12-2026): a depicts item (both languages),
+             a name of your own, the caption, the AI subject or the detection word. File name and captions
+             follow it; Undo puts the concept back as it was. -->
+        <cdx-field class="cc-onderwerp-veld">
+          <!-- Which fields the subject sets, with and without an AI description (wish Olaf 10-12-2026). -->
+          <template #label>{{ t("concept.subject") }} <field-info topic="concept.subject_info" /></template>
+          <template #help-text>{{ t("concept.subject_help") }}</template>
+          <cdx-select :selected="subjectKey" :menu-items="subjectMenu" :default-label="t('concept.subject_app')" :disabled="saving" @update:selected="chooseSubject" />
+        </cdx-field>
+        <undo-message :note="subjectNote" />
+
         <!-- File name and, right beside it, the format (it sets the extension). -->
         <div class="cc-naam-formaat">
           <cdx-field class="cc-naam-veld">
@@ -78,13 +89,17 @@
           <!-- Captions: on Commons above the summary, with Edit at the right. -->
           <div class="cc-commons-kader">
             <div class="cc-commons-kader-kop">
-              <strong>{{ t("sdc.captions") }}</strong>
-              <button type="button" class="cc-link" @click="openEdit('caption')">{{ t("concept.edit_link") }}</button>
+              <!-- One AI mark after the heading when the AI wrote a caption (Olaf 10-12-2026: not one per line). -->
+              <strong>{{ t("sdc.captions") }}</strong> <ai-badge v-if="aiWrote('caption')" kind="concept_caption" :model="aiModel" />
             </div>
+            <!-- A pencil after the text, as everywhere you edit here (wish Olaf 10-12-2026). -->
             <table class="cc-captions">
               <tr v-for="lang in ['en', 'nl']" :key="lang">
                 <th>{{ t(`concept.language_${lang}`) }}</th>
-                <td :class="{ leeg: !draft.caption[lang] }">{{ draft.caption[lang] || t("concept.caption_empty") }}</td>
+                <td :class="{ leeg: !draft.caption[lang] }">
+                  {{ draft.caption[lang] || t("concept.caption_empty") }}
+                  <button type="button" class="cc-weergave-potlood" :aria-label="t('concept.edit_caption')" v-tooltip="t('concept.edit_caption')" @click="openEdit('caption')"><cdx-icon :icon="cdxIconEdit" size="small" /></button>
+                </td>
               </tr>
             </table>
           </div>
@@ -97,6 +112,25 @@
             <cdx-message v-if="renderError" type="error" :inline="true">{{ renderError }}</cdx-message>
             <!-- Made by Commons, cleaned by the server (cutter/weergave.py): safe tags only. -->
             <div v-if="renderedHtml" ref="renderedBox" class="cc-weergave-commons" :class="{ bezig: rendering }" @click="onRenderedClick" v-html="renderedHtml"></div>
+            <!-- Which of the four AI lengths is the description (wish Olaf 10-12-2026): the same slider as on
+                 "Wat staat hierop?", inside the page itself, right above the description (addLengthSlot);
+                 text typed by hand stays. Without an AI description it is off. -->
+            <!-- The AI mark after the label of the description and of the title (the caption), when the AI
+                 wrote that text (Olaf 10-12-2026); one stable place each, as the slider's. -->
+            <teleport v-if="aiSlots.beschrijving && aiWrote('beschrijving')" :to="aiSlots.beschrijving"><ai-badge kind="concept_beschrijving" :model="aiModel" /></teleport>
+            <teleport v-if="aiSlots.caption && aiWrote('caption')" :to="aiSlots.caption"><ai-badge kind="concept_titel" :model="aiModel" /></teleport>
+            <teleport v-if="lengthSlot" :to="lengthSlot">
+              <!-- No message afterwards (wish Olaf 10-12-2026): the slider itself shows and undoes it. -->
+              <!-- After an edit by hand the slider is off, so it never throws your text away (Olaf 10-12-2026);
+                   "Terug naar de AI-tekst" puts the AI text of this length back, with Undo. -->
+              <description-length :model-value="draft.lengte || 'uitgebreid'" prefix="objdetail" :disabled="!hasLengths || handEdited" @update:model-value="chooseLength" />
+              <p v-if="hasLengths && handEdited" class="cc-klein cc-uitleg">
+                {{ t("concept.length_hand") }}
+                <back-to-default @click="backToAiText">{{ t("concept.length_back_ai") }}</back-to-default>
+              </p>
+              <p v-else class="cc-klein cc-uitleg">{{ t(hasLengths ? "concept.length_help" : "concept.length_none") }}</p>
+              <undo-message :note="lengthNote" />
+            </teleport>
           </template>
           <pre v-else class="cc-wikitekst">{{ concept.wikitekst }}</pre>
           <!-- Categories, as at the bottom of a Commons page: remove with ×, add below. -->
@@ -133,8 +167,8 @@
           <!-- As the Structured data tab: the statements (the captions are on the first tab). -->
           <sdc-preview
             v-if="sdcView === 'weergave'"
-            :sdc="concept.sdc"
-            :labels="concept.sdc_labels || {}"
+            :sdc="shownSdc"
+            :labels="shownLabels"
             :captions-shown="false"
             :editable="true"
             :overrides="draft.sdc_waarden"
@@ -247,20 +281,23 @@ import { LIMITS } from "../limits.js";
 import CharCount from "./CharCount.vue";
 import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
 import {
-  CdxButton, CdxCheckbox, CdxDialog, CdxField, CdxIcon, CdxInfoChip, CdxMenuButton, CdxMessage, CdxTab, CdxTabs, CdxToggleButtonGroup, CdxTextArea, CdxTextInput,
+  CdxButton, CdxCheckbox, CdxDialog, CdxField, CdxIcon, CdxInfoChip, CdxMenuButton, CdxMessage, CdxSelect, CdxTab, CdxTabs, CdxToggleButtonGroup, CdxTextArea, CdxTextInput,
 } from "@wikimedia/codex";
-import { cdxIconCopy, cdxIconEllipsis, cdxIconHistory } from "@wikimedia/codex-icons";
+import { cdxIconCopy, cdxIconEdit, cdxIconEllipsis, cdxIconHistory } from "@wikimedia/codex-icons";
 import { API, errorText, get, objectPath, patch, query, withBusy } from "../api.js";
 import { makeCollapsible } from "../collapsible.js";
 import { askConfirm } from "../confirm.js";
 import { useT } from "../i18n.js";
-import { inLanguage } from "../wikidata.js";
+import { inLanguage, itemInfo } from "../wikidata.js";
 import CutoutPreview from "./CutoutPreview.vue";
 import RightsLabel from "./RightsLabel.vue";
 import SdcPreview from "./SdcPreview.vue";
+import DescriptionLength from "./DescriptionLength.vue";
 import WikidataLookup from "./WikidataLookup.vue";
 import SourceNote from "./SourceNote.vue";
 import UndoMessage from "./UndoMessage.vue";
+import BackToDefault from "./BackToDefault.vue";
+import AiBadge from "./AiBadge.vue";
 import { useUndoMessage } from "../undo.js";
 
 const props = defineProps({
@@ -269,6 +306,8 @@ const props = defineProps({
   objectId: { type: String, required: true },
   // The title of the original on Commons ("File:…"), for links to it.
   fileTitle: { type: String, default: "" },
+  // The object itself: its names, caption and AI subject, for the choice of the subject.
+  object: { type: Object, default: null },
 });
 const emit = defineEmits(["saved", "texts-changed", "format"]);
 const t = useT();
@@ -308,10 +347,47 @@ const renderedBox = ref(null);
 // and every row that comes from the concept gets a pencil.
 watch([renderedHtml, renderedBox], async () => {
   await nextTick();
-  if (!renderedBox.value) return;
+  if (!renderedBox.value) {
+    lengthSlot.value = null;
+    aiSlots.beschrijving = aiSlots.caption = null;
+    return;
+  }
   makeCollapsible(renderedBox.value, { open: t("concept.box_open"), close: t("concept.box_close") });
   addPencils(renderedBox.value);
+  addLengthSlot(renderedBox.value);
+  addAiSlots(renderedBox.value);
 });
+
+// Per field whether the AI wrote it, from the server (concept.written_by_ai): in one language, or in any.
+const aiWrote = (field, lang) => {
+  const per = concept.value?.door_ai?.[field] || {};
+  return lang ? Boolean(per[lang]) : Boolean(per.nl || per.en);
+};
+const aiModel = computed(() => props.object?.beschrijving?.model || "");
+// Places for the AI mark after the labels "Description" and "Title" of the rendered page.
+const aiPlaces = { beschrijving: document.createElement("span"), caption: document.createElement("span") };
+const aiSlots = reactive({ beschrijving: null, caption: null });
+function addAiSlots(box) {
+  for (const [field, id] of [["beschrijving", "fileinfotpl_desc"], ["caption", "fileinfotpl_art_title"]]) {
+    const label = box.querySelector(`#${id}`);
+    const place = aiPlaces[field];
+    place.className = "cc-ai-in-weergave";
+    if (label && place.parentElement !== label) label.append(place);
+    aiSlots[field] = label ? place : null;
+  }
+}
+
+// A place for the length slider at the top of the description's cell (the cell after its label).
+// One element for good: every new rendering replaces the HTML, and the same element (with the
+// slider in it) is put into the new cell, so the slider is never made again while you drag it.
+const lengthPlace = document.createElement("div");
+lengthPlace.className = "cc-lengte-in-weergave";
+const lengthSlot = ref(null);
+function addLengthSlot(box) {
+  const cell = box.querySelector("#fileinfotpl_desc")?.nextElementSibling;
+  if (cell && cell.firstChild !== lengthPlace) cell.prepend(lengthPlace);
+  lengthSlot.value = cell ? lengthPlace : null;
+}
 
 // Rows of the information templates (their ids, kept by cutter/weergave.py) and what edits them.
 const ROW_FIELDS = {
@@ -366,15 +442,31 @@ function addPencils(box) {
   const book = /\{\{\s*book\b/i.test(concept.value?.wikitekst || "");
   for (const [id, field] of Object.entries(ROW_FIELDS)) {
     if (book && field === "caption") continue; // {{Book}}: the title is the book's
-    const cell = box.querySelector(`#${id}`);
-    if (cell && !cell.querySelector(".cc-weergave-potlood")) cell.append(" ", pencilFor(field));
+    // After the text, in the cell with the value (wish Olaf 10-12-2026), not after the label.
+    const label = box.querySelector(`#${id}`);
+    const cell = label?.nextElementSibling || label;
+    if (cell && !cell.querySelector(".cc-weergave-potlood")) endOfText(cell).append(" ", pencilFor(field));
   }
   // {{Information}} and {{Book}}: the inscriptions are an extra row without an id.
   box.querySelectorAll("td, th").forEach((cell) => {
     // The visible label only ({{Information field}} adds a hidden "InfoField").
     const text = (cell.firstChild?.nodeType === 3 ? cell.firstChild.textContent : cell.textContent).trim().toLowerCase();
-    if (INSCRIPTION_LABELS.includes(text) && !cell.querySelector(".cc-weergave-potlood")) cell.append(" ", pencilFor("teksten"));
+    const value = cell.nextElementSibling || cell;
+    if (INSCRIPTION_LABELS.includes(text) && !value.querySelector(".cc-weergave-potlood")) endOfText(value).append(" ", pencilFor("teksten"));
   });
+}
+// Where the text of a cell ends: inside its last visible block (a div or p), so the pencil stays on that
+// line. Hidden blocks are skipped: a date carries one with data for QuickStatements (Olaf 10-12-2026: the
+// pencil of the date had gone into it).
+function endOfText(cell) {
+  let place = cell;
+  for (;;) {
+    const blocks = [...place.children].filter((el) => ["DIV", "P"].includes(el.tagName) && el !== lengthPlace && el.style.display !== "none");
+    const last = place.lastElementChild;
+    const lastVisible = [...place.children].reverse().find((el) => el.style.display !== "none");
+    if (!lastVisible || !blocks.includes(lastVisible) || last !== lastVisible && last.style.display !== "none") return place;
+    place = lastVisible;
+  }
 }
 
 function onRenderedClick(event) {
@@ -517,8 +609,142 @@ function fill(data) {
     merk_bevestigd: data.merk_bevestigd || "",
     sdc_waarden: data.sdc_waarden || {},
     voorstellen_verborgen: data.voorstellen_verborgen || [],
+    onderwerp: data.onderwerp || null,
+    lengte: data.lengte || null,
   }));
   lastSaved = JSON.stringify(bodyOf(draft.value));
+}
+
+// -- The subject (wish Olaf 10-12-2026) ---------------------------------------------------------
+const subjectNote = useUndoMessage(t);
+// Labels of the depicts items in both languages (free, cached).
+const itemLabels = ref({});
+watch(
+  () => (draft.value?.beeldt_af || []).map((d) => d.q).join("|"),
+  async (ids) => {
+    const missing = ids.split("|").filter((q) => q && !(q in itemLabels.value));
+    if (!missing.length) return;
+    try {
+      const info = await itemInfo(missing);
+      itemLabels.value = { ...itemLabels.value, ...Object.fromEntries(missing.map((q) => [q, info[q]?.label || {}])) };
+    } catch {
+      // Without labels the item gives its own label in one language.
+    }
+  },
+  { immediate: true }
+);
+const keyOf = (s) => (s ? `${s.bron || ""}:${s.q || ""}:${s.en || ""}:${s.nl || ""}` : "");
+// The choices, grouped by where they come from; each value is a subject {en, nl, bron, q}.
+const subjectChoices = computed(() => {
+  const obj = props.object || {};
+  // In the order of the app's own choice (wish Olaf 10-12-2026): after it the AI, then yours (caption
+  // first), then the depicts items.
+  const groups = [];
+  // In the order of the work (wish Olaf 10-12-2026): first cutting out (SAM), then describing (Muse Spark).
+  const ai = [];
+  if (obj.label && obj.bron !== "handmatig") {
+    const nl = obj.label_nl || obj.label;
+    ai.push({ bron: "detectie", en: obj.label, nl, label: obj.label === nl ? obj.label : `${obj.label} · ${nl}`, description: t("concept.subject_detection") });
+  }
+  const description = obj.beschrijving || {};
+  if (description.onderwerp || description.onderwerp_en) {
+    const en = description.onderwerp_en || description.onderwerp;
+    const nl = description.onderwerp || en;
+    ai.push({ bron: "ai", en, nl, label: en === nl ? en : `${en} · ${nl}`, description: t("concept.subject_ai") });
+  }
+  if (ai.length) groups.push({ label: t("concept.subject_from_ai"), items: ai });
+  const names = [];
+  // Your caption first: it comes before your name in the app's own choice.
+  const caption = obj.bijschrift?.tekst;
+  if (caption) names.push({ bron: "bijschrift", en: caption, nl: caption, label: caption, description: t("concept.subject_caption") });
+  if (obj.naam) names.push({ bron: "naam", en: obj.naam, nl: obj.naam, label: obj.naam, description: t("concept.subject_own_name") });
+  for (const entry of obj.naam_geschiedenis || []) names.push({ bron: "eerdere_naam", en: entry.naam, nl: entry.naam, label: entry.naam, description: t("concept.subject_earlier_name") });
+  if (names.length) groups.push({ label: t("concept.subject_yours"), items: names });
+  const items = (draft.value?.beeldt_af || []).map((d) => {
+    const labels = itemLabels.value[d.q] || {};
+    const en = labels.en || labels.mul || d.label || d.q;
+    const nl = labels.nl || labels.mul || d.label || en;
+    return { bron: "item", q: d.q, en, nl, label: en === nl ? en : `${en} · ${nl}`, description: d.q };
+  });
+  if (items.length) groups.push({ label: t("concept.subject_items"), items });
+  // Each choice once (a name can be an item label too).
+  const seen = new Set();
+  return groups.map((g) => ({ ...g, items: g.items.filter((i) => !seen.has(keyOf(i)) && seen.add(keyOf(i))) })).filter((g) => g.items.length);
+});
+const subjectMenu = computed(() => [
+  { value: "", label: t("concept.subject_app"), description: t("concept.subject_app_help") },
+  ...subjectChoices.value.map((g) => ({ label: g.label, items: g.items.map((i) => ({ value: keyOf(i), label: i.label, description: i.description })) })),
+]);
+const subjectKey = computed(() => keyOf(draft.value?.onderwerp) || "");
+// -- The length of the description (wish Olaf 10-12-2026) ----------------------------------------
+const aiLengths = computed(() => props.object?.beschrijving?.beschrijvingen || {});
+const hasLengths = computed(() => Object.values(aiLengths.value).some((v) => v?.nl || v?.en));
+// An AI text of one of the lengths (or nothing yet), per language; anything else was typed by hand.
+const isAiText = (lang, text) => !text || Object.values(aiLengths.value).some((v) => v?.[lang] === text);
+const handEdited = computed(() => Boolean(draft.value) && ["nl", "en"].some((lang) => !isAiText(lang, draft.value.beschrijving[lang])));
+const lengthNote = useUndoMessage(t);
+// Your own text goes, so with Undo: the description as it was.
+function backToAiText() {
+  const before = { ...draft.value.beschrijving };
+  const wanted = aiLengths.value[draft.value.lengte || "uitgebreid"] || {};
+  for (const lang of ["nl", "en"]) {
+    if (wanted[lang] && wanted[lang] !== before[lang]) {
+      showInPage(before[lang], wanted[lang]);
+      draft.value.beschrijving[lang] = wanted[lang];
+    }
+  }
+  lengthNote.show("success", t("feedback.length_back_ai"), () => {
+    for (const lang of ["nl", "en"]) showInPage(draft.value.beschrijving[lang], before[lang]);
+    draft.value.beschrijving = before;
+  });
+}
+// At once in the draft, without waiting for the server (wish Olaf 10-12-2026: smooth): per language
+// the text of that length, where the description is still an AI text; saved by the autosave after
+// the slider rests, as the server does it too (patch_concept).
+function chooseLength(level) {
+  if (!draft.value || level === (draft.value.lengte || "uitgebreid")) return;
+  draft.value.lengte = level === "uitgebreid" ? null : level;
+  const wanted = aiLengths.value[level] || {};
+  for (const lang of ["nl", "en"]) {
+    const now = draft.value.beschrijving[lang];
+    const fromAi = !now || Object.values(aiLengths.value).some((v) => v?.[lang] === now);
+    if (fromAi && wanted[lang] && wanted[lang] !== now) {
+      showInPage(now, wanted[lang]);
+      draft.value.beschrijving[lang] = wanted[lang];
+    }
+  }
+}
+// The rendering by Commons follows after saving; until then the new text is put into the description's
+// cell at once, in place of the old one (plain text: the AI writes no markup).
+function showInPage(before, after) {
+  const cell = lengthPlace.parentElement;
+  if (!cell || !before) return;
+  const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (lengthPlace.contains(node)) continue;
+    if (node.textContent.includes(before)) {
+      // The wikitext ends the description with a full stop (as the rendering by Commons will show).
+      const ending = /[.!?]$/.test(after.trim()) ? "" : ".";
+      node.textContent = node.textContent.replace(before, after.trim() + ending).replace(/([.!?])\.(\s|$)/, "$1$2");
+      return;
+    }
+  }
+}
+async function chooseSubject(key) {
+  if (!draft.value || key === subjectKey.value) return;
+  const choice = subjectChoices.value.flatMap((g) => g.items).find((i) => keyOf(i) === key);
+  const subject = choice ? { en: choice.en, nl: choice.nl, bron: choice.bron, ...(choice.q ? { q: choice.q } : {}) } : null;
+  const target = path.value;
+  const before = JSON.parse(JSON.stringify(bodyOf(draft.value)));
+  clearTimeout(saveTimer);
+  draft.value.onderwerp = subject;
+  if (!(await save())) return;
+  subjectNote.show("success", subject ? t("feedback.subject_chosen", { name: choice.label }) : t("feedback.subject_app"), async () => {
+    const data = await patch(target, before);
+    if (target !== path.value) return;
+    fill(data);
+    emit("saved", concept.value);
+  });
 }
 
 watch(
@@ -561,6 +787,8 @@ watch(path, (now, before) => {
   concept.value = null; // "loading…" until the new object's concept is there
   Object.keys(undoValues).forEach((key) => delete undoValues[key]);
   resetNote.clear();
+  subjectNote.clear();
+  lengthNote.clear();
   renderedHtml.value = "";
   renderedText = null;
   reload();
@@ -597,13 +825,50 @@ async function send(body, { announce = false, target = path.value } = {}) {
   }
 }
 
+// One save at a time (bug seen by Olaf 10-12-2026: two at once could end with the older answer, so
+// Depicts showed fewer items than were ticked): a save asked for meanwhile runs right after.
+let saving_ = null;
+let saveAgain = false;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = null;
-  if (!draft.value || JSON.stringify(bodyOf(draft.value)) === lastSaved) return Promise.resolve();
+  if (saving_) {
+    saveAgain = true;
+    return saving_;
+  }
+  if (!draft.value || JSON.stringify(bodyOf(draft.value)) === lastSaved) return Promise.resolve(true);
   // The extension follows the format; the server makes them match.
-  return send(bodyOf(draft.value));
+  saving_ = send(bodyOf(draft.value)).finally(() => {
+    saving_ = null;
+  });
+  return saving_.then((ok) => {
+    if (!saveAgain) return ok;
+    saveAgain = false;
+    return save();
+  });
 }
+
+// The structured data as shown: Depicts straight from the draft (wish Olaf 10-12-2026: in step with the
+// ticks on "Wat staat hierop?" and the crosses here, without waiting for the save); every other
+// statement as the server made it. A depicts claim the server made (with its qualifiers) is reused.
+const shownSdc = computed(() => {
+  const sdc = concept.value?.sdc || {};
+  if (!draft.value) return sdc;
+  const claims = sdc.claims || [];
+  const made = new Map(claims.filter((c) => c.mainsnak?.property === "P180").map((c) => [c.mainsnak?.datavalue?.value?.id, c]));
+  const depicts = draft.value.beeldt_af.map((d) => made.get(d.q) || {
+    type: "statement",
+    rank: "normal",
+    mainsnak: { snaktype: "value", property: "P180", datavalue: { type: "wikibase-entityid", value: { "entity-type": "item", id: d.q } } },
+  });
+  return { ...sdc, claims: [...depicts, ...claims.filter((c) => c.mainsnak?.property !== "P180")] };
+});
+// Labels for those, also for an item the server has not named yet.
+const shownLabels = computed(() => {
+  const labels = { ...(concept.value?.sdc_labels || {}) };
+  for (const d of draft.value?.beeldt_af || []) if (!labels[d.q] && d.label) labels[d.q] = { [language]: d.label, mul: d.label };
+  return labels;
+});
 
 // Throws away the user's changes (texts, categories, chosen Wikidata items) and
 // puts back the draft the app composes itself; so it asks first.

@@ -931,6 +931,8 @@ def _object_history_routes(part, name, forget, restore, version="versie"):
 
 
 _object_history_routes("bijschrift", "caption", lambda: _service().forget_caption_versions, lambda: _service().restore_caption_versions)
+# Earlier names of your own (wish Olaf 10-12-2026).
+_object_history_routes("naam", "name", lambda: _service().forget_name_versions, lambda: _service().restore_name_versions)
 _object_history_routes("aanvulling", "completion", lambda: _completions().forget_versions, lambda: _completions().restore_versions, version="sleutel")
 _object_history_routes("soort", "kind", lambda: _descriptions().forget_kind_versions, lambda: _descriptions().restore_kind_versions)
 # Texts with earlier versions of their own (OBJECT_TEXT_PARTS): the subject, the text in and around the image,
@@ -1261,8 +1263,38 @@ def patch_concept(mid, n, object_id):
         # Only what differs from the proposal of the app is kept (wish Olaf 8-12-2026): the editor
         # sends the whole concept, and a field kept as it was would no longer follow the proposal
         # (a caption written later, an AI description made later).
-        proposal = concept.default_concept(file, obj)
-        stored = {key: value for key, value in {**(obj.get("commons") or {}), **body}.items() if key not in proposal or proposal[key] != value}
+        before = obj.get("commons") or {}
+        # A newly chosen subject (wish Olaf 10-12-2026): file name and captions follow it again, also
+        # when they were changed by hand before; Undo in the app sends the old ones back.
+        subject_changed = "onderwerp" in body and body["onderwerp"] != before.get("onderwerp")
+        # Another length of the AI description (wish Olaf 10-12-2026): the description follows it.
+        length_changed = "lengte" in body and body["lengte"] != before.get("lengte")
+        if subject_changed:
+            # What the editor only sends back unchanged goes; what differs from the concept now (Undo
+            # sending the old texts) stays.
+            now = concept.concept(file, obj)
+            body = {key: value for key, value in body.items() if key not in ("bestandsnaam", "caption") or value != now.get(key)}
+            before = {key: value for key, value in before.items() if key not in ("bestandsnaam", "caption")}
+        if subject_changed or length_changed:
+            # The description follows, per language, where it is still a proposal of the app or an AI
+            # text (not one typed by hand).
+            subject = body["onderwerp"] if subject_changed else before.get("onderwerp")
+            length = body["lengte"] if length_changed else before.get("lengte")
+            old_subject, old_length = before.get("onderwerp"), before.get("lengte")
+            # Also the proposal without a subject: a description saved before 0.66.0 kept that one.
+            olds = [concept.default_concept(file, obj, s, old_length)["beschrijving"] for s in (old_subject, None)]
+            # and the words the app proposed before there was a caption or name: the detection's label.
+            olds.append({"nl": (obj.get("label_nl") or obj.get("label") or "").capitalize(), "en": (obj.get("label_en") or "").capitalize()})
+            # and every length the AI wrote.
+            olds += [{"nl": v.get("nl") or "", "en": v.get("en") or ""} for v in ((obj.get("beschrijving") or {}).get("beschrijvingen") or {}).values() if isinstance(v, dict)]
+            new = concept.default_concept(file, obj, subject, length)["beschrijving"]
+            for source in (body, before):
+                texts = source.get("beschrijving")
+                if isinstance(texts, dict):
+                    source["beschrijving"] = {lang: (new.get(lang, "") if any(value == old.get(lang) for old in olds) else value) for lang, value in texts.items()}
+        merged = {**before, **body}
+        proposal = concept.default_concept(file, obj, merged.get("onderwerp"), merged.get("lengte"))
+        stored = {key: value for key, value in merged.items() if key not in proposal or proposal[key] != value}
     service.set_field(file, n, object_id, "commons", stored)
     return jsonify(_concept(file, n, service._find(file, n, object_id)))
 

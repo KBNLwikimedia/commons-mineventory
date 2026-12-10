@@ -473,7 +473,8 @@ describe("ConceptEditor component", () => {
     wrapper.findComponent({ name: "CdxMenuButton" }).vm.$emit("update:selected", "caption");
     await wrapper.vm.$nextTick();
     expect(field().element.value).toBe("Man met pijp");
-    wrapper.findComponent({ name: "CdxDialog" }).vm.$emit("primary");
+    // The window of the row (the (i) of the subject is a dialog too).
+    wrapper.findAllComponents({ name: "CdxDialog" }).find((d) => d.props("primaryAction")).vm.$emit("primary");
     await flushPromises();
     const sent = fetch.mock.calls.map(([, options]) => options?.body).filter(Boolean).map((body) => JSON.parse(body));
     expect(sent.at(-1).caption.nl).toBe("Man met pijp");

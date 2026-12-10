@@ -5,6 +5,26 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.66.0] - 2026-12-10
+
+### Toegevoegd
+- **Eerdere namen** (Olaf 10-12-2026): elke nieuwe eigen naam zet de vorige in `naam_geschiedenis` (`versies.py`, routes `…/naam/geschiedenis`). In het tabblad *Uitsnede* staat een regel *Naam* met de huidige naam, waar die vandaan komt (je eigen naam, uit je bijschrift, het onderwerp van de AI-beschrijving of het woord van de AI-beelddetectie), *Terug naar de automatische naam*. Eerdere namen en eerdere bijschriften staan samen in één carrousel *Eerdere namen en bijschriften*, nieuwste eerst, elk met *naam* of *bijschrift* erbij; *Deze gebruiken* zet hem terug op zijn eigen plek, met *Ongedaan maken*. Op de server blijven het twee lijsten. Een eigen naam blijft nu ook bewaard als dezelfde vondst opnieuw binnenkomt.
+- **Lengte van de beschrijving in het Commons-concept** (Olaf 10-12-2026): dezelfde schuif als bij *Wat staat hierop?*, in de weergave van de Commons-pagina direct boven de beschrijving, kiest welke van de vier AI-lengtes de beschrijving wordt (standaard de langste); de tekst wisselt meteen, zonder melding. Na een aanpassing met de hand staat de schuif uit, met *Je hebt de beschrijving aangepast* en *Terug naar de AI-tekst* (met *Ongedaan maken*); wat je zelf typte, blijft staan. Veld `lengte` in de API.
+- **Onderwerp van het Commons-concept** (Olaf 10-12-2026): bovenaan het concept één keuzelijst met alles wat je over het object weet, gegroepeerd: de *Beeldt af*-items (in het Engels en Nederlands), je naam, eerdere namen en je bijschrift, en van de AI, in de volgorde van het werk, eerst het woord van het uitsnijden (AI-beelddetectie, SAM) en dan het onderwerp van het beschrijven (AI-beschrijving, Muse Spark); de uitlegregels in een kleinere letter. De bestandsnaam, de captions (als er geen AI-tekst van caption-lengte is: die gaat altijd voor) en, zolang er geen AI-beschrijving of eigen tekst staat, de Nederlandse en Engelse beschrijving volgen de keuze; een item geeft beide talen (*boy · jongen*: *Boy – extracted from …*, caption *jongen*/*boy*, beschrijving *Jongen*/*Boy*). Zonder AI-beschrijving krijgt de Engelse beschrijving voortaan het Engelse woord van de detectie in plaats van niets. Met *Ongedaan maken*; *De keuze van de app* zet de vaste volgorde terug.
+
+### Gewijzigd
+- **Potloodjes in het Commons-concept** (Olaf 10-12-2026): wat je hier bewerkt, heeft overal een blauw potloodje direct achter de tekst, ook bij de captions (in plaats van *Edit*). Potloodjes van de sjablonen die op Wikidata bewerken, zijn hetzelfde potloodje met een klein labeltje *Wikidata* erachter.
+- Het AI-merkje heeft per plek een eigen uitleg (Olaf 10-12-2026): de captions, de titel en de beschrijving in het concept, het onderwerp, de beschrijving en de gelezen tekst bij *Wat staat hierop?*, en het AI-voorstel voor de caption van het origineel.
+- Bij *Onderwerp* een (i) met uitleg: welke velden het onderwerp vult, en het verschil tussen een uitsnede met en zonder AI-beschrijving.
+- AI-merkje in het Commons-concept bij de captions en bij *Title* en *Description* in de wikitekst, als de AI die tekst schreef (niet bij je bijschrift, je naam of een tekst met de hand); de API geeft `door_ai`.
+- De keuzelijst *Onderwerp* is in vier blokken gedeeld, met een lijntje tussen de groepen, in de volgorde van de keuze van de app: eerst *De keuze van de app*, dan *Van de AI*, dan *Van jou* (je bijschrift bovenaan) en als laatste de *Beeldt af*-items.
+- *Ook gevonden als* heet nu *Ook door de AI gevonden als*: het toont alleen de woorden waarmee de AI-beelddetectie hetzelfde object ook vond, niet je eigen namen (Olaf 10-12-2026).
+
+### Opgelost
+- Het potloodje bij de datum in de wikitekst was verdwenen: het kwam in het verborgen blok met QuickStatements-gegevens terecht.
+- *Beeldt af* liep niet gelijk met *Gestructureerde gegevens* in het concept (Olaf 10-12-2026): twee opslagen tegelijk konden eindigen met het oudere antwoord, zodat er minder items stonden dan aangevinkt. Het concept slaat nu één keer tegelijk op, en de gestructureerde gegevens tonen *Beeldt af* meteen, zonder op het opslaan te wachten; een rood kruisje zet het vinkje meteen uit.
+- Het Commons-concept gebruikt de naam die je een object in de lijst gaf (zoals *boy* voor wat de beelddetectie *child* noemde) in de bestandsnaam, de Nederlandse caption en de beschrijving, zolang er geen AI-beschrijving of eigen bijschrift is; eerder bleef daar het woord van de beelddetectie staan (Olaf 10-12-2026).
+
 ## [0.65.4] - 2026-12-10
 
 ### Gewijzigd
