@@ -1849,6 +1849,7 @@ function originText(row, source) {
   const params = {
     term: obj.herkomst?.prompt || obj.zoekterm || row.label,
     name: obj.naam || obj.label_item || row.label,
+    hint: obj.zoekterm || obj.label || row.label,
     words: quoted(row.terms.length ? row.terms : [titleTerm(obj)].filter(Boolean)),
   };
   return t(`describe.proposal_source_${source}`, params);
@@ -1974,7 +1975,10 @@ function proposalRow(fields) {
 // The name of the cut-out as a search term: your own name, else the word the image detection found
 // it with, else its English label (not "rechthoek" or "klik": those are no names).
 function titleTerm(obj) {
-  for (const value of [obj.naam, obj.zoekterm, obj.label_en]) {
+  // A drawn rectangle with a hint keeps the hint as typed (often Dutch) in zoekterm and its English word
+  // in label: Wikidata is searched in English, so the English word goes first (wish Olaf 10-12-2026).
+  const english = obj.bron === "handmatig" ? obj.label : obj.zoekterm;
+  for (const value of [obj.naam, english, obj.zoekterm, obj.label_en]) {
     const term = String(value || "").trim();
     if (term && !isPlaceholderTerm(term) && term.toLowerCase() !== "groep") return term;
   }
@@ -1986,7 +1990,10 @@ async function buildProposals() {
   const list = [];
   // The object's own item, with how it got linked (wish Olaf 10-12-2026), not just "already chosen".
   if (obj.wikidata) list.push({ key: `q:${obj.wikidata}`, q: obj.wikidata, label: obj.label_item || obj.label_nl || obj.label, bronnen: [`gekoppeld_${itemVia(obj)}`], terms: [] });
-  const title = titleTerm(obj);
+  // The name of the cut-out, looked up on Wikidata, unless the object is linked to an item it got that
+  // name from (a search term, a hint, a name of your own, a region): then it would only find the same
+  // item again, or worse a namesake (wish Olaf 10-12-2026: 'pijp' found the family name Pijpers).
+  const title = obj.wikidata && itemVia(obj) !== "hand" ? "" : titleTerm(obj);
   if (title) list.push({ key: `n:${title}`, bronnen: ["titel"], terms: [title], search: title });
   for (const term of obj.beschrijving?.wikidata_suggesties || []) list.push({ key: `s:${term}`, bronnen: ["suggestie"], terms: [term], search: term, ai: true });
   resolvingProposals.value = Boolean(list.length);

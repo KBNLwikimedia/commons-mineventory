@@ -5,6 +5,18 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.65.4] - 2026-12-10
+
+### Gewijzigd
+- *Nu lokaliseren* bij een item in *Gestructureerde gegevens van deze afbeelding* vinkt onder *Uit Commons › Beeldt af* alleen dat item aan en zet er een blauw kader om, zodat *Gekozen items opnieuw lokaliseren (1)* meteen alleen dat item zoekt (Olaf 10-12-2026).
+- *Gestructureerde gegevens van deze afbeelding*, stap *Op Commons*: de items staan in dezelfde volgorde als bij *Items portrayed in this file* op Commons (de volgorde van de verklaringen), niet meer eerst de items die een kader kunnen krijgen (Olaf 10-12-2026).
+
+### Opgelost
+- Vond de AI alleen iets dat al in de prullenbak ligt (zoals een eerder weggegooide auto), dan zei de melding *wat de AI vond, was er al*, terwijl het niet in de lijst stond. Nu zegt de melding dat het gevonden object in de prullenbak ligt, met *Terugzetten uit de prullenbak* erbij. Dat terugzetten gaf *Not found* als de vondst een dubbele was van het object in de prullenbak: de server noemde het id van de vondst in plaats van dat van het object in de prullenbak (`elders.in_prullenbak`). Na het terugzetten noemt de melding het object bij naam: *De AI vond ‘car’: ‘vintage car’ staat weer in de lijst, teruggezet uit de prullenbak.* (Olaf 10-12-2026).
+- Een rechthoek die je tekent met een hint die het woord is van een item in *Beeldt af* op Commons (zoals *pijp*), wordt nu aan dat item gekoppeld, ook als SAM er niets in vond. Eerst bleef zo'n object los: het telde niet mee bij het item, *Gestructureerde gegevens* noemde het item *nog niet gelokaliseerd* en *Nu lokaliseren* liet SAM opnieuw zoeken. In *Wat staat hierop? › Beeldt af* staat als herkomst *Je tekende dit object met de hint ‘pijp’* (`herkomst.item_via`: `hint`). Wat vóór deze versie zo getekend is, wordt bij het laden alsnog gekoppeld (Olaf 10-12-2026).
+- Bij *Beeldt af* van een uitsnede zocht de app de naam van een getekende rechthoek met een Nederlandse hint in het Engels op Wikidata op; *pijp* gaf zo de achternaam *Pijpers*. Nu zoekt hij met het Engelse woord van de hint (*pipe*), en een object dat al aan een item gekoppeld is, krijgt zijn naam niet nog eens als voorstel (Olaf 10-12-2026).
+- De objectenlijst kromp in een kolom die niet hoog genoeg was tot niets, en de vinkregel lag dan over de regel eronder; de lijst houdt nu minstens een paar rijen en de kolom scrolt als het niet past (Olaf 10-12-2026).
+
 ## [0.65.3] - 2026-12-10
 
 ### Gewijzigd

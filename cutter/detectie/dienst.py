@@ -152,8 +152,8 @@ def _locked(method):
 
 
 # How an object got its Wikidata item (herkomst.item_via): found with the search term of a depicts
-# item, renamed to its word, or chosen by hand.
-ITEM_VIA = ("zoekterm", "naam", "hand")
+# item, renamed to its word, chosen by hand, or drawn with a hint that is its word.
+ITEM_VIA = ("zoekterm", "naam", "hand", "hint")
 
 def _mask_files(obj):
     """The mask files of an object: its shape and one removed but kept for Undo (vorm_weg)."""
@@ -298,6 +298,32 @@ class DetectionService:
         if not isinstance(als, dict) or not all(isinstance(k, str) and isinstance(v, str) and v.strip() for k, v in als.items()):
             raise DetectionError("'als' is een object {zoekwoord: zoekterm}.", status=400, code="invalid_body")
         return {k.strip().lower(): v for k, v in als.items()}
+
+    @staticmethod
+    def _depicts_for_hint(file, term):
+        """The statement of an item in Depicts on Commons whose name (any language) is the hint or its
+        English word, or None."""
+        if not term:
+            return None
+        words = {str(w).strip().lower() for w in (term.get("term"), term.get("en")) if w}
+        for statement in (file.get("sdc") or {}).get("beeldt_af", []):
+            if statement.get("soort") != "item":
+                continue
+            names = [statement.get("label"), statement.get("label_en"), *(statement.get("labels") or {}).values()]
+            if words & {name.strip().lower() for name in names if isinstance(name, str) and name.strip()}:
+                return statement
+        return None
+
+    @staticmethod
+    def _link_hint_item(obj, statement):
+        """Link an object drawn with a hint to the depicts item the hint names (herkomst.item_via "hint")."""
+        if not statement:
+            return
+        obj["wikidata"] = statement["waarde"]
+        name = statement.get("label")
+        if name and name != statement["waarde"]:
+            obj["label_item"] = name
+        obj.setdefault("herkomst", {}).update(item=statement["waarde"], item_via="hint")
 
     @staticmethod
     def _link_item(file, hits, q):
@@ -497,9 +523,13 @@ class DetectionService:
         page = self.client.load_page(file, n)
         box = self._clamp(box, page)
         term = self.hint_term(hint)
+        # A hint that is the word of an item already in Depicts on Commons links the object to it, found
+        # or not (wish Olaf 10-12-2026: a pipe drawn with the hint 'pijp' stayed "not localised").
+        depicts = self._depicts_for_hint(file, term)
         if term:
             found = self._hint_in_box(file, page, box, term, user)
             if found is not None:
+                self._link_hint_item(found, depicts)
                 shown, new = self._add_one(file, n, found)
                 return {"object": shown, "nieuw": new, "hint": term["term"], "gevonden": True, "budget": self.verbruik.status(user)}
         key = f"{page['id']}|handmatig|{box['x']},{box['y']},{box['w']},{box['h']}"
@@ -515,6 +545,7 @@ class DetectionService:
             "status": "geselecteerd",
             "herkomst": {"model": "handmatig", "prompt": None, "tijdstempel": now_iso()},
         }
+        self._link_hint_item(obj, depicts)
         shown, new = self._add_one(file, n, obj)
         answer = {"object": shown, "nieuw": new, "budget": self.verbruik.status(user)}
         if term:
@@ -685,6 +716,12 @@ class DetectionService:
         # (wish Olaf 9-12-2026). Imported here: beschrijving.py imports this package.
         from ..beschrijving import seed_text_histories
         seed_text_histories(store)
+        # Rectangles drawn with a hint before 0.65.4 were not linked to the depicts item the hint names
+        # (wish Olaf 10-12-2026): link them now, as a new one would be; written with the next change.
+        for obj in store["objecten"] + store["prullenbak"]:
+            drawn = obj.get("bron") == "handmatig" or (obj.get("herkomst") or {}).get("rechthoek")
+            if drawn and not obj.get("wikidata") and obj.get("zoekterm") not in (None, "", "rechthoek"):
+                self._link_hint_item(obj, self._depicts_for_hint(file, {"term": obj["zoekterm"], "en": obj.get("label")}))
         return store
 
     def damaged_copies(self, file, n):
@@ -865,7 +902,9 @@ class DetectionService:
                 container.setdefault(entry["id"], ("samengevoegd", obj["id"]))
             for member_id in _ids(obj)[1:]:
                 container.setdefault(member_id, ("in_groep" if obj.get("groep") else "samengevoegd", obj["id"]))
-        trash = {i for obj in store["prullenbak"] for i in _ids(obj)}
+        # Each id to the object in the trash that holds it: a hit merged into a thrown-away object has an
+        # id of its own, but Restore must name that object (wish Olaf 10-12-2026: "Not found").
+        trash = {i: obj["id"] for obj in store["prullenbak"] for i in _ids(obj)}
         shown, elsewhere = [], {"samengevoegd": [], "in_groep": [], "in_prullenbak": []}
         for object_id in dict.fromkeys(ids):
             if object_id in top:
@@ -873,8 +912,8 @@ class DetectionService:
             elif object_id in container:
                 kind, holder = container[object_id]
                 elsewhere[kind].append({"id": object_id, "met": holder})
-            elif object_id in trash:
-                elsewhere["in_prullenbak"].append(object_id)
+            elif object_id in trash and trash[object_id] not in elsewhere["in_prullenbak"]:
+                elsewhere["in_prullenbak"].append(trash[object_id])
         return shown, elsewhere
 
     # -- Groups (7.4): many small objects as one --------------------------------------

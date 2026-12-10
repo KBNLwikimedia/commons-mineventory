@@ -602,8 +602,9 @@ const commonsItems = computed(() => {
 });
 // Step 1: the items found here, whose statement can get a place. Nothing can be removed.
 const foundItems = computed(() => commonsItems.value.filter((item) => item.canAddPosition));
-// Step 1: what a box can be added to on top, then the rest, each in the order of Commons (wish Olaf 13-11-2026).
-const existingRows = computed(() => [...foundItems.value, ...commonsItems.value.filter((item) => !item.canAddPosition)]);
+// Step 1: in the order of the statements on Commons, as its "Items portrayed in this file" shows them
+// (wish Olaf 10-12-2026; before, what a box can be added to came first).
+const existingRows = computed(() => commonsItems.value);
 // The chosen objects of an item, in the order of its objects .
 const boxesFor = (item) => item.objects.map((o) => o.id).filter((id) => (addPosition.value[item.q] || []).includes(id));
 function setBoxes(item, ids) {

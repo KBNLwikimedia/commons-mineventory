@@ -923,7 +923,7 @@ async function renameObject(id, typed) {
   const n = pageN.value;
   const key = pageKey();
   const body = { naam: name || null };
-  const before = { naam: obj?.naam || null, item: obj?.wikidata ? { q: obj.wikidata, label: obj.label_item || "", ...(["zoekterm", "naam", "hand"].includes(itemVia(obj)) ? { via: itemVia(obj) } : {}) } : null };
+  const before = { naam: obj?.naam || null, item: obj?.wikidata ? { q: obj.wikidata, label: obj.label_item || "", ...(["zoekterm", "naam", "hand", "hint"].includes(itemVia(obj)) ? { via: itemVia(obj) } : {}) } : null };
   const match = name ? depictsItemFor(name) : null;
   const linkedToDepicts = obj?.wikidata && depictsItems().some((item) => item.q === obj.wikidata);
   if (match && match.q !== obj?.wikidata) body.item = { q: match.q, label: match.label, via: "naam" };
@@ -1326,7 +1326,9 @@ async function restoreFound(result) {
   await withBusy(busy, async () => {
     await restoreIds(ids, n, mid);
     if (lastResult.value === result) {
-      lastResult.value = { ...result, inTrash: 0, trashIds: [], restored: ids.length, ids: [...(result.ids || []), ...ids] };
+      // The names of what came back, for the message (wish Olaf 10-12-2026: say which object it was).
+      const restoredNames = ids.map((id) => objects.value.find((o) => o.id === id)).filter(Boolean).map((o) => listNames.value[o.id] || objectName(o, props.config.taal, t));
+      lastResult.value = { ...result, inTrash: 0, trashIds: [], restored: ids.length, restoredNames, ids: [...(result.ids || []), ...ids] };
     }
   }, (error) => {
     if (lastResult.value === result) lastResult.value = { ...result, restoreError: errorText(t, error) };

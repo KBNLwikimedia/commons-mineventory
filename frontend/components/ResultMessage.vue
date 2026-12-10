@@ -9,7 +9,8 @@
     {{ text }}
     <!-- Undo of a drawn rectangle: the new object goes to the trash (wish Olaf 13-11-2026). -->
     <span v-if="result.undo" class="cc-melding-acties"><undo-link :disabled="busy" @click="emit('undo')" /></span>
-    <p v-if="also" class="cc-melding-alinea">
+    <!-- Restore from the trash also when the message itself says the find is there (no "Also found"). -->
+    <p v-if="also || result.trashIds?.length" class="cc-melding-alinea">
       {{ also }}<template v-if="result.trashIds?.length"> <undo-link :disabled="busy" @click="emit('restore-trash')">{{ t("panel.result_restore_trash") }}</undo-link></template>
     </p>
     <p v-if="result.restoreError" class="cc-melding-alinea">{{ result.restoreError }}</p>

@@ -257,6 +257,12 @@ describe("ResultMessage component", () => {
     expect(ways({ result: { modus: "punt" }, except: "point" })).toEqual(["panel.result_try_search_word", "panel.result_try_draw"]);
     expect(ways({ result: { modus: "rechthoek", hint: "pipe" }, except: "draw" })).toEqual(["panel.result_try_search_word", "panel.result_try_point"]);
   });
+
+  it("keeps Restore from the trash when the message itself says the find is there (Olaf 10-12-2026)", async () => {
+    const { default: ResultMessage } = await import("./components/ResultMessage.vue");
+    const wrapper = mount(ResultMessage, { props: { result: { prompt: "car", inTrash: 1, trashIds: ["obj-1"] }, text: "in de prullenbak", also: "" }, global: { provide: { t: (key) => key, language: "nl" } } });
+    expect(wrapper.text()).toContain("panel.result_restore_trash");
+  });
 });
 
 describe("confirmation dialog", () => {

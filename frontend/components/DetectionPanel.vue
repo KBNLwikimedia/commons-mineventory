@@ -84,7 +84,7 @@
              button, with its amount (wish Olaf 4-12-2026). -->
         <tick-links v-if="!singleItem" class="cc-termen-alles" :count="commonsDepicts.length" :checked="includedItems.length" :disabled="busy" @all="setExcludedItems([])" @none="setExcludedItems(commonsDepicts.map((item) => item.q))" @invert="invertItems(commonsDepicts.map((item) => item.q))" />
         <div class="cc-knoppen">
-          <span v-for="item in commonsDepicts" :key="item.q" class="cc-term" :class="{ 'cc-term-uit': !singleItem && excludedItems.includes(item.q), ...resultClass(itemCount(item), itemWord(item)) }">
+          <span v-for="item in commonsDepicts" :key="item.q" :data-item="item.q" class="cc-term" :class="{ 'cc-term-uit': !singleItem && excludedItems.includes(item.q), ...resultClass(itemCount(item), itemWord(item)) }">
             <input
               v-if="!singleItem"
               type="checkbox"
@@ -790,10 +790,14 @@ const madeOf = (part) => madeLines.value.filter((line) => line.part === part);
 // Open a part of the AI suggestions and bring it into view.
 // From the window "Structured data": an item on Commons not located yet. Close the window and
 // open "From Commons > Depicts", where a click on its chip lets SAM find it (wish Olaf 15-11-2026).
-async function locateFromCommons() {
+// "Nu lokaliseren" for one item in the window of the structured data: only that item ticked, so the
+// blue button locates just that one (wish Olaf 10-12-2026); the item itself gets the blue frame.
+async function locateFromCommons(q) {
   originalOpen.value = false;
+  if (q && commonsDepicts.value.some((item) => item.q === q)) setExcludedItems(commonsDepicts.value.filter((item) => item.q !== q).map((item) => item.q));
   openAnyway("commons");
   await showPart("beeldtaf");
+  if (q) pointTo(document.querySelector(`[data-item="${q}"]`), { where: "center", focus: false });
 }
 async function showPart(part) {
   // The description is in its own window: the link opens that.
@@ -871,6 +875,11 @@ function resultText(result) {
   const what = result.modus === "commons" ? t("panel.result_commons") : terms.length > 1 ? t("panel.result_terms", { n: terms.length }) : t("panel.result_term", { term: terms[0] || "" });
   const elsewhere = elsewhereParts(result);
   if (!result.found && !result.excluded && !elsewhere.length) return t("panel.result_none", { what });
+  // All the AI found lies in the trash: say that first, not "it was already there" (wish Olaf
+  // 10-12-2026: the car was not in the list, it had been thrown away before).
+  if (onlyInTrash(result)) return t(result.inTrash === 1 ? "panel.result_only_trash_one" : "panel.result_only_trash", { what, n: result.inTrash });
+  // After Restore: name what came back, instead of "it was already there".
+  if (onlyRestored(result)) return t("panel.result_restored_named", { what, names: quotedNames(result) });
   const parts = [];
   if (result.found) parts.push(result.found === 1 ? t("panel.result_one", { what }) : t("panel.result_found", { n: result.found, what }));
   else if (!result.excluded) parts.push(t("panel.result_nothing_new", { what }));
@@ -886,11 +895,17 @@ function elsewhereParts(result) {
     result.inGroup && t(result.inGroup === 1 ? "panel.result_in_group_one" : "panel.result_in_group", { n: result.inGroup }),
     result.inTrash && t(result.inTrash === 1 ? "panel.result_in_trash_one" : "panel.result_in_trash", { n: result.inTrash }),
     result.hidden && t(result.hidden === 1 ? "panel.result_hidden_one" : "panel.result_hidden", { n: result.hidden }),
-    result.restored && t(result.restored === 1 ? "panel.result_restored_one" : "panel.result_restored", { n: result.restored }),
+    result.restored && (result.restoredNames?.length ? t("panel.result_restored_names", { names: quotedNames(result) }) : t(result.restored === 1 ? "panel.result_restored_one" : "panel.result_restored", { n: result.restored })),
   ].filter(Boolean);
 }
+// After Restore, when that is all there is to say: which objects came back, by name.
+const onlyRestored = (result) => Boolean(result?.restored && result.restoredNames?.length && !result.found && !result.excluded && !result.merged && !result.inGroup && !result.hidden && !result.inTrash);
+const quotedNames = (result) => (result.restoredNames || []).map((name) => `‘${name}’`).join(", ");
+// Nothing new, and everything found is in the trash (nothing merged, grouped, hidden or restored).
+const onlyInTrash = (result) => Boolean(result?.inTrash && !result.found && !result.excluded && !result.merged && !result.inGroup && !result.hidden && !result.restored);
 // "Also found: …" as a paragraph of its own under the message (wish Olaf), with the list below it.
 function resultAlso(result) {
+  if (onlyInTrash(result) || onlyRestored(result)) return ""; // the message itself says it
   const elsewhere = elsewhereParts(result);
   return elsewhere.length ? `${t("panel.result_also")} ${elsewhere.join("; ")}.` : "";
 }

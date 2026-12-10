@@ -685,6 +685,26 @@ def test_detection_says_where_hits_went(http):
     assert gone not in again["nieuw"] and gone in again["elders"]["in_prullenbak"]
 
 
+def test_a_hit_merged_into_a_trashed_object_names_that_object_to_restore(http):
+    """A hit that is a merged duplicate of an object in the trash: "in_prullenbak" names the object in
+    the trash, so Restore finds it (Olaf 10-12-2026: Restore said "Not found")."""
+    import json as _json, os
+    from pathlib import Path
+    first = http.post(PAGE + "/detecties", json={"modus": "prompt", "prompt": "grape bunch"}).get_json()
+    gone = first["nieuw"][0]
+    http.delete(f"{PAGE}/objecten/{gone}")
+    # As after a merge: the thrown-away object has another id and holds the hit's id as a duplicate.
+    path = next(Path(os.environ["UITVOER_DIR"]).glob("**/pagina_1/objecten.json"))
+    data = _json.loads(path.read_text(encoding="utf-8"))
+    holder = next(o for o in data["prullenbak"] if o["id"] == gone)
+    holder["id"] = "obj-houder0001"
+    holder["ook"] = [{"id": gone, "label": holder.get("label")}]
+    path.write_text(_json.dumps(data), encoding="utf-8")
+    again = http.post(PAGE + "/detecties", json={"modus": "prompt", "prompt": "grape bunch"}).get_json()
+    assert again["elders"]["in_prullenbak"] == ["obj-houder0001"]
+    assert http.patch(f"{PAGE}/objecten/obj-houder0001", json={"prullenbak": False}).status_code == 200
+
+
 
 def test_completion_subject_never_an_internal_label():
     from cutter.aanvulling import subject
@@ -1369,3 +1389,40 @@ def test_thrown_away_proposals_stay_away(http):
     assert http.patch(url, json={"voorstellen_verborgen": ["Q115175710"]}).get_json()["voorstellen_verborgen"] == ["Q115175710"]
     assert http.get(url).get_json()["voorstellen_verborgen"] == ["Q115175710"]
     assert http.patch(url, json={"voorstellen_verborgen": ["wolk"]}).status_code == 400
+
+
+def test_a_rectangle_with_the_hint_of_a_depicts_item_is_linked_to_it(http):
+    """A rectangle drawn with a hint that is the word of an item already in Depicts on Commons is linked
+    to that item, also when the search found nothing there (Olaf 10-12-2026: a pipe drawn with the hint
+    'pijp' stayed "not localised")."""
+    file = http.get(f"/api/v1/bestand/{BOOK_OF_HOURS_MID}").get_json()
+    items = [s for s in (file.get("sdc") or {}).get("beeldt_af", []) if s.get("soort") == "item" and s.get("label") != s.get("waarde")]
+    assert items, "the fixture has items in Depicts"
+    item = items[0]
+    made = http.post(BOOK + "/detecties", json={"rechthoek": {"x": 5, "y": 5, "w": 60, "h": 40}, "hint": item["label"]}).get_json()["object"]
+    assert made["wikidata"] == item["waarde"]
+    assert made["herkomst"]["item"] == item["waarde"] and made["herkomst"]["item_via"] == "hint"
+    # A hint that names no depicts item links nothing.
+    other = http.post(BOOK + "/detecties", json={"rechthoek": {"x": 80, "y": 80, "w": 60, "h": 40}, "hint": "xyzzy"}).get_json()["object"]
+    assert not other.get("wikidata")
+
+
+def test_an_older_drawn_rectangle_with_a_depicts_hint_is_linked_when_read(http, app):
+    """Rectangles drawn with a hint before 0.65.4 were left unlinked; reading the page links them."""
+    file = http.get(f"/api/v1/bestand/{BOOK_OF_HOURS_MID}").get_json()
+    item = next(s for s in file["sdc"]["beeldt_af"] if s.get("soort") == "item" and s.get("label") != s.get("waarde"))
+    made = http.post(BOOK + "/detecties", json={"rechthoek": {"x": 5, "y": 5, "w": 60, "h": 40}, "hint": item["label"]}).get_json()["object"]
+    # As it was stored before: no link.
+    import json as _json
+    from pathlib import Path
+    import os
+    store_path = next(Path(os.environ["UITVOER_DIR"]).glob(f"**/{BOOK_OF_HOURS_MID}/pagina_1/objecten.json"))
+    data = _json.loads(store_path.read_text(encoding="utf-8"))
+    for obj in data["objecten"]:
+        if obj["id"] == made["id"]:
+            obj.pop("wikidata", None); obj.pop("label_item", None); obj["herkomst"].pop("item", None); obj["herkomst"].pop("item_via", None)
+    store_path.write_text(_json.dumps(data), encoding="utf-8")
+    page = http.get(BOOK).get_json()
+    again = next(o for o in page["objecten"] if o["id"] == made["id"])
+    assert again["wikidata"] == item["waarde"] and again["herkomst"]["item_via"] == "hint"
+

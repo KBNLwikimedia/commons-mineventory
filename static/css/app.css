@@ -997,8 +997,11 @@ button.cc-sectie-edit:hover { text-decoration: underline; }
 @media (min-width: 64.0625rem) {
   .cc-links:not(.dicht) { display: flex; flex-direction: column; }
   .cc-links:not(.dicht) > .cc-kolom-inhoud > * { flex: none; }
-  .cc-links:not(.dicht) > .cc-kolom-inhoud > .cc-objecten { flex: 1 1 auto; min-height: 6rem; display: flex; flex-direction: column; }
-  .cc-links .cc-objecten > ul { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  /* Never smaller than its own top (search, pills, tick bar) plus a few rows of the list; when even that
+     does not fit, the column scrolls (wish Olaf 10-12-2026: the list had shrunk to nothing and the tick bar
+     lay over the line below). */
+  .cc-links:not(.dicht) > .cc-kolom-inhoud > .cc-objecten { flex: 1 1 auto; min-height: auto; display: flex; flex-direction: column; }
+  .cc-links .cc-objecten > ul { flex: 1 1 auto; min-height: min(10rem, 30vh); overflow-y: auto; }
   /* A height of its own (dragged): the list keeps it; the objects block shrinks around it. */
   .cc-links .cc-objecten > ul.cc-vaste-hoogte { flex: none; }
   .cc-links:not(.dicht) > .cc-kolom-inhoud > .cc-objecten:has(> ul.cc-vaste-hoogte) { flex: none; }
