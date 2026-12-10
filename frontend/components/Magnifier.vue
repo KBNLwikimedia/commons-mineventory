@@ -206,7 +206,7 @@
             <!-- No shape yet (a rectangle): the AI image detection finds the outline, for a transparent PNG. -->
             <cdx-button action="progressive" v-if="!object.masker" :disabled="refineBusy" v-tooltip="t('magnifier.refine_mask_help')" @click="emit('refine', object)">
               <!-- Short, with the price apart, like the button beside it: a long label was cut off (wish Olaf 9-12-2026). -->
-              {{ t("magnifier.refine_mask") }} <span class="cc-kosten">{{ priceLabel(config.sam_usd, config.betaald, config.taal, t) }}</span>
+              {{ t("magnifier.refine_mask") }}
             </cdx-button>
             <!-- Its opposite, a button of its own and not hidden in the trash (wish Olaf 9-12-2026): the
                  rectangle again, only the JPG. Free, with Undo (the server keeps the shape). -->
@@ -218,7 +218,7 @@
             <!-- Without a shape (a drawn rectangle) there is nothing to fill in: the cut-out has no transparent part,
                  so the button waits for the transparent PNG (wish Olaf 9-12-2026). -->
             <cdx-button v-if="!object.aangevuld && !completionHistory.length" action="progressive" :disabled="completing || !object.masker" v-tooltip="t('completion.help')" @click="complete">
-              {{ t("completion.make") }} <span class="cc-kosten">{{ completionCost }}</span>
+              {{ t("completion.make") }}
             </cdx-button>
             </span>
             <!-- The blue bar right under the AI buttons that started it (wish Olaf 9-12 and 10-12-2026). -->
@@ -242,7 +242,7 @@
           <template v-if="!object.aangevuld">
             <p class="cc-uitleg">{{ t("completion.none_current") }}</p>
             <cdx-button action="progressive" :disabled="completing" v-tooltip="t('completion.help')" @click="complete">
-              {{ t("completion.again") }} <span class="cc-kosten">{{ completionCost }}</span>
+              {{ t("completion.again") }}
             </cdx-button>
           </template>
           <template v-else>
@@ -292,7 +292,7 @@
             <h4 class="cc-kaart-titel">{{ t("completion.block_again") }}</h4>
             <div class="cc-vraag-knop">
               <cdx-button action="progressive" :disabled="completing" @click="complete">
-                {{ t("completion.again") }} <span class="cc-kosten">{{ completionCost }}</span>
+                {{ t("completion.again") }}
               </cdx-button>
             </div>
             <cdx-accordion v-model="openCompletionPrompt" class="cc-beschrijving-blok cc-ai-bijsturing">
@@ -544,7 +544,7 @@
                 <div class="cc-vraag-rij">
                 <div ref="askButton" class="cc-vraag-knop">
                   <cdx-button action="progressive" :weight="description ? 'normal' : 'primary'" :disabled="busy || promptChanged" @click="describe(Boolean(description))">
-                    {{ description ? t("describe.again") : t("describe.ask") }} <span class="cc-kosten">{{ costLabel }}</span>
+                    {{ description ? t("describe.again") : t("describe.ask") }}
                   </cdx-button>
                 </div>
                 <!-- What the next question goes with, one setting per line (wish Olaf 2-12-2026); each name is
@@ -590,7 +590,7 @@
                         <template #label>{{ t("pagedescribe.effort_label") }} <field-info topic="effort_info" /></template>
                         <template #description>{{ t("pagedescribe.effort_help") }}</template>
                         <cdx-radio v-for="level in EFFORTS" :key="level" v-model="effort" name="cc-object-redeneren" :input-value="level" :disabled="busy">
-                          {{ t(`pagedescribe.effort_${level}`) }}<span v-if="plan?.betaald" class="cc-kosten"> ({{ money(plan.kosten_per_redeneren?.[level] ?? 0, language) }})</span>
+                          {{ t(`pagedescribe.effort_${level}`) }}
                         </cdx-radio>
                       </cdx-field>
                       <label class="cc-marge" data-steer="margin">
@@ -759,7 +759,7 @@
                     <detail-slider v-model="termLevel" :disabled="busy || termsBusy" :levels="TERM_LEVELS" prefix="objterms" compact />
                     <div class="cc-termen-knoppen">
                       <cdx-button action="progressive" weight="normal" size="small" :disabled="busy || termsBusy" v-tooltip="plainText(t('describe.terms_from_text_help'))" @click="termsFromDescription">
-                        {{ t("describe.terms_from_text") }} <span class="cc-kosten">{{ termsCostLabel }}</span>
+                        {{ t("describe.terms_from_text") }}
                       </cdx-button>
                     </div>
                     <busy-note v-if="termsBusy" :message="t('describe.terms_busy')" />
@@ -809,7 +809,7 @@ import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxIcon, CdxInfoChip, Cdx
 import { cdxIconClose, cdxIconDownload, cdxIconLinkExternal, cdxIconNext, cdxIconPrevious, cdxIconPushPin, cdxIconTrash } from "@wikimedia/codex-icons";
 import { API, del, errorText, get, objectPath, patch, post, put, withBusy } from "../api.js";
 import { answerConfirm, askConfirm, askRemoval, confirmDeleteAllVersions, confirmDeleteVersion } from "../confirm.js";
-import { formatStamp, money, priceLabel, useT } from "../i18n.js";
+import { formatStamp, money, useT } from "../i18n.js";
 import { cleanText } from "../text.js";
 import VersionCarousel from "./VersionCarousel.vue";
 import VersionEntry from "./VersionEntry.vue";
@@ -1342,9 +1342,7 @@ const costLinks = computed(() => ({
 // The cost on the buttons: an estimate in live mode, free with the dummy.
 // The price of the next question at the chosen reasoning effort.
 const describeAmount = computed(() => plan.value?.kosten_per_redeneren?.[effort.value] ?? plan.value?.kosten_schatting_usd ?? 0);
-const costLabel = computed(() => priceLabel(describeAmount.value, plan.value?.betaald, language, t, { brackets: false, estimate: true }));
 const termsAmount = computed(() => plan.value?.kosten_zoektermen_per_redeneren?.[effort.value] ?? 0);
-const termsCostLabel = computed(() => priceLabel(termsAmount.value, plan.value?.betaald, language, t, { brackets: false, estimate: true }));
 // What the image description would see with the chosen margin (free; nothing goes to the model).
 const modelInputUrl = computed(() => `${base.value}/beschrijving/invoer.jpg?marge=${shownMargin.value}`);
 // The same, large (up to 3000 px), for the lightbox: to read and check the text in the image.
@@ -1632,11 +1630,11 @@ function historyMeta(entry) {
   const cost = entry.kosten_usd != null ? money(entry.kosten_usd, language) : "";
   // Only a description changed by hand says so; a subject or kind has versions of its own (wish Olaf 6-12-2026).
   if (entry.tijdstempel ? descriptionEdited(entry) : editedByHand(entry)) {
-    const from = entry.tijdstempel ? t(cost ? "describe.history_from_ai_paid" : "describe.history_from_ai", { when: time(entry.tijdstempel), amount: cost }) : "";
+    const from = entry.tijdstempel ? t("describe.history_from_ai", { when: time(entry.tijdstempel) }) : "";
     return [t("describe.history_by_hand", { when: time(entry.bewerkt_op) }), from, entry.model].filter(Boolean).join(" · ");
   }
   const when = time(entry.tijdstempel);
-  const parts = [when, entry.model, cost && t("describe.history_cost", { amount: cost })];
+  const parts = [when, entry.model];
   if (entry.aanwijzing) parts.push(t("describe.history_hint", { hint: entry.aanwijzing }));
   parts.push(t("describe.history_margin", { pct: Math.round((entry.marge ?? DEFAULT_MARGIN) * 100) }));
   return parts.filter(Boolean).join(" · ");
@@ -2074,7 +2072,6 @@ watch(
   }
 );
 const completionError = ref("");
-const completionCost = computed(() => priceLabel(config.aanvulling_usd, config.betaald, language, t));
 
 // Paid in live mode: first a confirmation with the amount and what it is (invented, not a source).
 async function complete() {

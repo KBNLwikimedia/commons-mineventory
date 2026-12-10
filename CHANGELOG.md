@@ -5,6 +5,11 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-12-10
+
+### Gewijzigd
+- Geen bedragen meer in de interface (Olaf 10-12-2026): knoppen, labels, uitleg, de soortlinks van de bulkacties, de keuzes van het denkniveau en de eerdere versies tonen geen US$-bedrag of *(gratis)* meer. Het bedrag staat alleen in het bevestigingsvenster dat elke betaalde actie eerst opent (zoeken, AI-suggesties, aanwijzen, rechthoek met hint, items uit *Beeldt af* lokaliseren, transparante PNG, aanvullen, beschrijven los en in bulk, zoektermen, overzicht en caption van de hele afbeelding), en daar kun je nog afzien. Verder blijven de kosten alleen onder *Model, kosten en kwaliteit* en op de pagina *Verbruik*. De voorlopige raming bij *Beeldt af, zonder regio* (een GET per keuze) is weg; de bevestiging vraagt hem zelf.
+
 ## [0.64.1] - 2026-12-10
 
 ### Gewijzigd

@@ -9,7 +9,7 @@
     <template v-for="(item, i) in items" :key="item.term">
       <template v-if="i"> · </template>
       <button type="button" class="cc-link" :class="{ 'cc-link-weg': remove }" :disabled="disabled" v-tooltip="help" @click="emit('pick', item.term)">
-        {{ t("panel.group_all", { term: item.name, n: item.n }) }} <span v-if="price" class="cc-kosten">{{ price(item.n) }}</span>
+        {{ t("panel.group_all", { term: item.name, n: item.n }) }}
       </button>
     </template>
   </p>
@@ -23,7 +23,6 @@ defineProps({
   items: { type: Array, required: true },
   help: { type: String, default: "" },
   disabled: { type: Boolean, default: false },
-  price: { type: Function, default: null },
   remove: { type: Boolean, default: false },
 });
 const emit = defineEmits(["pick"]);

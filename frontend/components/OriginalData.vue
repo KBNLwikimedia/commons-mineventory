@@ -253,7 +253,7 @@
           <!-- Ask the AI for a Commons caption (paid, with the confirmation of the app); the
                current description goes to Earlier descriptions. Or shorten it here, free. -->
           <cdx-button action="progressive" :disabled="busy" @click="emit('ask-caption')">
-            {{ t("original.caption_ask") }} <span class="cc-kosten">{{ cost }}</span>
+            {{ t("original.caption_ask") }}
           </cdx-button>
           <busy-note v-if="busy" :message="t('busy.muse_page')" />
         </div>
@@ -420,7 +420,6 @@ const props = defineProps({
   // The page overview (for a new AI caption) and whether the app is busy asking it.
   inventory: { type: Object, default: null },
   busy: { type: Boolean, default: false },
-  cost: { type: String, default: "" },
 });
 const emit = defineEmits(["close", "ask-caption", "locate"]);
 const t = useT();

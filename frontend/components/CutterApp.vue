@@ -245,15 +245,15 @@
               <cdx-tab name="beschrijven" :label="t('bulk.tab_describe', { n: toDescribe })">
                 <div class="cc-bulk-knoppen">
                   <cdx-button action="progressive" :disabled="busy || !toDescribe" v-tooltip="t('objects.describe_help')" @click="describeAll('selectie')">
-                    {{ t("bulk.describe_selected", { n: toDescribe }) }} <span v-if="toDescribe" class="cc-kosten">{{ describeCost }}</span>
+                    {{ t("bulk.describe_selected", { n: toDescribe }) }}
                   </cdx-button>
                   <cdx-button action="progressive" weight="quiet" :disabled="busy || !toDescribeAll" @click="describeAll('alle')">
-                    {{ t("bulk.describe_all", { n: toDescribeAll }) }} <span v-if="toDescribeAll" class="cc-kosten">{{ describeAllCost }}</span>
+                    {{ t("bulk.describe_all", { n: toDescribeAll }) }}
                   </cdx-button>
                 </div>
                 <!-- Per kind, as in Group and Trash (wish Olaf, 7-11-2026): the visible objects of one
                      search term without a description; paid, so each link carries its amount. -->
-                <kind-links :items="describableTerms" :disabled="busy" :help="t('bulk.describe_kind_help')" :price="costFor" @pick="describeAll({ term: $event })" />
+                <kind-links :items="describableTerms" :disabled="busy" :help="t('bulk.describe_kind_help')" @pick="describeAll({ term: $event })" />
                 <p class="cc-uitleg">{{ describeNote }} {{ t("bulk.describe_help") }}</p>
               </cdx-tab>
               <cdx-tab name="ontdubbelen" :label="t('bulk.tab_dedupe')">
@@ -393,7 +393,7 @@ import { cleanText, searchWords } from "../text.js";
 import { classColors } from "../class-colors.js";
 import { writeAddress } from "../facets.js";
 import { askConfirm, askConfirmValue, askRemoval } from "../confirm.js";
-import { formatStamp, money, priceLabel, useT } from "../i18n.js";
+import { formatStamp, money, useT } from "../i18n.js";
 import { inLanguage } from "../wikidata.js";
 import BulkDescribeDialog from "./BulkDescribeDialog.vue";
 import PageDescribeDialog from "./PageDescribeDialog.vue";
@@ -1451,10 +1451,8 @@ async function mergeDuplicates(scope = "alle") {
 
 // Ticked objects without a description: what "Describe selected objects" describes, and its price.
 const toDescribe = computed(() => objects.value.filter((o) => o.status === "geselecteerd" && !o.beschrijving).length);
-const describeCost = computed(() => costFor(toDescribe.value));
 // Everything visible without a description: "Describe all".
 const toDescribeAll = computed(() => visibleObjects.value.filter((o) => !o.beschrijving).length);
-const describeAllCost = computed(() => costFor(toDescribeAll.value));
 // What Muse Spark costs for THIS file (bug found by Olaf 13-11-2026): a public-domain file without
 // rights labels goes to the cheaper Contributor model, so the general prices in the settings (the
 // standard model) were too high. Taken from the page's plan (GET …/inventaris, free): the price of
@@ -1465,10 +1463,6 @@ function setPrices(plan) {
   prices.value = plan ? { page: plan.kosten_schatting_usd, object: cheap ? props.config.muse.beschrijving_rechtenvrij_usd : props.config.muse.beschrijving_usd } : null;
 }
 const objectUsd = computed(() => prices.value?.object ?? props.config.muse.beschrijving_usd);
-// The price of describing n objects, as on the buttons.
-function costFor(n) {
-  return priceLabel(objectUsd.value * n, props.config.betaald, props.config.taal, t);
-}
 // The line under the describe button: what it will do with the ticked objects.
 const describeNote = computed(() => {
   const selected = selectedCount.value;

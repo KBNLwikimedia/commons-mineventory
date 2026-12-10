@@ -106,7 +106,7 @@
               <span v-if="item.noEnglish" class="cc-geen-engels" v-tooltip="t('panel.no_english_label')" aria-hidden="true">⚠</span>
               {{ item.label }}<language-mark :lang="item.taal" />
               <span v-if="itemCount(item) || wasSearched(itemWord(item))" class="cc-term-aantal">{{ itemCount(item) }}</span>
-              <span v-if="singleItem" class="cc-kosten">{{ itemsCost([item]) }}</span>
+
             </cdx-button>
           </span>
           <!-- The button for all ticked items, under the items (wish Olaf). -->
@@ -121,7 +121,7 @@
             @click="locateItems(includedItems)"
           >
             {{ t(depictsLabel, { n: includedItems.length }) }}
-            <span class="cc-kosten">{{ itemsCost(includedItems) }}</span>
+
           </cdx-button>
           </div>
         </div>
@@ -154,7 +154,7 @@
       <!-- Removing everything, or a part whose place is gone with it: the outcome on top of this section. -->
       <notice-list :notices="inventory ? noticesAt('ai-alles') : notices.filter((n) => String(n.where || '').startsWith('ai-'))" @dismiss="emit('dismiss-notice', $event)" />
       <template v-if="!inventory">
-        <p class="cc-uitleg">{{ t("panel.inventory_help") }} {{ museCost(pageUsd ?? config.muse.pagina_usd) }}</p>
+        <p class="cc-uitleg">{{ t("panel.inventory_help") }}</p>
         <div class="cc-knoppen">
           <cdx-button action="progressive" weight="primary" :disabled="busy" @click="act('inventory', 'inventory', { detailniveau: detail })">{{ t("panel.inventory") }}</cdx-button>
         </div>
@@ -199,7 +199,6 @@
           :n="page.n"
           :inventory="inventory"
           :busy="busy"
-          :cost="museCost(pageUsd ?? config.muse.pagina_usd)"
           @changed="emit('inventory-changed', $event)"
           @again="act('beschrijving', 'inventory', { deel: 'beschrijving', beschrijvingsniveau: $event })"
           @forget="act('beschrijving', 'forget-inventory', { deel: 'beschrijving' })"
@@ -227,7 +226,7 @@
           <!-- Always side by side, under the slider: ask anew, and remove all. -->
           <div class="cc-termen-knoppen">
           <cdx-button action="progressive" weight="normal" size="small" :disabled="busy" v-tooltip="`${t('panel.part_again_help_zoektermen')} ${t('panel.parts_help')}`" @click="act('zoektermen', 'inventory', { deel: 'zoektermen', detailniveau: detail })">
-            {{ t(inventory.zoektermen?.length ? "panel.part_again_zoektermen" : "panel.part_ask_zoektermen") }} <span class="cc-kosten">{{ museCost(pageUsd ?? config.muse.pagina_usd) }}</span>
+            {{ t(inventory.zoektermen?.length ? "panel.part_again_zoektermen" : "panel.part_ask_zoektermen") }}
           </cdx-button>
           <cdx-button v-if="inventory.zoektermen?.length" action="destructive" weight="normal" size="small" :disabled="busy" @click="act('zoektermen', 'forget-inventory', { deel: 'zoektermen' })">
             <cdx-icon :icon="cdxIconTrash" size="small" /> {{ t("panel.part_forget_zoektermen_button") }}
@@ -256,7 +255,7 @@
           <p v-if="!newTerms.length" class="cc-uitleg"><em-text :text="t('panel.terms_new_none')" /></p>
           <!-- What the terms are for: finding where on the image each thing is. -->
           <p v-if="newTerms.length" class="cc-uitleg cc-termen-uitleg">
-            {{ t("panel.terms_help") }} {{ cost(1) }} {{ t("panel.terms_colours") }} {{ t("panel.terms_choose") }}
+            {{ t("panel.terms_help") }} {{ t("panel.terms_colours") }} {{ t("panel.terms_choose") }}
           </p>
           <div v-if="newTerms.length" class="cc-knoppen">
             <!-- Each term: a tick (does it go along with "Detect all"?) and the term itself (detect only this one). -->
@@ -294,7 +293,7 @@
               @click="act('suggestions', 'detect', { modus: 'prompt', prompt: includedTerms.map((term) => term.en).join(', '), labels: termLabels(includedTerms) })"
             >
               {{ t(termsLabel, { n: includedTerms.length }) }}
-              <span class="cc-kosten">{{ cost(includedTerms.length) }}</span>
+
             </cdx-button>
             <tick-links class="cc-termen-alles" :count="newTerms.length" :checked="includedTerms.length" :disabled="busy" @all="setExcluded([])" @none="setExcluded(newTerms.map((term) => term.en))" @invert="invertTerms(newTerms.map((term) => term.en))" />
             </div>
@@ -326,7 +325,7 @@
       </form>
       <busy-note v-if="busy && where === 'search'" :message="t('busy.sam')" />
       <result-message v-if="lastResult && resultAt === 'search' && !busy" v-bind="resultProps(lastResult)" :busy="busy" except="search" @try-point="tryPoint" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
-      <p class="cc-uitleg">{{ t("panel.search_help") }} {{ cost(1) }}</p>
+      <p class="cc-uitleg">{{ t("panel.search_help") }}</p>
       <!-- Rename to link (wish Olaf): only when the file has depicts items without a region. -->
       <p v-if="commonsDepicts.length" class="cc-uitleg"><em-text :text="t('panel.search_rename_tip')" /></p>
     </cdx-accordion>
@@ -347,7 +346,7 @@
           <span class="cc-hint-label">{{ t("panel.hint_label") }}</span>
           <cdx-text-input clearable :model-value="hints.point" :maxlength="LIMITS.short" :placeholder="t('panel.hint_placeholder')" :disabled="busy || !pointMode" @update:model-value="emit('hint', { kind: 'point', text: $event })" /><char-count :text="hints.point" :max="LIMITS.short" />
         </label>
-        <p class="cc-uitleg">{{ t("panel.point_help") }} <template v-if="hints.point.trim()">{{ t("panel.point_hint_help", { hint: hints.point.trim() }) }} </template>{{ cost(1) }}</p>
+        <p class="cc-uitleg">{{ t("panel.point_help") }} <template v-if="hints.point.trim()">{{ t("panel.point_hint_help", { hint: hints.point.trim() }) }}</template></p>
         <busy-note v-if="busy && where === 'point'" :message="t('busy.sam')" />
         <result-message v-if="lastResult && resultAt === 'point' && !busy && lastResult.modus === 'punt'" v-bind="resultProps(lastResult)" :busy="busy" except="point" @try-search="trySearch(lastResult)" @try-point="tryPoint" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" />
       </div>
@@ -363,7 +362,7 @@
           <span class="cc-hint-label">{{ t("panel.hint_label") }}</span>
           <cdx-text-input clearable :model-value="hints.draw" :maxlength="LIMITS.short" :placeholder="t('panel.hint_placeholder')" :disabled="busy || !drawMode" @update:model-value="emit('hint', { kind: 'draw', text: $event })" /><char-count :text="hints.draw" :max="LIMITS.short" />
         </label>
-        <p class="cc-uitleg">{{ t("panel.draw_help") }} <template v-if="hints.draw.trim()">{{ t("panel.draw_hint_help", { hint: hints.draw.trim() }) }} {{ cost(1) }}</template><template v-else>{{ t("panel.free") }}</template></p>
+        <p class="cc-uitleg">{{ t("panel.draw_help") }} <template v-if="hints.draw.trim()">{{ t("panel.draw_hint_help", { hint: hints.draw.trim() }) }}</template></p>
         <busy-note v-if="busy && where === 'draw'" :message="t('busy.sam')" />
         <result-message v-if="lastResult && resultAt === 'point' && !busy && lastResult.modus === 'rechthoek'" v-bind="resultProps(lastResult)" :busy="busy" except="draw" @try-search="trySearch(lastResult)" @try-point="tryPoint" @dismiss="emit('dismiss-result')" @restore-trash="emit('restore-trash', lastResult)" @undo="emit('undo-result', lastResult)" />
       </div>
@@ -394,7 +393,6 @@
         :page="page"
         :inventory="inventory"
         :busy="busy"
-        :cost="museCost(pageUsd ?? config.muse.pagina_usd)"
         @ask-caption="emit('inventory', { deel: 'beschrijving', beschrijvingsniveau: 'caption' })"
         @close="originalOpen = false"
         @locate="locateFromCommons"
@@ -406,7 +404,6 @@
 <script setup>
 import { askConfirm } from "../confirm.js";
 import FileDialogHeader from "./FileDialogHeader.vue";
-import { useDebounce } from "../timing.js";
 import LinkedText from "./LinkedText.vue";
 import { plainText } from "../emphasis.js";
 import { pointTo } from "../point-to.js";
@@ -419,10 +416,10 @@ import { cdxIconTrash } from "@wikimedia/codex-icons";
 import SectionLock from "./SectionLock.vue";
 import TickLinks from "./TickLinks.vue";
 import ResultMessage from "./ResultMessage.vue";
-import { priceLabel, useT } from "../i18n.js";
+import { useT } from "../i18n.js";
 import { START_SUGGESTIONS, commonsFileUrl } from "../state.js";
 import { readStored, removeStored, useStoredList, writeStored } from "../storage.js";
-import { get, pagePath } from "../api.js";
+import { pagePath } from "../api.js";
 import { objectsWithTerm } from "../facets.js";
 import { cleanText } from "../text.js";
 import AiBadge from "./AiBadge.vue";
@@ -662,34 +659,6 @@ const itemsRequest = (items) => ({
 // The same for the AI's terms: always in both languages.
 const termLabels = (terms) => Object.fromEntries(terms.map((term) => [String(term.en || "").toLowerCase(), { text: termLabel(term), lang: config.taal }]));
 const locateItems = (items) => act("commons-depicts", "detect", itemsRequest(items));
-// What a set of items really costs: the server knows which words are in the cache (free GET,
-// the same estimate as the confirmation). Until it answers, every word counts.
-// Per file and page: the same words can be free on one page (saved answers) and paid on another.
-const paidCalls = ref({});
-const estimateKey = (mid, n, prompt) => `${mid}/${n}|${prompt}`;
-const itemsCost = (items) => {
-  const key = estimateKey(props.file.mid, props.page.n, itemsRequest(items).prompt);
-  return cost(key in paidCalls.value ? paidCalls.value[key] : items.length);
-};
-const estimateLater = useDebounce(400);
-watch(
-  () => [props.file.mid, props.page.n, props.objects.length, itemsRequest(singleItem.value ? commonsDepicts.value : includedItems.value).prompt],
-  ([mid, n, , ...prompts]) => {
-    estimateLater.cancel();
-    if (!config.betaald) return;
-    estimateLater(async () => {
-      for (const prompt of new Set(prompts.filter(Boolean))) {
-        try {
-          const estimate = await get(`${pagePath(mid, n)}/detecties/raming?modus=prompt&prompt=${encodeURIComponent(prompt)}`);
-          paidCalls.value = { ...paidCalls.value, [estimateKey(mid, n, prompt)]: estimate.aanroepen.betaald };
-        } catch {
-          // No estimate: the button keeps the full amount; the confirmation asks again.
-        }
-      }
-    });
-  },
-  { immediate: true }
-);
 // The names (both languages) of what the file already depicts on Commons, to its item.
 const commonsNames = computed(() => {
   const names = new Map();
@@ -726,8 +695,6 @@ const commonsTermCount = (term) => {
   return props.objects.reduce((n, o) => n + (o.wikidata === q) + (o.groep?.leden || []).filter((m) => m.wikidata === q).length, 0);
 };
 
-const cost = (calls) => priceLabel(calls * config.sam_usd, config.betaald, config.taal, t);
-const museCost = (usd) => priceLabel(usd, config.betaald, config.taal, t);
 
 // Where the waiting feedback goes: the section whose button was clicked last;
 // a click in the image (point mode) shows it under Aanwijzen.

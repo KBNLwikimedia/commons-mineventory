@@ -19,7 +19,7 @@
       <description-length v-model="descLevel" :disabled="busy || Boolean(editing) || oneLength" />
       <div ref="againButtons" class="cc-termen-knoppen">
         <cdx-button action="progressive" weight="normal" size="small" :disabled="busy" v-tooltip="`${t('panel.part_again_help_beschrijving')} ${t('panel.parts_help')}`" @click="emit('again', descLevel)">
-          {{ t(hasDescription ? "panel.part_again_beschrijving" : "panel.part_ask_beschrijving") }} <span class="cc-kosten">{{ cost }}</span>
+          {{ t(hasDescription ? "panel.part_again_beschrijving" : "panel.part_ask_beschrijving") }}
         </cdx-button>
         <cdx-button v-if="hasDescription" action="destructive" weight="normal" size="small" :disabled="busy" @click="emit('forget')">
           <cdx-icon :icon="cdxIconTrash" size="small" /> {{ t("panel.part_forget_beschrijving_button") }}
@@ -145,7 +145,6 @@ const props = defineProps({
   inventory: { type: Object, required: true },
   busy: { type: Boolean, default: false },
   // The price of asking the description anew, e.g. "(US$ 0,0084)".
-  cost: { type: String, default: "" },
 });
 // changed(overview): a new overview after an edit or a version put back; again; forget.
 const emit = defineEmits(["changed", "again", "forget"]);

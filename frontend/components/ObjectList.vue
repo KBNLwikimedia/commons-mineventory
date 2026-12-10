@@ -68,7 +68,7 @@
             {{ sourceLabel(obj, t) }}<template v-if="obj.score != null"> · {{ Math.round(obj.score * 100) }}%</template>
             <!-- No shape yet (a drawn rectangle, a region from Commons, a shape removed): no transparent PNG,
                  so you see which ones still need "Transparante PNG maken met AI" (wish Olaf 10-12-2026). -->
-            <template v-if="hasNoPng(obj)"> · <span class="cc-geen-png-label" v-tooltip="t('objects.no_png_help', { price: priceLabel(config.sam_usd, config.betaald, config.taal, t) })">{{ t("objects.no_png") }}</span></template>
+            <template v-if="hasNoPng(obj)"> · <span class="cc-geen-png-label" v-tooltip="t('objects.no_png_help')">{{ t("objects.no_png") }}</span></template>
             <!-- Described: "Describe selected objects" skips it, so show it in the row. -->
             <template v-if="obj.beschrijving"> · <span class="cc-beschreven-label" v-tooltip="t('objects.described_help')">{{ t("objects.described") }}</span></template>
             <!-- Not described yet, neither by the AI nor with a caption of your own (wish Olaf). -->
@@ -127,7 +127,7 @@ import { CdxButton, CdxCheckbox, CdxIcon } from "@wikimedia/codex";
 import TickLinks from "./TickLinks.vue";
 import { cdxIconEdit, cdxIconEye, cdxIconTrash } from "@wikimedia/codex-icons";
 import { objectPath } from "../api.js";
-import { priceLabel, useT } from "../i18n.js";
+import { useT } from "../i18n.js";
 import SavedLabel from "./SavedLabel.vue";
 import AlsoFoundAs from "./AlsoFoundAs.vue";
 import NoticeList from "./NoticeList.vue";
@@ -180,7 +180,6 @@ function saveName(obj) {
 }
 const t = useT();
 const language = inject("language", "nl");
-const config = inject("config", {});
 // What the bar above the list ticks: every object here but the excluded ones.
 const tickable = computed(() => props.objects.filter((o) => o.status !== "uitgesloten"));
 const tickedCount = computed(() => tickable.value.filter((o) => o.status === "geselecteerd").length);
