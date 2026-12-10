@@ -6,7 +6,9 @@
 <template>
   <header class="cc-kolomkop">
     <h2>
-      {{ t(`layout.${column}_title`) }}
+      <!-- A long title shortens with "…" in a narrow column, so the (i) and the arrow stay in view
+           (wish Olaf 10-12-2026). -->
+      <span class="cc-kolomkop-titel">{{ t(`layout.${column}_title`) }}</span>
       <info-dialog :title="t(`layout.${column}_title`)" :paragraphs="paragraphs" />
       <!-- Fold the column away (to a narrow strip). -->
       <cdx-button v-if="closable" weight="quiet" size="small" class="cc-kolom-dicht-knop" :aria-label="t('layout.column_close', { name: t(`layout.${column}_title`) })" v-tooltip="t('layout.column_close', { name: t(`layout.${column}_title`) })" @click="emit('close')">

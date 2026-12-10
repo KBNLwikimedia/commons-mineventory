@@ -52,7 +52,8 @@
     <template v-else>
     <div v-for="(block, b) in section.blocks" :key="b" class="cc-bevestig-blok" :class="{ 'cc-bevestig-noot': section.key === 'note' }">
       <strong v-if="block.heading" class="cc-bevestig-kop"><em-text :text="block.heading" /></strong>
-      <ul v-if="block.items">
+      <!-- A long list (more than six) in columns, so the question stays short (wish Olaf 10-12-2026). -->
+      <ul v-if="block.items" :class="{ 'cc-kolommen': block.items.length > 6 }">
         <li v-for="(item, k) in block.items" :key="k">
           <linked-text :text="item" :links="state.links" />
         </li>

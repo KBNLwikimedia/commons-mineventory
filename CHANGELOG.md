@@ -5,6 +5,22 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.65.2] - 2026-12-10
+
+### Gewijzigd
+- Achter elk venster wordt de pagina grijs (lichter dan zwart), zodat alle aandacht naar het venster gaat; een venster boven een ander maakt het nog iets grijzer (Olaf 10-12-2026).
+- Een lange opsomming in een bevestigingsvenster (meer dan zes punten, zoals de woorden die SAM gaat zoeken) staat in kolommen (Olaf 10-12-2026).
+- Hulpteksten noemen niet meer *Alle · Geen · Omkeren*, maar het vakje *Alle aanvinken* met *Omkeren*.
+
+### Opgelost
+- Smalle schermen en kolommen (Olaf 10-12-2026), nagemeten op 1280, 1024, 768 en 375 px, op de afbeeldingspagina, in het uitsnedevenster en op de pagina *Objecten*:
+  - een label (*nog geen AI-beschrijving*, *nog geen PNG*, *AI-beschrijving*, opgeslagen) breekt niet meer midden in de tekst, maar gaat als geheel naar de volgende regel;
+  - de kolom *Gevonden objecten* werd bij vier kolommen naast elkaar opgerekt door de bulkacties en de knoppen eronder (rasters krijgen nu `minmax(0, 1fr)`, knoppen in een kolom of venster mogen hun tekst afbreken);
+  - lange kolomtitels krijgen "…", zodat de (i) en het pijltje om in te schuiven zichtbaar blijven;
+  - lange namen in de *Kleurenlegenda* breken binnen hun eigen vakje af;
+  - op de telefoon was het paneel *Afbeelding beschrijven en objecten vinden* 28 px te breed;
+  - tekstvelden (zoals het bijschrift) hielden de minimumbreedte van Codex (256 px) aan en staken uit een smal venster.
+
 ## [0.65.1] - 2026-12-10
 
 ### Gewijzigd

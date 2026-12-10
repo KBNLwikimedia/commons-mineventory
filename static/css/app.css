@@ -52,6 +52,8 @@ h2, h3, h4 { margin: 0.5rem 0; }
 /* A subtle background (wish Olaf), the same in every column. */
 .cc-kolomkop { margin: 0 0 0.5rem; padding: 0.25rem 0.5rem 0.375rem; background: #eaecf0; border-bottom: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 2px 2px 0 0; }
 .cc-kolomkop h2 { margin: 0; font-size: var(--font-size-medium, 1rem); display: flex; align-items: center; gap: 0.125rem; height: 1.75rem; white-space: nowrap; overflow: hidden; }
+.cc-kolomkop-titel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cc-kolomkop h2 > :not(.cc-kolomkop-titel) { flex: none; }
 /* The same height in every column, so their bottom lines are one line (wish Olaf): the intro takes
    exactly two lines; a longer one ends in "…" (the whole text is its tooltip). */
 .cc-kolomkop p { margin: 0.125rem 0 0; font-size: var(--font-size-small, 0.875rem); line-height: 1.4; color: var(--cc-tekst-zacht); height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
@@ -194,7 +196,7 @@ h2, h3, h4 { margin: 0.5rem 0; }
 .cc-rij-splitter:hover::after, .cc-rij-splitter:focus-visible::after, .cc-rij-splitter.actief::after { top: calc(50% - 2px); height: 4px; background: var(--color-progressive, #36c); }
 .cc-rij-splitter:focus-visible { outline: none; }
 .cc-objecten > ul.cc-vaste-hoogte { overflow-y: auto; }
-.cc-acties { display: grid; gap: 0.4rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--cc-rand); }
+.cc-acties { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--cc-rand); }
 /* Under the objects the buttons stay in view while the list scrolls. */
 .cc-links .cc-acties { position: sticky; bottom: 0; background: var(--background-color-base, #fff); padding-bottom: 0.5rem; }
 .cc-telling { margin: 0; color: var(--cc-tekst-zacht); }
@@ -284,6 +286,10 @@ h4.cc-blok-kop { font-size: var(--font-size-medium, 1rem); }
 .cc-soorten-lijst > li { margin: 0; display: inline-flex; align-items: center; min-height: 1.25rem; flex: none; }
 /* A kind keeps its full width (no name running into the next box), with its count in grey. */
 :is(.cc-legenda-soorten, .cc-legenda-blok) .cc-soort-vinkje, .cc-legenda-soorten .cc-soort-vinkje .cdx-label__label__text { white-space: nowrap; flex: none; }
+/* But never wider than the column: a long label wraps inside its own item (wish Olaf 10-12-2026). */
+.cc-soorten-lijst > li, .cc-legenda > li { max-width: 100%; }
+:is(.cc-legenda-soorten, .cc-legenda-blok) li .cc-soort-vinkje { max-width: 100%; flex: 0 1 auto; }
+:is(.cc-legenda-soorten, .cc-legenda-blok) li .cc-soort-vinkje .cdx-label__label__text { white-space: normal; }
 .cc-soort-aantal { color: var(--cc-tekst-zacht, #54595d); margin-left: 0.2rem; }
 :is(.cc-legenda-soorten, .cc-legenda-blok) .cc-soort-vinkje.cdx-checkbox { margin: 0; }
 /* The box in line with its (smaller) label. */
@@ -335,6 +341,11 @@ h4.cc-blok-kop { font-size: var(--font-size-medium, 1rem); }
 /* A dialog opened from inside another (the AI explanation in the magnifier) is placed
    by Codex inside the outer backdrop, before the outer dialog: lift it above it. */
 .cdx-dialog-backdrop .cdx-dialog-backdrop { z-index: 10; }
+/* Behind every window the page is greyed out, so all attention goes to the window (wish Olaf 10-12-2026,
+   like coolblue.nl but lighter). Codex' own backdrop is a light white veil. A window opened on top of
+   another one darkens a little more, so the topmost is always the clearest. */
+.cdx-dialog-backdrop { background-color: rgba(32, 33, 34, 0.35); }
+.cdx-dialog-backdrop .cdx-dialog-backdrop { background-color: rgba(32, 33, 34, 0.15); }
 .cc-ai-merk.cdx-button { min-height: 0; padding: 0 4px; font-size: var(--font-size-x-small, 0.75rem); vertical-align: middle; gap: 2px; }
 .cc-bevestig.cdx-dialog { max-width: 32rem; }
 .cc-vergroter.cdx-dialog { max-width: 56rem; width: 95vw; }
@@ -752,6 +763,8 @@ button.cc-kaart-oog { border: 0; background: none; cursor: pointer; }
   }
   .cc-mobiel-tab[aria-selected="true"] { color: var(--color-progressive, #36c); border-bottom-color: var(--color-progressive, #36c); }
   .cc-mobiel-tab:focus-visible { outline: 2px solid var(--color-progressive, #36c); outline-offset: -2px; }
+  /* One column that never grows past the screen (wish Olaf 10-12-2026: the panel was 28px too wide). */
+  .cc-werkblad { grid-template-columns: minmax(0, 1fr); }
   .cc-werkblad.cc-mobiel-links > :not(.cc-links),
   .cc-werkblad.cc-mobiel-midden > :not(.cc-midden),
   .cc-werkblad.cc-mobiel-rechts > :not(.cc-rechts) { display: none; }
@@ -761,6 +774,9 @@ button.cc-kaart-oog { border: 0; background: none; cursor: pointer; }
 .cc-opgeslagen-label { font-size: var(--font-size-x-small, 0.75rem); }
 .cc-beschreven-label { font-size: var(--font-size-x-small, 0.75rem); }
 /* Not described yet: a small amber tag, so it stands out in the list. */
+/* A label never breaks inside itself: when the row is too narrow it goes to the next line as a whole
+   (wish Olaf 10-12-2026). */
+.cc-onbeschreven-label, .cc-geen-png-label, .cc-beschreven-label, .cc-opgeslagen-label { white-space: nowrap; display: inline-block; }
 .cc-onbeschreven-label, .cc-geen-png-label { font-size: var(--font-size-x-small, 0.75rem); padding: 0 0.3rem; border-radius: 2px; }
 /* Two things still to do, each its own colour from the Codex tokens, so you tell them apart at a glance
    (wish Olaf 10-12-2026): not described yet in warning yellow, no transparent PNG yet in the light blue
@@ -1246,7 +1262,7 @@ h5.cc-termen-kop { font-size: var(--font-size-x-small, 0.75rem); color: var(--co
 /* Fold-outs Bulk actions and Save and export (wish Olaf). */
 .cc-acties-uitklap > summary .cdx-accordion__header__title { font-size: var(--font-size-medium, 1rem); }
 .cc-acties-uitklap .cdx-accordion__content { padding-left: 0; padding-right: 0; }
-.cc-acties-opslaan { display: grid; gap: 0.4rem; }
+.cc-acties-opslaan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
 .cc-acties-uitklap .cc-acties-rij { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
 
 /* The header of the object list: the title, All · None · Invert on the left above the checkboxes, the
@@ -1732,3 +1748,16 @@ details.cc-ai-bijsturing .cdx-radio .cdx-label__label__text { font-size: var(--f
 
 /* An earlier text shown whole, with its lines (VersionValue.vue `full`, wish Olaf 9-12-2026). */
 .cc-versie-waarde.cc-versie-heel > .cc-geschiedenis-beschrijving { display: block; -webkit-line-clamp: unset; overflow: visible; white-space: pre-line; }
+
+/* Narrow screens and columns (wish Olaf 10-12-2026): nothing may make a column wider than it is. A button
+   in a column wraps its words onto a second line instead of pushing the column wider; a label or chip
+   goes to the next line as a whole. */
+:is(.cc-kolom, .cdx-dialog) .cdx-button:not(.cdx-button--icon-only) { max-width: 100%; white-space: normal; height: auto; min-height: 32px; }
+:is(.cc-kolom, .cdx-dialog) .cdx-button--size-small:not(.cdx-button--icon-only) { min-height: 1.5rem; }
+/* Codex gives a text field a minimum width of 256px; in a narrow column or window it takes the room there is. */
+body .cdx-text-input { min-width: 0; }
+/* A long list in a confirmation: as many columns of at least 9rem as fit (wish Olaf 10-12-2026). */
+ul.cc-kolommen { columns: 9rem 3; column-gap: 2rem; }
+ul.cc-kolommen > li { break-inside: avoid; }
+/* The button that folds away the right-hand pane keeps its text and arrow together. */
+.cc-context-dicht-knop.cdx-button { flex: none; white-space: nowrap; }
