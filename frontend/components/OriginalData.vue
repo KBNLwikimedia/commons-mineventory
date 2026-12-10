@@ -67,6 +67,8 @@
               <tick-links
                 v-if="foundItems.length"
                 class="cc-sdc-kop-selectie"
+                :count="foundItems.reduce((n, item) => n + item.objects.length, 0)"
+                :checked="foundItems.reduce((n, item) => n + boxesFor(item).length, 0)"
                 @all="foundItems.forEach((item) => setBoxes(item, item.objects.map((o) => o.id)))"
                 @none="foundItems.forEach((item) => setBoxes(item, []))"
                 @invert="foundItems.forEach((item) => setBoxes(item, item.objects.map((o) => o.id).filter((id) => !boxesFor(item).includes(id))))"
@@ -116,6 +118,8 @@
                 <p class="cc-uitleg"><em-text :text="t('original.boxes_help', { item: item.label })" /> <field-info topic="original.boxes_help_info" /></p>
                 <tick-links
                   class="cc-klein cc-sdc-selectie"
+                  :count="item.objects.length"
+                  :checked="boxesFor(item).length"
                   @all="setBoxes(item, item.objects.map((o) => o.id))"
                   @none="setBoxes(item, [])"
                   @invert="setBoxes(item, item.objects.map((o) => o.id).filter((id) => !boxesFor(item).includes(id)))"
@@ -166,6 +170,7 @@
           <!-- On the left, right above the tick boxes (wish Olaf 13-11-2026). -->
           <tick-links
             :count="proposalRows.length + emptyRows.length"
+            :checked="[...proposalRows, ...emptyRows].filter((row) => row.checked).length"
             class="cc-klein cc-sdc-selectie"
             @all="[...proposalRows, ...emptyRows].forEach((row) => (row.checked = true))"
             @none="[...proposalRows, ...emptyRows].forEach((row) => (row.checked = false))"

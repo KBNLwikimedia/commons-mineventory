@@ -240,7 +240,7 @@ describe("ObjectList component", () => {
     expect(wrapper.emitted("toggle")[0]).toEqual(["b"]);
     // The bar above the list: one box for all (half when some are ticked), and how many are ticked.
     const bar = wrapper.find(".cc-objecten-vinkregel");
-    expect(bar.text()).toContain("objects.tick_all_n");
+    expect(bar.text()).toContain("tick.all_n");
     await bar.find('input[type="checkbox"]').setValue(true);
     expect(wrapper.emitted("select").at(-1)[0]).toEqual(["a", "b"].filter((id) => objects.some((o) => o.id === id)).sort());
   });
@@ -1160,22 +1160,22 @@ describe("tick boxes", () => {
     expect(invertedIn(["a"], [])).toEqual(["a"]);
   });
 
-  it("shows All · None · Invert with the given keys and emits the choice", async () => {
-    const wrapper = mount(TickLinks, {
-      props: { label: "Kies:", keys: { all: "x.all", none: "x.none", invert: "x.invert" }, disabledNone: true, titles: { all: "help" } },
-      global: { provide: { t: (key) => key } },
-    });
-    expect(shownText(wrapper)).toBe("Kies: x.all · x.none · x.invert");
-    const [all, none, invert] = wrapper.findAll("button");
-    expect(tooltipText(all)).toBe("help");
-    expect(none.attributes("disabled")).toBeDefined();
-    await all.trigger("click");
-    await invert.trigger("click");
-    expect(Object.keys(wrapper.emitted())).toEqual(expect.arrayContaining(["all", "invert"]));
-    const legend = mount(TickLinks, { props: { tag: "li", dots: true }, global: { provide: { t: (key) => key } } });
-    expect(legend.element.tagName).toBe("LI");
-    expect(legend.findAll(".cc-punt")).toHaveLength(2);
-    expect(legend.find("button").text()).toBe("objects.all");
+  it("ticks all, none or inverts with one box: half when some are ticked", async () => {
+    const options = { global: { provide: { t: (key) => key } } };
+    const some = mount(TickLinks, { props: { count: 3, checked: 1, showChecked: true, titles: { invert: "help" } }, ...options });
+    const box = some.get('input[type="checkbox"]');
+    expect(box.element.indeterminate).toBe(true);
+    expect(some.text()).toContain("tick.checked_n");
+    expect(tooltipText(some.get("button.cc-link"))).toBe("help");
+    await box.setValue(true);
+    await some.get("button.cc-link").trigger("click");
+    expect(some.emitted("all")).toHaveLength(1);
+    expect(some.emitted("invert")).toHaveLength(1);
+    // All ticked: the box is full and clicking it unticks all.
+    const all = mount(TickLinks, { props: { count: 2, checked: 2, tag: "li" }, ...options });
+    expect(all.element.tagName).toBe("LI");
+    await all.get('input[type="checkbox"]').setValue(false);
+    expect(all.emitted("none")).toHaveLength(1);
   });
 });
 
@@ -1904,7 +1904,7 @@ describe("Meer laden in every Wikidata menu (10 at a time)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("the button row emits more and does not choose; one tick box has no All · None · Invert", async () => {
+  it("the button row emits more and does not choose; one tick box has no box for all", async () => {
     const { default: WikidataMenuItem } = await import("./components/WikidataMenuItem.vue");
     const options = { global: { provide: { t: (key) => key, language: "nl" } } };
     const row = mount(WikidataMenuItem, { props: { item: { value: "wikidata:meer", label: "Meer laden", more: true } }, ...options });
@@ -1912,8 +1912,8 @@ describe("Meer laden in every Wikidata menu (10 at a time)", () => {
     expect(row.emitted("more")).toHaveLength(1);
     const one = mount(TickLinks, { props: { count: 1 }, ...options });
     expect(one.find("button").exists()).toBe(false);
-    const two = mount(TickLinks, { props: { count: 2 }, ...options });
-    expect(two.findAll("button")).toHaveLength(3);
+    const two = mount(TickLinks, { props: { count: 2, checked: 0 }, ...options });
+    expect(two.find('input[type="checkbox"]').exists()).toBe(true);
   });
 });
 

@@ -9,17 +9,17 @@
     </header>
     <slot name="under-header" />
     <!-- Ticking: one box for all (half when some), Invert, and how many are ticked. -->
-    <div v-if="objects.length > 1" class="cc-objecten-vinkregel">
-      <cdx-checkbox
-        :model-value="tickable.length > 0 && tickedCount === tickable.length"
-        :indeterminate="tickedCount > 0 && tickedCount < tickable.length"
-        inline
-        v-tooltip="tickedCount === tickable.length ? t('objects.tick_none_help') : t('objects.tick_all_help')"
-        @update:model-value="(on) => emit('select', on ? tickable.map((o) => o.id) : [])"
-      >{{ t("objects.tick_all_n", { n: tickable.length }) }}</cdx-checkbox>
-      <button type="button" class="cc-link" v-tooltip="t('objects.tick_invert_help')" @click="emit('select', tickable.filter((o) => o.status !== 'geselecteerd').map((o) => o.id))">{{ t("objects.tick_invert") }}</button>
-      <span class="cc-objecten-aangevinkt">{{ t("objects.ticked_n", { n: tickedCount }) }}</span>
-    </div>
+    <tick-links
+      v-if="objects.length > 1"
+      class="cc-objecten-vinkregel"
+      :count="tickable.length"
+      :checked="tickedCount"
+      show-checked
+      :titles="{ all: t('objects.tick_all_help'), none: t('objects.tick_none_help'), invert: t('objects.tick_invert_help') }"
+      @all="emit('select', tickable.map((o) => o.id))"
+      @none="emit('select', [])"
+      @invert="emit('select', tickable.filter((o) => o.status !== 'geselecteerd').map((o) => o.id))"
+    />
     <p v-if="!objects.length" class="cc-leeg">{{ emptyText || t("objects.empty") }}</p>
     <ul ref="list" :class="{ 'cc-vaste-hoogte': listHeight }" :style="listHeight ? { height: `${listHeight}px` } : null">
       <!-- A message about an object that is gone and was first in the list (wish Olaf 1-12-2026). -->
@@ -124,6 +124,7 @@ import { useDebounce } from "../timing.js";
 import { LIMITS } from "../limits.js";
 import { computed, inject, nextTick, ref, watch } from "vue";
 import { CdxButton, CdxCheckbox, CdxIcon } from "@wikimedia/codex";
+import TickLinks from "./TickLinks.vue";
 import { cdxIconEdit, cdxIconEye, cdxIconTrash } from "@wikimedia/codex-icons";
 import { objectPath } from "../api.js";
 import { priceLabel, useT } from "../i18n.js";

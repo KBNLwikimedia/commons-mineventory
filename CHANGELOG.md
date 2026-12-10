@@ -5,6 +5,17 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.64.1] - 2026-12-10
+
+### Gewijzigd
+- *Wat staat hierop? › Beeldt af* toont de uitsnede zelf rechts naast de kop, zoals het Commons-concept (de transparante PNG als die er is; klik om groot te bekijken) (Olaf 10-12-2026).
+- Overal waar je een reeks vinkjes in één keer zet (de objectenlijst, de legenda van kaders en maskers, de termen in *Uit Commons* en bij de AI-suggesties, de voorstellen voor *Beeldt af*, *Gegevens van deze afbeelding*, beschrijven in bulk en de vragen met objecten) staat nu hetzelfde: één vakje *Alle n aanvinken*, half gevuld (een min-teken) als een deel aan staat, met *Omkeren* ernaast; dat vervangt *Alle · Geen · Omkeren*. Eén gedeeld onderdeel (`TickLinks.vue`) (Olaf 10-12-2026).
+
+### Opgelost
+- De wachtbalk van *Afbeelding aanvullen met AI* loopt nu direct onder de knop, niet onderaan het venster (Olaf 10-12-2026).
+- Kolom *Herkomst* bij de voorstellen voor *Beeldt af*: elke herkomst is nu één zin die zegt hoe de app bij het item kwam (bijv. *Dit item staat al in Beeldt af op Commons. De AI-beelddetectie zocht met het woord ‘child’ en vond dit object; daarom is het eraan gekoppeld.*), met een (i) bij de kop. Het gekoppelde item staat er niet meer nog eens met *naam van de uitsnede*: die naam kwam uit hetzelfde item, dus dat was geen tweede herkomst. De kop staat ook bij één voorstel in de kolommen (Olaf 10-12-2026).
+- De link *Beeldt af* in de kolom *Herkomst* wijst nu ook in de statusbalk naar het blok in de app waar hij heen gaat, niet naar Commons (Olaf 10-12-2026).
+
 ## [0.64.0] - 2026-12-10
 
 ### Toegevoegd

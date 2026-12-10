@@ -56,9 +56,9 @@
           v-if="statusItems.length > 1"
           tag="li"
           class="cc-soorten-alles"
-          dots
-          :disabled-all="!hiddenStatuses.length"
-          :disabled-none="hiddenStatuses.length === statusItems.length"
+          box-class="cc-soort-vinkje"
+          :count="statusItems.length"
+          :checked="statusItems.length - hiddenStatuses.length"
           @all="hiddenStatuses = []"
           @none="hiddenStatuses = [...statusItems]"
           @invert="hiddenStatuses = shownStatuses"
@@ -83,9 +83,9 @@
           <tick-links
             tag="li"
             class="cc-soorten-alles"
-            dots
-            :disabled-all="!hiddenKinds.length"
-            :disabled-none="hiddenKinds.length === kinds.length"
+            box-class="cc-soort-vinkje"
+            :count="kinds.length"
+            :checked="kinds.length - hiddenKinds.length"
             @all="hiddenKinds = []"
             @none="hiddenKinds = kinds.map(([kind]) => kind)"
             @invert="hiddenKinds = shownKinds"

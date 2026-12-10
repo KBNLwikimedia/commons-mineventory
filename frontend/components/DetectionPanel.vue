@@ -48,7 +48,7 @@
 
       <!-- (3) Depicts without a position: a chip per item; a click lets SAM find it (paid),
            and what is found gets that item as its depicts. Read only: the search word is the English label. -->
-      <cdx-accordion v-if="commonsDepicts.length" v-model="open.beeldtaf" class="cc-deel-uitklap" heading-level="h4" data-deel="beeldtaf">
+      <cdx-accordion v-if="commonsDepicts.length" v-model="open.beeldtaf" id="cc-commons-beeldt-af" class="cc-deel-uitklap" heading-level="h4" data-deel="beeldtaf">
         <template #title>{{ t("panel.commons_depicts", { n: commonsDepicts.length }) }}</template>
         <!-- What Commons says, then at once the items (wish Olaf 27-11-2026); how they work under them. -->
         <div class="cc-uitleg cc-termen-uitleg">
@@ -82,7 +82,7 @@
         <!-- The tick-box links above the items they tick (wish Olaf 27-11-2026). With one item there is
              nothing to choose: no tick boxes, no links and no button for all; the item itself is the
              button, with its amount (wish Olaf 4-12-2026). -->
-        <tick-links v-if="!singleItem" class="cc-termen-alles" :label="t('objects.select_label')" :keys="TERM_LINKS" :disabled="busy" @all="setExcludedItems([])" @none="setExcludedItems(commonsDepicts.map((item) => item.q))" @invert="invertItems(commonsDepicts.map((item) => item.q))" />
+        <tick-links v-if="!singleItem" class="cc-termen-alles" :count="commonsDepicts.length" :checked="includedItems.length" :disabled="busy" @all="setExcludedItems([])" @none="setExcludedItems(commonsDepicts.map((item) => item.q))" @invert="invertItems(commonsDepicts.map((item) => item.q))" />
         <div class="cc-knoppen">
           <span v-for="item in commonsDepicts" :key="item.q" class="cc-term" :class="{ 'cc-term-uit': !singleItem && excludedItems.includes(item.q), ...resultClass(itemCount(item), itemWord(item)) }">
             <input
@@ -296,7 +296,7 @@
               {{ t(termsLabel, { n: includedTerms.length }) }}
               <span class="cc-kosten">{{ cost(includedTerms.length) }}</span>
             </cdx-button>
-            <tick-links class="cc-termen-alles" :label="t('objects.select_label')" :count="newTerms.length" :keys="TERM_LINKS" :disabled="busy" @all="setExcluded([])" @none="setExcluded(newTerms.map((term) => term.en))" @invert="invertTerms(newTerms.map((term) => term.en))" />
+            <tick-links class="cc-termen-alles" :count="newTerms.length" :checked="includedTerms.length" :disabled="busy" @all="setExcluded([])" @none="setExcluded(newTerms.map((term) => term.en))" @invert="invertTerms(newTerms.map((term) => term.en))" />
             </div>
           </div>
           <!-- Not right, or something else: the places for that (wish Olaf). -->
@@ -464,7 +464,6 @@ const emit = defineEmits(["detect", "inventory", "inventory-changed", "forget-in
 const t = useT();
 const config = inject("config");
 // The tick-box links of the depicts items and the AI terms ("Alle termen" …).
-const TERM_LINKS = { all: "panel.terms_all", none: "panel.terms_none", invert: "panel.terms_invert" };
 // The two models in the live-mode line link to Meta's own pages. Muse Spark
 // has no homepage of its own; its section in the model overview is the closest.
 const modelLinks = {

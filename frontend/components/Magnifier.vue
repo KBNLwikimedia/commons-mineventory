@@ -221,7 +221,8 @@
               {{ t("completion.make") }} <span class="cc-kosten">{{ completionCost }}</span>
             </cdx-button>
             </span>
-            <busy-note v-if="shapeBusy" class="cc-uitsnede-actie-uitleg" :message="t('busy.shape')" />
+            <!-- The blue bar right under the AI buttons that started it (wish Olaf 9-12 and 10-12-2026). -->
+            <busy-note v-if="shapeBusy || completing" class="cc-uitsnede-actie-uitleg" :message="shapeBusy ? t('busy.shape') : t('completion.busy')" />
             <p v-else-if="!object.masker" class="cc-uitleg cc-uitsnede-actie-uitleg">{{ t("completion.needs_shape") }}</p>
             <undo-message class="cc-uitsnede-actie-uitleg" :note="shapeNote" />
           </div>
@@ -231,7 +232,6 @@
             <cdx-button action="destructive" @click="emit('trashed', object.id)"><cdx-icon :icon="cdxIconTrash" /> {{ t("objects.trash") }}</cdx-button>
           </div>
         </section>
-        <busy-note v-if="completing" :message="t('completion.busy')" />
         <cdx-message v-if="completionError" type="error" :inline="true">{{ completionError }}</cdx-message>
       </cdx-tab>
 
@@ -692,6 +692,10 @@
                 <!-- Three functional blocks, each in its own box with its own head (wish Olaf 6-12-2026):
                      the proposals (the main thing), asking for search terms again, and adding an item yourself. -->
                 <section class="cc-blok">
+                  <!-- The cut-out itself on the right of the head, as in the Commons concept (wish Olaf 10-12-2026):
+                       a picture to look at while choosing items. -->
+                  <div class="cc-concept-kop cc-beeldtaf-kop">
+                  <div>
                   <h3 class="cc-blok-kop">
                     <!-- "Beeldt af (P180)" in italic with a capital, as everywhere (wish Olaf 2-12-2026). -->
                     <em-text :text="t('describe.suggestions')" /> <em>(<a :href="wikidataUrl('P180')" target="_blank" rel="noopener">P180</a>)</em>
@@ -706,6 +710,9 @@
                     <linked-text :text="t(description ? 'describe.suggestions_help' : 'describe.suggestions_help_undescribed')" :links="{ long: { href: describeTabUrl, label: t(description ? 'describe.long_description' : 'describe.describe_first'), onClick: showLongDescription } }" />
                     <field-info topic="describe.suggestions_help_info" />
                   </p>
+                  </div>
+                  <cutout-preview :src="cutoutPreviewUrl" :caption="t('describe.cutout_here')" :large="`${base}/uitsnede.${object.masker ? 'png' : 'jpg'}`" :lightbox-title="name" />
+                  </div>
                   <!-- Ready-made proposals, as for the whole image (wish Olaf 17-11-2026): from the name of
                        the cut-out, an item it has, and the AI description (also what its longest length
                        names), each already looked up on Wikidata, with the item's image. A tick puts the
@@ -713,18 +720,19 @@
                   <busy-note v-if="resolvingProposals" :message="t('original.resolving')" />
                   <p v-else-if="!shownProposals.length" class="cc-uitleg">{{ t("describe.proposals_none") }}</p>
                   <template v-if="shownProposals.length">
-                    <div class="cc-sdc-rij cc-sdc-rij-nieuw cc-sdc-tabelkop cc-klein" aria-hidden="true">
+                    <div class="cc-sdc-rij cc-sdc-rij-nieuw cc-sdc-tabelkop cc-klein cc-met-herkomst">
                       <span></span><span></span>
                       <span>{{ t("original.col_item") }}</span>
                       <span>{{ t("original.col_q") }}</span>
                       <span>{{ t("original.col_description") }}</span>
-                      <span>{{ t("describe.col_origin") }}</span>
+                      <span>{{ t("describe.col_origin") }} <field-info topic="describe.origin_info" /></span>
                       <span></span>
                     </div>
                     <!-- Under the column heads, right above the tick boxes (wish Olaf 6-12-2026). -->
                     <tick-links
                       class="cc-klein cc-sdc-selectie"
                       :count="shownProposals.length"
+                      :checked="shownProposals.filter((row) => row.checked).length"
                       @all="shownProposals.forEach((row) => (row.checked = true))"
                       @none="shownProposals.forEach((row) => (row.checked = false))"
                       @invert="shownProposals.forEach((row) => (row.checked = !row.checked))"
@@ -735,7 +743,7 @@
                              "Commons" are links (wish Olaf 10-12-2026). -->
                         <template #origin>
                           <span v-for="b in row.bronnen" :key="b" class="cc-origineel-bron cc-herkomst-regel">
-                            <linked-text :text="t(`describe.proposal_source_${b}`)" :links="originLinks" /><template v-if="row.terms.length && !b.startsWith('gekoppeld')"> ({{ row.terms.join(", ") }})</template>
+                            <linked-text :text="originText(row, b)" :links="originLinks" />
                           </span>
                         </template>
                       </original-row>
@@ -1116,6 +1124,8 @@ onBeforeUnmount(() => {
 });
 
 const base = computed(() => objectPath(props.file.mid, props.n, props.object.id));
+// The cut-out beside the head of "Beeldt af": the transparent PNG when there is one, else the JPG.
+const cutoutPreviewUrl = computed(() => (props.object.masker ? `${base.value}/uitsnede.png` : `${base.value}/uitsnede.jpg?w=480`));
 // Undo waits after removing an "also found as" word: its row stays until then.
 const alsoPending = ref(false);
 watch(() => props.object.id, () => (alsoPending.value = false));
@@ -1833,14 +1843,27 @@ async function saveCaption(announce = false) {
 const captionHistory = computed(() => props.object.bijschrift_geschiedenis || []);
 const showCaptionObject = (changed) => changed?.id === props.object.id && emit("changed", changed);
 
+// Where a proposal comes from, as one sentence each (wish Olaf 10-12-2026): with the word that was
+// searched, or the name you gave, so it says how the app got to this item.
+function originText(row, source) {
+  const obj = props.object;
+  const quoted = (list) => list.map((word) => `‘${word}’`).join(", ");
+  const params = {
+    term: obj.herkomst?.prompt || obj.zoekterm || row.label,
+    name: obj.naam || obj.label_item || row.label,
+    words: quoted(row.terms.length ? row.terms : [titleTerm(obj)].filter(Boolean)),
+  };
+  return t(`describe.proposal_source_${source}`, params);
+}
 // The links in the column Herkomst of the proposals: "Beeldt af" goes to "Uit Commons > Beeldt af" on
 // the page (the image page asks first when that block is locked shut, DetectionPanel.openForJump),
 // "Commons" opens the depicts of the file there.
 const originLinks = computed(() => {
   const onCommons = commonsFileUrl(props.file.titel, "P180");
   return {
+    // The address says where the click goes (wish Olaf 10-12-2026): the block in the app, not Commons.
     depicts: props.canShowDepicts
-      ? { href: onCommons, label: t("describe.origin_depicts"), em: true, onClick: (event) => { event.preventDefault(); emit("show-depicts"); } }
+      ? { href: "#cc-commons-beeldt-af", label: t("describe.origin_depicts"), em: true, onClick: (event) => { event.preventDefault(); emit("show-depicts"); } }
       : { href: onCommons, label: t("describe.origin_depicts"), em: true },
     commons: { href: onCommons, label: "Commons" },
   };
@@ -1973,6 +1996,13 @@ async function buildProposals() {
   // row per item with all the places it comes from, label and description in the interface language.
   if (!(await resolveTerms(list, () => id === props.object.id))) return; // another object meanwhile
   const merged = mergeByItem(list);
+  // The object's own item found once more through the name of the cut-out: that name came from the same
+  // item (its search term, or the name you gave), so it is no second origin (wish Olaf 10-12-2026).
+  for (const row of merged) {
+    if (!row.bronnen.some((b) => b.startsWith("gekoppeld_")) || !row.bronnen.includes("titel")) continue;
+    row.bronnen = row.bronnen.filter((b) => b !== "titel");
+    if (!row.bronnen.includes("suggestie")) row.terms = [];
+  }
   await describeRows(merged, language);
   if (id !== props.object.id) return;
   // Items you added while this was running stay (they are not among the looked-up terms).
