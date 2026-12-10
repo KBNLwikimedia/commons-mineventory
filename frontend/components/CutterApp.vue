@@ -717,7 +717,7 @@ async function chooseFreshDetection(action, calls) {
   const text = [action, savedText].join("\n\n");
   const choices = [
     { value: "cache", label: t("confirm.detect_choice_saved", { amount: saved }), help: t(calls.betaald ? "confirm.detect_choice_saved_help_new" : "confirm.detect_choice_saved_help", { n: calls.termen - calls.in_cache }), go: t("confirm.detect_go_saved") },
-    { value: "vers", label: t("confirm.detect_choice_fresh", { amount: anew }), help: t("confirm.detect_choice_fresh_help", { n: calls.termen }), go: t("confirm.detect_go_fresh", { amount: anew }) },
+    { value: "vers", label: t("confirm.detect_choice_fresh", { amount: anew }), help: t("confirm.detect_choice_fresh_help", { n: calls.termen }), go: t("confirm.detect_go_fresh") },
   ];
   const answer = await askConfirmValue(text, { title: t("confirm.detect_title"), choices });
   if (!answer.ok) return null;

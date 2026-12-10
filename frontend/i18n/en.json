@@ -266,7 +266,7 @@
   "confirm.detect_choice_saved": "Use the saved answers ({amount})",
   "confirm.detect_choice_saved_help": "Free and done at once: the same boxes and masks as last time.",
   "confirm.detect_choice_saved_help_new": "Free for the words searched before; only the {n} new word(s) go to SAM.",
-  "confirm.detect_go_fresh": "Ask SAM anew ({amount})",
+  "confirm.detect_go_fresh": "Ask SAM anew",
   "confirm.detect_go_saved": "Locate",
   "confirm.detect_saved": "The AI image detection (SAM) already searched this image for {n} of these {total} words; those answers have been saved.",
   "confirm.detect_saved_all": "The AI image detection (SAM) already searched this image for all these words; the answers have been saved.",

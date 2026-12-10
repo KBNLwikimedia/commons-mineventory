@@ -266,7 +266,7 @@
   "confirm.detect_choice_saved": "Bewaarde antwoorden gebruiken ({amount})",
   "confirm.detect_choice_saved_help": "Gratis en meteen klaar: dezelfde kaders en maskers als de vorige keer.",
   "confirm.detect_choice_saved_help_new": "Gratis voor de woorden die al gezocht zijn; alleen de {n} nieuwe woord(en) gaan naar SAM.",
-  "confirm.detect_go_fresh": "SAM opnieuw vragen ({amount})",
+  "confirm.detect_go_fresh": "SAM opnieuw vragen",
   "confirm.detect_go_saved": "Lokaliseren",
   "confirm.detect_saved": "De beelddetectie (SAM) heeft op deze afbeelding al naar {n} van deze {total} woorden gezocht; die antwoorden zijn bewaard.",
   "confirm.detect_saved_all": "De beelddetectie (SAM) heeft op deze afbeelding al naar al deze woorden gezocht; de antwoorden zijn bewaard.",

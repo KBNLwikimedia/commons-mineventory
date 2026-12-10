@@ -5,6 +5,12 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.65.3] - 2026-12-10
+
+### Gewijzigd
+- De woorden die SAM gaat zoeken in het venster *Eerdere antwoorden of SAM opnieuw?* (lokaliseren van *Beeldt af*-items) staan nu ook in kolommen; dat venster maakt zijn eigen lijst en had de kolommen van 0.65.2 nog niet (Olaf 10-12-2026).
+- Ook de knoppen in de bevestigingsvensters tonen geen bedrag meer (zoals *Beschrijving maken*, *Lokaliseren*, *SAM opnieuw vragen*); het bedrag staat alleen nog in de tekst erboven, vetgedrukt (Olaf 10-12-2026).
+
 ## [0.65.2] - 2026-12-10
 
 ### Gewijzigd

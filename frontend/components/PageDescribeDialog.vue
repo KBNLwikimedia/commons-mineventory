@@ -114,7 +114,7 @@ import CharCount from "./CharCount.vue";
 import { computed, inject, ref, watch } from "vue";
 import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxRadio, CdxTextArea, CdxTextInput } from "@wikimedia/codex";
 import { errorText, get } from "../api.js";
-import { formatStamp, money, priceLabel, useT } from "../i18n.js";
+import { formatStamp, money, useT } from "../i18n.js";
 import VersionCarousel from "./VersionCarousel.vue";
 import DetailSlider from "./DetailSlider.vue";
 import UndoMessage from "./UndoMessage.vue";
@@ -125,7 +125,7 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   // The page, e.g. /api/v1/bestand/M1/pagina/1.
   path: { type: String, default: "" },
-  // Paid (live mode): the price shows on the button and in the cost line.
+  // Paid (live mode): the price shows in the cost line (not on the button).
   paid: { type: Boolean, default: false },
   // What asking anew costs per reasoning effort ({low, medium, high} in USD).
   costs: { type: Object, default: () => ({}) },
@@ -175,7 +175,6 @@ const steerOpen = ref(false);
 const hint = ref("");
 const effort = ref("low");
 const amount = computed(() => props.costs?.[effort.value] ?? 0);
-const price = computed(() => priceLabel(amount.value, props.paid, language, t, { free: "" }));
 const costLine = computed(() => (props.paid ? t("confirm.cost", { n: 1, amount: money(amount.value, language) }) : ""));
 const steerSummary = computed(() =>
   [
@@ -184,7 +183,8 @@ const steerSummary = computed(() =>
     info.value?.eigen ? t("pagedescribe.steer_own_prompt") : t("pagedescribe.steer_app_prompt"),
   ].join(" · ")
 );
-const goLabel = computed(() => `${text("go")}${price.value ? ` ${price.value}` : ""}`);
+// No amount on the button (wish Olaf 10-12-2026): the cost line above it says what it costs.
+const goLabel = computed(() => text("go"));
 
 const promptQueryUrl = () => `${promptUrl.value}${props.part === "zoektermen" ? `?detailniveau=${encodeURIComponent(level.value)}` : ""}`;
 // Another level of detail: the app's prompt follows; a change of your own in the text stays.

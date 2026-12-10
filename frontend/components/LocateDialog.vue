@@ -20,7 +20,8 @@
     @update:open="(value) => !value && emit('answer', null)"
   >
     <p>{{ t("locate.intro") }}</p>
-    <ul class="cc-lokaliseren-termen">
+    <!-- More than six words in columns, as in every confirmation (wish Olaf 10-12-2026). -->
+    <ul class="cc-lokaliseren-termen" :class="{ 'cc-kolommen': shownNames.length > 6 }">
       <li v-for="(shown, i) in shownNames" :key="i">{{ shown.text }}<language-mark :lang="shown.lang" /></li>
     </ul>
     <p class="cc-bevestig-noot">{{ t("locate.note") }}</p>
@@ -127,9 +128,8 @@ const inCache = computed(() => calls.value.in_cache || 0);
 const total = computed(() => calls.value.termen || 0);
 const paidCalls = computed(() => calls.value.betaald || 0);
 const goLabel = computed(() => {
-  if (inCache.value && choice.value === "vers") return t("confirm.detect_go_fresh", { amount: usd(total.value) });
-  if (inCache.value) return t("confirm.detect_go_saved");
-  return props.paid ? `${t("confirm.detect_go_saved")} (${usd(paidCalls.value)})` : t("confirm.detect_go_saved");
+  // No amount on the button (wish Olaf 10-12-2026): the choices and the cost line above say it.
+  return t(inCache.value && choice.value === "vers" ? "confirm.detect_go_fresh" : "confirm.detect_go_saved");
 });
 
 async function estimateNow(prompt) {
