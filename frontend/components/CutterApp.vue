@@ -162,7 +162,6 @@
               clearable
 :placeholder="t('objects.search_placeholder_n', { n: certainObjects.length })"
               :aria-label="t('objects.search_label')"
-              v-tooltip="t('objects.search_help')"
             /><char-count :text="objectQuery" :max="LIMITS.short" />
             <info-dialog
               :title="t('objects.search_info_title')"
@@ -176,7 +175,6 @@
               :disabled="!hasScores"
               :aria-expanded="filtersOpen ? 'true' : 'false'"
               aria-controls="cc-objecten-filterpaneel"
-              v-tooltip="t('objects.filters_help')"
               @click="filtersOpen = !filtersOpen"
             ><cdx-icon :icon="cdxIconFunnel" size="small" /> {{ activeFilterCount ? t("objects.filters_n", { n: activeFilterCount }) : t("objects.filters") }} <cdx-icon :icon="filtersOpen ? cdxIconCollapse : cdxIconExpand" size="x-small" /></cdx-button>
             </span>
@@ -213,11 +211,10 @@
                 :class="['cc-filter-pil', filter.chip, { aan: listFilter[filter.key] }]"
                 :aria-pressed="listFilter[filter.key] ? 'true' : 'false'"
                 :disabled="!filterCounts[filter.key] && !listFilter[filter.key]"
-                v-tooltip="t(`objects.filter_${filter.key}_help`)"
                 @click="listFilter[filter.key] = !listFilter[filter.key]"
               ><cdx-icon v-if="listFilter[filter.key]" :icon="cdxIconCheck" size="x-small" />{{ t(filter.label) }} ({{ filterCounts[filter.key] }})</button>
               <!-- The certainty, when it hides objects: a grey chip whose cross puts the slider back. -->
-              <button v-if="hiddenCount" type="button" class="cc-filter-chip" v-tooltip="t('objects.certainty_chip_help')" @click="minScore = 0">
+              <button v-if="hiddenCount" type="button" class="cc-filter-chip" @click="minScore = 0">
                 {{ t("objects.certainty_chip", { n: shownCertainty, hidden: hiddenCount }) }} <cdx-icon :icon="cdxIconClose" size="x-small" />
               </button>
             </div>
@@ -244,7 +241,7 @@
             <cdx-tabs v-model:active="bulkTab" :framed="true">
               <cdx-tab name="beschrijven" :label="t('bulk.tab_describe', { n: toDescribe })">
                 <div class="cc-bulk-knoppen">
-                  <cdx-button action="progressive" :disabled="busy || !toDescribe" v-tooltip="t('objects.describe_help')" @click="describeAll('selectie')">
+                  <cdx-button action="progressive" :disabled="busy || !toDescribe" @click="describeAll('selectie')">
                     {{ t("bulk.describe_selected", { n: toDescribe }) }}
                   </cdx-button>
                   <cdx-button action="progressive" weight="quiet" :disabled="busy || !toDescribeAll" @click="describeAll('alle')">

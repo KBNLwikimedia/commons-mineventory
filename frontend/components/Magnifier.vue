@@ -161,7 +161,7 @@
             </p>
             <p class="cc-uitleg cc-bijschrift-naam">
               {{ t("magnifier.caption_unsure") }}
-              <button type="button" class="cc-link" :disabled="!name || cleanText(caption) === cleanText(name)" v-tooltip="t('magnifier.caption_take_name_help')" @click="caption = name">{{ t("magnifier.caption_take_name", { name: name || "…" }) }}</button>
+              <button type="button" class="cc-link" :disabled="!name || cleanText(caption) === cleanText(name)" @click="caption = name">{{ t("magnifier.caption_take_name", { name: name || "…" }) }}</button>
             </p>
             <!-- Earlier captions, one at a time, as with the descriptions and prompts (wish Olaf 2-12-2026):
                  use one again, remove one, or all of them when there are more than five; Undo after each. -->
@@ -204,20 +204,20 @@
             <span class="cc-uitsnede-actie-label">{{ t("magnifier.actions_ai") }}</span>
             <span class="cc-uitsnede-actie-knoppen">
             <!-- No shape yet (a rectangle): the AI image detection finds the outline, for a transparent PNG. -->
-            <cdx-button action="progressive" v-if="!object.masker" :disabled="refineBusy" v-tooltip="t('magnifier.refine_mask_help')" @click="emit('refine', object)">
+            <cdx-button action="progressive" v-if="!object.masker" :disabled="refineBusy" @click="emit('refine', object)">
               <!-- Short, with the price apart, like the button beside it: a long label was cut off (wish Olaf 9-12-2026). -->
               {{ t("magnifier.refine_mask") }}
             </cdx-button>
             <!-- Its opposite, a button of its own and not hidden in the trash (wish Olaf 9-12-2026): the
                  rectangle again, only the JPG. Free, with Undo (the server keeps the shape). -->
-            <cdx-button v-else-if="object.box_regio" action="destructive" :disabled="removingShape" v-tooltip="t('magnifier.remove_png_help')" @click="removeShape">
+            <cdx-button v-else-if="object.box_regio" action="destructive" :disabled="removingShape" @click="removeShape">
               {{ t("magnifier.remove_png") }}
             </cdx-button>
             <!-- Fill in what is missing (Muse Image): invented by AI, kept apart from the cut-out (7.7). -->
             <!-- Only the first time; asking again is on the AI-completed tab (wish Olaf). -->
             <!-- Without a shape (a drawn rectangle) there is nothing to fill in: the cut-out has no transparent part,
                  so the button waits for the transparent PNG (wish Olaf 9-12-2026). -->
-            <cdx-button v-if="!object.aangevuld && !completionHistory.length" action="progressive" :disabled="completing || !object.masker" v-tooltip="t('completion.help')" @click="complete">
+            <cdx-button v-if="!object.aangevuld && !completionHistory.length" action="progressive" :disabled="completing || !object.masker" @click="complete">
               {{ t("completion.make") }}
             </cdx-button>
             </span>
@@ -241,7 +241,7 @@
         <section class="cc-aanvulling">
           <template v-if="!object.aangevuld">
             <p class="cc-uitleg">{{ t("completion.none_current") }}</p>
-            <cdx-button action="progressive" :disabled="completing" v-tooltip="t('completion.help')" @click="complete">
+            <cdx-button action="progressive" :disabled="completing" @click="complete">
               {{ t("completion.again") }}
             </cdx-button>
           </template>
@@ -758,7 +758,7 @@
                   <div class="cc-termen-bron cc-object-termen">
                     <detail-slider v-model="termLevel" :disabled="busy || termsBusy" :levels="TERM_LEVELS" prefix="objterms" compact />
                     <div class="cc-termen-knoppen">
-                      <cdx-button action="progressive" weight="normal" size="small" :disabled="busy || termsBusy" v-tooltip="plainText(t('describe.terms_from_text_help'))" @click="termsFromDescription">
+                      <cdx-button action="progressive" weight="normal" size="small" :disabled="busy || termsBusy" @click="termsFromDescription">
                         {{ t("describe.terms_from_text") }}
                       </cdx-button>
                     </div>

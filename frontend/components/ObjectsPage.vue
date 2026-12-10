@@ -65,7 +65,7 @@
             <small v-if="obj.opgeslagen" class="cc-kaart-bestand">
               <a :href="savedUrl(obj)" target="_blank" rel="noopener">{{ t("objects.file_open_cutout") }}</a>
               <span aria-hidden="true"> · </span><a :href="`${savedUrl(obj)}?download=1`">{{ t("objects.file_download") }}</a>
-              <template v-if="config.lokaal"><span aria-hidden="true"> · </span><button type="button" class="cc-link" v-tooltip="t('objects.show_in_folder_help')" @click="showInFolder(obj)">{{ t("objects.show_in_folder") }}</button></template>
+              <template v-if="config.lokaal"><span aria-hidden="true"> · </span><button type="button" class="cc-link" @click="showInFolder(obj)">{{ t("objects.show_in_folder") }}</button></template>
             </small>
             <!-- The original the object comes from, linked to its page on Commons. -->
             <small class="cc-afkappen" v-tooltip="obj.bestand_titel">
@@ -127,7 +127,7 @@
               <small v-if="obj.opgeslagen" class="cc-kaart-bestand">
                 <a :href="savedUrl(obj)" target="_blank" rel="noopener">{{ t("objects.file_open_cutout") }}</a>
                 <span aria-hidden="true"> · </span><a :href="`${savedUrl(obj)}?download=1`">{{ t("objects.file_download") }}</a>
-                <template v-if="config.lokaal"><span aria-hidden="true"> · </span><button type="button" class="cc-link" v-tooltip="t('objects.show_in_folder_help')" @click="showInFolder(obj)">{{ t("objects.show_in_folder") }}</button></template>
+                <template v-if="config.lokaal"><span aria-hidden="true"> · </span><button type="button" class="cc-link" @click="showInFolder(obj)">{{ t("objects.show_in_folder") }}</button></template>
               </small>
               <small class="cc-afkappen" v-tooltip="obj.bestand_titel">
                 {{ t("objects.source_file") }}

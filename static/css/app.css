@@ -301,8 +301,6 @@ h4.cc-blok-kop { font-size: var(--font-size-medium, 1rem); }
 :is(.cc-legenda-soorten, .cc-legenda-blok) .cc-soort-vinkje .cdx-label__label__text { font-size: var(--font-size-x-small, 0.75rem); line-height: 1.25; }
 :is(.cc-legenda-soorten, .cc-legenda-blok) .cc-soort-vinkje .cdx-checkbox__icon { min-width: 14px; min-height: 14px; width: 14px; height: 14px; }
 :is(.cc-legenda-soorten, .cc-legenda-blok) .cc-soort-vinkje .cdx-checkbox__wrapper { gap: 0; }
-.cc-soorten-alles { white-space: nowrap; }
-:is(.cc-legenda-soorten, .cc-legenda-blok) .cc-soorten-alles .cc-punt { margin: 0 0.5rem; }
 :is(.cc-legenda-soorten, .cc-legenda-blok) .cc-soort-vinkje .cdx-label__label__text { display: inline-flex; align-items: center; }
 .cc-maskers-kleur { display: inline-flex; align-items: center; gap: 0.4rem; margin-right: 0; }
 /* One kind chosen: the other objects fade, their masks and outlines disappear. */
@@ -730,8 +728,6 @@ button.cc-kaart-oog { border: 0; background: none; cursor: pointer; }
 .cc-legenda-blok .cc-legenda-soorten { padding: 0; border-bottom: 0; margin-top: 0.35rem; }
 .cc-legenda-blok .cc-legenda-rij + .cc-legenda-soorten { padding-top: 0.35rem; border-top: 1px solid var(--cc-rand); }
 .cc-legenda > li { min-height: 1.25rem; }
-/* All · None · Invert spaced as in the row of the kinds (wish Olaf). */
-.cc-legenda > li.cc-soorten-alles { gap: 0; }
 /* Excluded: a dashed border on the box, as on its frame. */
 .cc-legenda .cc-status-uitgesloten .cdx-checkbox__input:enabled:not(:checked) + .cdx-checkbox__icon { border-style: dashed; }
 .cc-legenda-staal { display: inline-block; width: 1rem; height: 0.7rem; border: 2px solid; }
@@ -1258,6 +1254,9 @@ h5.cc-termen-kop { font-size: var(--font-size-x-small, 0.75rem); color: var(--co
 .cc-objecten-kop { display: flex; align-items: center; gap: 0.5rem 0.75rem; flex-wrap: wrap; }
 /* The list's own top (wish Olaf 10-12-2026): the search box with the filter button, the filters,
    then the tick bar right above the list. */
+/* The same margin on the right as the rows under it, so the Filters button stays inside the column
+   (wish Olaf 10-12-2026: it stuck out under the border and scroll bar). */
+.cc-objecten-kop { padding-right: 1.2rem; }
 .cc-objecten-kop .cc-objecten-zoek-groep { display: flex; align-items: center; gap: 0.4rem; flex: 1 1 auto; min-width: 0; }
 .cc-objecten-kop .cc-objecten-zoek { flex: 1 1 auto; min-width: 8rem; }
 .cc-objecten-filterknop { flex: none; }
@@ -1266,12 +1265,15 @@ h5.cc-termen-kop { font-size: var(--font-size-x-small, 0.75rem); color: var(--co
 /* The box for all in the column of the row boxes: past the row's left border, padding and thumbnail. */
 .cc-objecten-vinkregel { padding: 0.35rem 0.25rem 0.35rem calc(3px + 0.25rem + 3rem + 0.375rem); border-top: 1px solid var(--border-color-subtle, #c8ccd1); }
 /* Ticking a set at once, the same everywhere (TickLinks.vue, wish Olaf 10-12-2026): box for all, Invert, count. */
-.cc-vinkregel { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; font-size: var(--font-size-small, 0.875rem); }
+.cc-vinkregel { display: flex; align-items: center; flex-wrap: wrap; font-size: var(--font-size-small, 0.875rem); }
+/* The space before Invert belongs to the component itself, not to the gap of its row, which places
+   override (wish Olaf 10-12-2026: in the legend it was gone). */
+.cc-vinkregel > .cc-link { margin-inline-start: 0.6rem; }
 .cc-vinkregel .cdx-checkbox { margin: 0; }
 .cc-vinkregel .cdx-checkbox .cdx-label, .cc-vinkregel .cdx-checkbox .cdx-label__label, .cc-vinkregel .cdx-checkbox .cdx-label__label__text { font-size: inherit; }
 .cc-vinkregel-telling { margin-left: auto; color: var(--color-subtle, #54595d); }
 /* In the legend: as small as the kinds around it, with the small boxes of the legend. */
-li.cc-vinkregel { display: inline-flex; gap: 0.5rem; font-size: inherit; }
+ul > li.cc-vinkregel { display: flex; flex-basis: 100%; gap: 0; font-size: inherit; }
 /* Show only: two toggle buttons under the heading row (wish Olaf 10-12-2026). */
 .cc-objecten-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 0.25rem 0; }
 .cc-objecten-filters .cc-uitleg { margin: 0; }
@@ -1449,7 +1451,7 @@ details.cc-ai-bijsturing .cdx-radio .cdx-label__label__text { font-size: var(--f
 .cc-sdc-item-blijft .cc-sdc-label { font-weight: normal; }
 .cc-sdc-item-blijft img { opacity: 0.6; }
 .cc-sdc-blok a.cc-sdc-label, .cc-sdc-blok a.cc-sdc-eigenschap { text-decoration: none; }
-.cc-sdc-selectie { display: flex; margin: 0.25rem 0 0.25rem 0.5rem; text-align: left; }
+.cc-sdc-selectie { margin: 0.25rem 0 0.25rem 0.5rem; text-align: left; }
 .cc-sdc-selectie.cc-sdc-selectie-rijen { margin-left: 0; }
 /* Which of the found objects get a box (wish Olaf 13-11-2026). */
 .cc-sdc-kies { margin-left: 0.4rem; font-size: inherit; }
@@ -1512,7 +1514,7 @@ details.cc-ai-bijsturing .cdx-radio .cdx-label__label__text { font-size: var(--f
 .cc-sdc-vink { display: flex; align-items: center; gap: 0.35rem; font-weight: bold; color: var(--color-base, #202122); cursor: pointer; }
 .cc-sdc-vink > input { margin: 0; }
 .cc-sdc-vink-uitleg { display: block; margin-left: 1.35rem; color: var(--color-subtle, #54595d); }
-.cc-sdc-kop-selectie { display: flex; font-weight: normal; }
+.cc-sdc-kop-selectie { font-weight: normal; }
 .cc-sdc-vink-uitleg-link { display: block; margin-top: 0.15rem; font-size: inherit; }
 /* A cut-out: the length slider above the answer, the description in a box of fixed height (wish Olaf 17-11-2026). */
 .cc-antwoord .cc-object-lengte { margin-bottom: 0.5rem; }

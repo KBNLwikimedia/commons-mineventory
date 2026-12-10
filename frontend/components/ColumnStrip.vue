@@ -3,7 +3,7 @@
   upwards) and an arrow. A click opens the column again.
 -->
 <template>
-  <cdx-button weight="quiet" class="cc-kolom-strook" :aria-label="t('layout.column_open', { name })" v-tooltip="t('layout.column_open', { name })" @click="emit('open')">
+  <cdx-button weight="quiet" class="cc-kolom-strook" :aria-label="t('layout.column_open', { name })" @click="emit('open')">
     <cdx-icon :icon="side === 'left' ? cdxIconNext : cdxIconPrevious" />
     <span class="cc-kolom-strook-tekst">{{ name }}<template v-if="count != null"> ({{ count }})</template></span>
   </cdx-button>

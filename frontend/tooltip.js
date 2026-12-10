@@ -21,10 +21,34 @@ function quiet(event) {
   const el = event.currentTarget;
   if (event.type === "keydown" && (event.key === "Tab" || event.key === "Shift")) return;
   el.ccTooltipQuiet = true;
+  clearTimeout(el.ccTooltipTimer);
   el.tooltip?.hide();
 }
 function loud(event) {
-  event.currentTarget.ccTooltipQuiet = false;
+  const el = event.currentTarget;
+  el.ccTooltipQuiet = false;
+  if (event.type === "mouseleave") el.ccTooltipHover = false;
+  clearTimeout(el.ccTooltipTimer);
+}
+
+// Not at once under the mouse (wish Olaf 10-12-2026: the dark boxes came almost instantly and got in
+// the way): only when the pointer rests on the element for a moment. Codex shows it on mouseenter;
+// that one handler is swapped for a delayed one (focus with the keyboard still shows it at once).
+export const SHOW_AFTER_MS = 700;
+function delayShow(el) {
+  const tip = el.tooltip;
+  if (!tip || tip.ccDelayed) return;
+  el.removeEventListener("mouseenter", tip.referenceElementHandlers.mouseenter);
+  const later = () => {
+    el.ccTooltipHover = true;
+    clearTimeout(el.ccTooltipTimer);
+    el.ccTooltipTimer = setTimeout(() => {
+      if (!el.ccTooltipQuiet && el.ccTooltipHover && el.isConnected) el.tooltip?.show();
+    }, SHOW_AFTER_MS);
+  };
+  tip.referenceElementHandlers.mouseenter = later;
+  el.addEventListener("mouseenter", later);
+  tip.ccDelayed = true;
 }
 // After Codex' own focus handler (added before this one): a focus that came from a click stays quiet.
 function stayQuiet(event) {
@@ -42,12 +66,14 @@ function unlisten(el) {
 }
 function create(el, binding) {
   CdxTooltip.mounted(el, binding);
+  delayShow(el);
   toBody(el);
   el.removeEventListener("focus", stayQuiet);
   el.addEventListener("focus", stayQuiet);
 }
 
 function drop(el) {
+  clearTimeout(el.ccTooltipTimer);
   if (!el.tooltip) return;
   el.tooltip.remove();
   el.tooltip = null;
@@ -71,6 +97,7 @@ export const tooltip = {
     if (el.tooltip && binding.value === binding.oldValue) return;
     if (!el.tooltip) return create(el, binding);
     CdxTooltip.updated(el, binding);
+    delayShow(el);
     toBody(el);
   },
   beforeUnmount(el) {

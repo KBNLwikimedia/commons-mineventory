@@ -5,6 +5,17 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.65.1] - 2026-12-10
+
+### Gewijzigd
+- Tooltips (de zwarte uitleg bij aanwijzen) komen pas als de muis even stil op een element blijft (0,7 s); snel eroverheen gaan toont niets, met het toetsenbord komen ze meteen. En er zijn er minder: 39 van de 127 zijn weg, op knoppen, links, labels en vinkjes waarvan de tekst al zegt wat ze doen. Ze blijven bij icoontjes, afgekapte namen, M- en Q-id's, verborgen bediening (dubbelklik om te hernoemen), uitgeschakelde knoppen en informatie die je niet ziet (Olaf 10-12-2026).
+- Het vakje *Alle n aanvinken* staat bij de AI-zoektermen en in de *Kleurenlegenda* nu boven de vinkjes die het zet, zoals elders (Olaf 10-12-2026).
+
+### Opgelost
+- *Nog niet beschreven* in de objectenlijst (label en pil) kijkt nu alleen naar een beschrijving van de AI, zoals *Beschrijf deze afbeelding* en de bulkacties; een object met alleen een eigen bijschrift kreeg geen label, terwijl de vergroter het nog liet beschrijven. Het label heet daarom nu *nog geen AI-beschrijving* (en het andere *AI-beschrijving*) (Olaf 10-12-2026).
+- De ruimte tussen *Alle n aanvinken* en *Omkeren* hoort nu bij het gedeelde onderdeel zelf (`TickLinks.vue`), niet bij de rij eromheen; oude plaatselijke regels (in de legenda stond `gap: 0`) konden hem zo niet meer wegnemen. Overal 10 px, nagemeten op alle plekken in de pagina en de vergroter (Olaf 10-12-2026).
+- De knop *Filters* boven de objectenlijst stak rechts uit de kolom; hij staat nu gelijk met de icoontjes van de rijen (Olaf 10-12-2026).
+
 ## [0.65.0] - 2026-12-10
 
 ### Gewijzigd

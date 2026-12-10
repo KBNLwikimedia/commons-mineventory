@@ -161,8 +161,9 @@ export function forgetFileInBrowser(mid, storage = window.localStorage) {
   }
 }
 
-// Not described yet: no description by the AI and no caption of your own (label and filter in the list).
-export const isUndescribed = (obj) => !obj.beschrijving && !obj.bijschrift?.tekst;
+// Not described yet: no description by the AI (label and filter in the list). A caption of your own does
+// not count: the same rule as "Beschrijf deze afbeelding" and the bulk actions (wish Olaf 10-12-2026).
+export const isUndescribed = (obj) => !obj.beschrijving;
 // No transparent PNG yet: no shape (a drawn rectangle, a region from Commons, a removed shape).
 export const hasNoPng = (obj) => !obj.masker;
 

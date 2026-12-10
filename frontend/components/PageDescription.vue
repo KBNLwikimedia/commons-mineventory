@@ -18,7 +18,7 @@
       <!-- A description from before the four lengths has only one: the slider stays on it (wish Olaf 1-12-2026). -->
       <description-length v-model="descLevel" :disabled="busy || Boolean(editing) || oneLength" />
       <div ref="againButtons" class="cc-termen-knoppen">
-        <cdx-button action="progressive" weight="normal" size="small" :disabled="busy" v-tooltip="`${t('panel.part_again_help_beschrijving')} ${t('panel.parts_help')}`" @click="emit('again', descLevel)">
+        <cdx-button action="progressive" weight="normal" size="small" :disabled="busy" @click="emit('again', descLevel)">
           {{ t(hasDescription ? "panel.part_again_beschrijving" : "panel.part_ask_beschrijving") }}
         </cdx-button>
         <cdx-button v-if="hasDescription" action="destructive" weight="normal" size="small" :disabled="busy" @click="emit('forget')">

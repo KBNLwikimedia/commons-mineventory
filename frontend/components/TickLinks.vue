@@ -15,10 +15,9 @@
       :disabled="disabled"
       :class="boxClass"
       inline
-      v-tooltip="allTicked ? titles.none || t('tick.none_help') : titles.all || t('tick.all_help')"
       @update:model-value="(on) => emit(on ? 'all' : 'none')"
     >{{ count === null ? t("tick.all") : t("tick.all_n", { n: count }) }}</cdx-checkbox>
-    <button type="button" class="cc-link" :disabled="disabled" v-tooltip="titles.invert || t('tick.invert_help')" @click="emit('invert')">{{ t("tick.invert") }}</button>
+    <button type="button" class="cc-link" :disabled="disabled" @click="emit('invert')">{{ t("tick.invert") }}</button>
     <span v-if="showChecked && checked !== null" class="cc-vinkregel-telling">{{ t("tick.checked_n", { n: checked }) }}</span>
   </component>
 </template>
@@ -33,8 +32,6 @@ const props = defineProps({
   // How many tick boxes (null: not given; then always shown) and how many of them are ticked.
   count: { type: Number, default: null },
   checked: { type: Number, default: null },
-  // Tooltips ({all, none, invert}) when the place says more than the general ones.
-  titles: { type: Object, default: () => ({}) },
   // Off while busy.
   disabled: { type: Boolean, default: false },
   // "3 ticked" on the right.

@@ -23,7 +23,7 @@
         <cdx-button action="progressive" size="small" :disabled="disabled" @click="emit('use', current)">{{ t("describe.history_use") }}</cdx-button>
         <!-- This one version: the bin with its words, beside Use (wish Olaf 2-12-2026); for a version that always
              stays (the text of the AI, wish Olaf 6-12-2026) it is disabled, not hidden, and says why. -->
-        <cdx-button action="destructive" weight="quiet" size="small" :disabled="disabled || Boolean(keptText)" v-tooltip="keptText || t('describe.history_delete')" @click="emit('delete', current)">
+        <cdx-button action="destructive" weight="quiet" size="small" :disabled="disabled || Boolean(keptText)" @click="emit('delete', current)">
           <cdx-icon :icon="cdxIconTrash" size="small" /> {{ t("version.delete_one") }}
         </cdx-button>
       </span>

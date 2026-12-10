@@ -92,7 +92,6 @@
               :checked="!excludedItems.includes(item.q)"
               :disabled="busy"
               :aria-label="t('panel.term_include', { term: item.label })"
-              v-tooltip="t('panel.term_include', { term: item.label })"
               @change="toggleItem(item.q)"
             />
             <!-- Read only (wish Olaf, 11-11-2026): no pencil; another word goes under Search. -->
@@ -225,7 +224,7 @@
         <div class="cc-termen-bron">
           <!-- Always side by side, under the slider: ask anew, and remove all. -->
           <div class="cc-termen-knoppen">
-          <cdx-button action="progressive" weight="normal" size="small" :disabled="busy" v-tooltip="`${t('panel.part_again_help_zoektermen')} ${t('panel.parts_help')}`" @click="act('zoektermen', 'inventory', { deel: 'zoektermen', detailniveau: detail })">
+          <cdx-button action="progressive" weight="normal" size="small" :disabled="busy" @click="act('zoektermen', 'inventory', { deel: 'zoektermen', detailniveau: detail })">
             {{ t(inventory.zoektermen?.length ? "panel.part_again_zoektermen" : "panel.part_ask_zoektermen") }}
           </cdx-button>
           <cdx-button v-if="inventory.zoektermen?.length" action="destructive" weight="normal" size="small" :disabled="busy" @click="act('zoektermen', 'forget-inventory', { deel: 'zoektermen' })">
@@ -257,6 +256,8 @@
           <p v-if="newTerms.length" class="cc-uitleg cc-termen-uitleg">
             {{ t("panel.terms_help") }} {{ t("panel.terms_colours") }} {{ t("panel.terms_choose") }}
           </p>
+          <!-- The box for all above the tick boxes it sets, as under "Uit Commons" (wish Olaf 10-12-2026). -->
+          <tick-links v-if="newTerms.length" class="cc-termen-alles" :count="newTerms.length" :checked="includedTerms.length" :disabled="busy" @all="setExcluded([])" @none="setExcluded(newTerms.map((term) => term.en))" @invert="invertTerms(newTerms.map((term) => term.en))" />
           <div v-if="newTerms.length" class="cc-knoppen">
             <!-- Each term: a tick (does it go along with "Detect all"?) and the term itself (detect only this one). -->
             <span v-for="term in newTerms" :key="term.en" class="cc-term" :class="{ 'cc-term-uit': excluded.includes(term.en), ...resultClass(termHits(term), term.en) }">
@@ -266,7 +267,6 @@
                 :checked="!excluded.includes(term.en)"
                 :disabled="busy"
                 :aria-label="t('panel.term_include', { term: termLabel(term) })"
-                v-tooltip="t('panel.term_include', { term: termLabel(term) })"
                 @change="toggleTerm(term.en)"
               />
               <!-- The AI's term as it is: no pencil (wish Olaf, 12-11-2026). Wrong? Remove the object
@@ -295,7 +295,6 @@
               {{ t(termsLabel, { n: includedTerms.length }) }}
 
             </cdx-button>
-            <tick-links class="cc-termen-alles" :count="newTerms.length" :checked="includedTerms.length" :disabled="busy" @all="setExcluded([])" @none="setExcluded(newTerms.map((term) => term.en))" @invert="invertTerms(newTerms.map((term) => term.en))" />
             </div>
           </div>
           <!-- Not right, or something else: the places for that (wish Olaf). -->

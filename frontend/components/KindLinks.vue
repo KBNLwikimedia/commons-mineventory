@@ -8,7 +8,7 @@
     {{ t("bulk.per_kind") }}
     <template v-for="(item, i) in items" :key="item.term">
       <template v-if="i"> · </template>
-      <button type="button" class="cc-link" :class="{ 'cc-link-weg': remove }" :disabled="disabled" v-tooltip="help" @click="emit('pick', item.term)">
+      <button type="button" class="cc-link" :class="{ 'cc-link-weg': remove }" :disabled="disabled" @click="emit('pick', item.term)">
         {{ t("panel.group_all", { term: item.name, n: item.n }) }}
       </button>
     </template>

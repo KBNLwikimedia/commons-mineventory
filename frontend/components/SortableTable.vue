@@ -8,7 +8,7 @@
     <thead>
       <tr>
         <th v-for="column in columns" :key="column.key" :class="{ getal: column.numeric }" :aria-sort="ariaSort(column)">
-          <button v-if="column.value" type="button" class="cc-sorteer" v-tooltip="t('table.sort_by', { column: column.label })" @click="sortBy(column)">
+          <button v-if="column.value" type="button" class="cc-sorteer" @click="sortBy(column)">
             {{ column.label }}<span class="cc-sorteer-pijl" aria-hidden="true">{{ arrow(column) }}</span>
           </button>
           <template v-else>{{ column.label }}</template>

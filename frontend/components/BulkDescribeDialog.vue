@@ -56,7 +56,7 @@
                 <strong>{{ t("bulkdescribe.all_objects", { n: objects.length }) }}</strong>
               </button>
               <!-- Back to the starting values for every object (wish Olaf). -->
-              <back-to-default class="cc-bulk-standaard" :disabled="allDefault" v-tooltip="t('bulkdescribe.reset_help')" @click="resetDefaults">{{ t("bulkdescribe.reset") }}</back-to-default>
+              <back-to-default class="cc-bulk-standaard" :disabled="allDefault" @click="resetDefaults">{{ t("bulkdescribe.reset") }}</back-to-default>
             </td>
           </tr>
           <tr v-for="(obj, i) in objects" :key="i" :class="{ 'cc-gekozen': i === current, 'cc-bulk-uit': !included[i] }">

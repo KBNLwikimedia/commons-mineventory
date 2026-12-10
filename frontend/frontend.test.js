@@ -18,6 +18,7 @@ import { ApiError, errorText, objectPath, query, request } from "./api.js";
 import { readConfig } from "./config.js";
 import { createI18n, money, translate } from "./i18n.js";
 import { appUrl, hasNoPng, isUndescribed, itemVia, objectName, readStart } from "./state.js";
+import { SHOW_AFTER_MS } from "./tooltip.js";
 import { nextZoomStep, normaliseRect, PageViewer, ZOOM_STEPS } from "./viewer/viewer.js";
 import ObjectList from "./components/ObjectList.vue";
 import TickLinks from "./components/TickLinks.vue";
@@ -1162,11 +1163,10 @@ describe("tick boxes", () => {
 
   it("ticks all, none or inverts with one box: half when some are ticked", async () => {
     const options = { global: { provide: { t: (key) => key } } };
-    const some = mount(TickLinks, { props: { count: 3, checked: 1, showChecked: true, titles: { invert: "help" } }, ...options });
+    const some = mount(TickLinks, { props: { count: 3, checked: 1, showChecked: true }, ...options });
     const box = some.get('input[type="checkbox"]');
     expect(box.element.indeterminate).toBe(true);
     expect(some.text()).toContain("tick.checked_n");
-    expect(tooltipText(some.get("button.cc-link"))).toBe("help");
     await box.setValue(true);
     await some.get("button.cc-link").trigger("click");
     expect(some.emitted("all")).toHaveLength(1);
@@ -1806,7 +1806,11 @@ it("hides the tooltip when the element is used, until the pointer leaves (toolti
   const wrapper = mount(Box, { attachTo: document.body });
   const el = wrapper.find(".schuif").element;
   const shown = () => el.tooltip.isVisible();
+  vi.useFakeTimers();
+  // Not at once under the mouse (Olaf 10-12-2026): only after resting on it for a moment.
   el.dispatchEvent(new Event("mouseenter"));
+  expect(shown()).toBe(false);
+  vi.advanceTimersByTime(SHOW_AFTER_MS);
   expect(shown()).toBe(true);
   wrapper.find("input").element.dispatchEvent(new Event("input", { bubbles: true }));
   expect(shown()).toBe(false);
@@ -1817,7 +1821,17 @@ it("hides the tooltip when the element is used, until the pointer leaves (toolti
   // After leaving, hovering shows it again.
   el.dispatchEvent(new Event("mouseleave"));
   el.dispatchEvent(new Event("mouseenter"));
+  vi.advanceTimersByTime(SHOW_AFTER_MS);
   expect(shown()).toBe(true);
+  // Passing over it quickly shows nothing.
+  el.dispatchEvent(new Event("mouseleave"));
+  vi.advanceTimersByTime(300);
+  el.dispatchEvent(new Event("mouseenter"));
+  vi.advanceTimersByTime(SHOW_AFTER_MS / 2);
+  el.dispatchEvent(new Event("mouseleave"));
+  vi.advanceTimersByTime(SHOW_AFTER_MS);
+  expect(shown()).toBe(false);
+  vi.useRealTimers();
   wrapper.unmount();
 });
 
@@ -2060,7 +2074,7 @@ describe("categories on Commons in the same search (wish Olaf 8-12-2026)", () =>
 
 it("state.js: what the list filters and labels call not described and without a PNG", () => {
   expect(isUndescribed({})).toBe(true);
-  expect(isUndescribed({ bijschrift: { tekst: "pijp" } })).toBe(false);
+  expect(isUndescribed({ bijschrift: { tekst: "pijp" } })).toBe(true); // a caption is no AI description
   expect(isUndescribed({ beschrijving: { beschrijving: "Een pijp." } })).toBe(false);
   expect(hasNoPng({ masker: null })).toBe(true);
   expect(hasNoPng({ masker: { breedte: 10, hoogte: 10 } })).toBe(false);

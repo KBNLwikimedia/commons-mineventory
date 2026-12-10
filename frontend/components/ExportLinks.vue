@@ -6,7 +6,7 @@
   <p class="cc-exporteren">
     <span>{{ filtered ? t("export.label_shown", { n }) : t("export.label") }}</span>
     <template v-for="(format, i) in FORMATS" :key="format">
-      <a :href="exportUrl(url, params, format)" download v-tooltip="t('export.help')">{{ t(`export.format_${format}`) }}</a><span v-if="i < FORMATS.length - 1" class="cc-punt" aria-hidden="true"> · </span>
+      <a :href="exportUrl(url, params, format)" download>{{ t(`export.format_${format}`) }}</a><span v-if="i < FORMATS.length - 1" class="cc-punt" aria-hidden="true"> · </span>
     </template>
   </p>
 </template>

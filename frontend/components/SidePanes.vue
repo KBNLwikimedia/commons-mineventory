@@ -22,7 +22,7 @@
       <div class="cc-uitsnede-kopblok">
       <h5 class="cc-uitsnede-kop">
         {{ sideTitle }}
-        <cdx-button action="progressive" weight="quiet" size="small" class="cc-context-dicht-knop" v-tooltip="t('layout.column_close', { name: sideName })" @click="setClosed(true)">
+        <cdx-button action="progressive" weight="quiet" size="small" class="cc-context-dicht-knop" @click="setClosed(true)">
           {{ t("magnifier.context_close") }} <cdx-icon :icon="cdxIconNext" size="small" />
         </cdx-button>
       </h5>

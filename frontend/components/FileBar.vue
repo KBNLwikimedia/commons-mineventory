@@ -44,11 +44,11 @@
                quiet Codex buttons. -->
           <nav class="cc-bestand-hulpmiddelen" :aria-label="t('file.tools')">
             <span v-if="cropTool" class="cc-bestand-hulpmiddel">
-              <a :href="cropTool" target="_blank" rel="noopener" v-tooltip="t('file.croptool_help')" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconCut" size="small" />{{ t("file.croptool") }}</a>
+              <a :href="cropTool" target="_blank" rel="noopener" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconCut" size="small" />{{ t("file.croptool") }}</a>
               <info-dialog :title="t('file.croptool')" :paragraphs="[1, 2, 3].map((n) => t(`file.info_croptool_${n}`))" />
             </span>
-            <a :href="usageLink" target="_blank" rel="noopener" v-tooltip="t('file.usage_help')" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconGlobe" size="small" />{{ t("file.usage") }}</a>
-            <a :href="historyLink" target="_blank" rel="noopener" v-tooltip="plainText(t('file.history_help'))" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconHistory" size="small" />{{ t("file.history") }}</a>
+            <a :href="usageLink" target="_blank" rel="noopener" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconGlobe" size="small" />{{ t("file.usage") }}</a>
+            <a :href="historyLink" target="_blank" rel="noopener" :class="FAKE_BUTTON"><cdx-icon :icon="cdxIconHistory" size="small" />{{ t("file.history") }}</a>
           </nav>
         </div>
         <!-- One grey line with the ids: the M-id to the file's structured data on Commons, the work on
