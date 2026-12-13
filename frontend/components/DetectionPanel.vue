@@ -434,9 +434,6 @@ import NoticeList from "./NoticeList.vue";
 // Read once when the app starts (module scope), so a panel built again still knows it.
 const SUGGESTIONS_FOR = START_SUGGESTIONS;
 const props = defineProps({
-  // What asking Muse Spark about the whole image costs for this file (from the page's plan; the
-  // cheaper Contributor model for public-domain files). null: not known yet, the general price.
-  pageUsd: { type: Number, default: null },
   // Busy with something in the objects column (describe, group): its note shows there, not here.
   busyElsewhere: { type: Boolean, default: false },
   file: { type: Object, required: true },

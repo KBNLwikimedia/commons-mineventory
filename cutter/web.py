@@ -132,15 +132,11 @@ def _muse_info():
     config = current_app.config
     effort = beschrijving.effort_of(config)
     model = config["BEELDMODEL"]
-    cheap = config["BEELDMODEL_RECHTENVRIJ"]
     return {
         "model": model,
-        "rechtenvrij_model": cheap,
-        "contributor": config["BEELDMODEL_CONTRIBUTOR"],
         "redeneren": effort,
         "beschrijving_usd": beschrijving.estimate(model, effort),
         "pagina_usd": beschrijving.estimate(model, effort, beschrijving.ESTIMATE_PAGE_INPUT),
-        "beschrijving_rechtenvrij_usd": beschrijving.estimate(cheap, effort),
     }
 
 

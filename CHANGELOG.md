@@ -5,6 +5,15 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en het 
 
 ## [Unreleased]
 
+## [0.66.1] - 2026-12-13
+
+### Verwijderd
+- De **Contributor-variant van Muse Spark** (opdracht Olaf 13-12-2026): Meta haalt `muse-spark-1.3-contributor` op 16 december 2026 uit de Model API. Elke beschrijving, elk paginaoverzicht en elke vraag om zoektermen gaat nu naar `muse-spark-1.3`, ook bij het publiek domein. Dat kost per beschrijving ongeveer een dollarcent in plaats van een twintigste cent; de bevestigingsvensters tonen het nieuwe bedrag. Meta gebruikt de invoer van dit model niet om te trainen.
+- De instellingen `BEELDMODEL_RECHTENVRIJ` en `BEELDMODEL_CONTRIBUTOR` (staan ze nog in `.env`, dan doen ze niets; een Contributor-model in `BEELDMODEL` wordt de standaardversie), `model: "contributor"` in de API (nu een 400), de foutcode `contributor_not_allowed` en de velden `rechtenvrij`, `labels` en `kosten_standaard_usd` in het plan van een beschrijving.
+
+### Gewijzigd
+- Oude beschrijvingen en het verbruikslog blijven kloppen: ze noemen het Contributor-model waarmee ze gemaakt zijn, en de uitleg zegt dat het niet meer bestaat. Eerdere antwoorden blijven gratis te kiezen.
+
 ## [0.66.0] - 2026-12-10
 
 ### Toegevoegd

@@ -854,7 +854,7 @@ def description_plan(mid, n, object_id):
 @api.post("/bestand/<mid>/pagina/<int:n>/objecten/<object_id>/beschrijving")
 def describe_object(mid, n, object_id):
     """"Wat staat hierop?" (paid in live mode, cached). Body: {"model": "auto" |
-    "standaard" | "contributor", "opnieuw": false, "aanwijzing": "…", "marge": 0.25,
+    "standaard", "opnieuw": false, "aanwijzing": "…", "marge": 0.25,
     "alleen_groep": true, "beschrijvingsniveau": "kort|normaal|caption|uitgebreid"}; the optional hint is an extra instruction for the model ("only the
     boy"), the margin the share of the box shown around it (0-1); for a group, "alleen_groep":
     false leaves out the instruction to look at its members only."""

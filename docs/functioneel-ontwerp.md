@@ -197,17 +197,11 @@ Ongewijzigd ten opzichte van de Delpher Uitsnijder (`docs/meta-sam-api.md`):
   - **Hele beschrijving wissen** zegt wat er samen weggaat (soort, onderwerp, beschrijving, met hun waarden).
 - **Herkenbaar als AI** (gebouwd, 0.8.0): bij soort, onderwerp, beschrijving, het paginaoverzicht en *Bron: AI-beelddetectie* staat een AI-merkje. Een klik opent een venster dat uitlegt wat het model deed (met een link naar het model en, bij de detectie, de score van het object), wat er mis kan gaan en wat de gebruiker moet controleren. De waarschuwing dat een taalmodel zich kan vergissen staat in het blok *Model, kosten en kwaliteit*.
 
-### 6.3 Contributor of Standard
+### 6.3 Eén model: de standaardversie
 
-De regel uit de Delpher Uitsnijder ("Contributor alleen als alles klopt") wordt:
+Elke afbeelding gaat naar `muse-spark-1.3`, de standaardversie (`BEELDMODEL`). Meta gebruikt de invoer daarvan niet om te trainen. De keuze hangt dus niet meer af van de rechten van het bestand.
 
-1. P6216 van het origineel is **publiek domein** (`Q19652`) én de licentie is een PD-sjabloon (geen CC). Bij CC-licenties zou Meta het werk mogen gebruiken om te trainen zonder de voorwaarden (naamsvermelding, gelijk delen) na te komen; dat doen we niet.
-2. Geen labels **Merk**, **Persoonlijkheidsrechten** of **Origineel ter discussie**.
-3. `BEELDMODEL_CONTRIBUTOR=aan` (standaard `aan`, zie onder).
-
-Anders: Standard.
-
-Besloten door Olaf (3-11-2026): **Contributor aan voor publiek domein**, ook voor bestanden van anderen. `BEELDMODEL_CONTRIBUTOR` staat daarom standaard op `aan`. Voorwaarden 1 en 2 blijven gelden: bij twijfel gaat het naar Standard. Per aanroep wordt vastgelegd welk model is gebruikt en waarom, zoals in de Delpher Uitsnijder. De reden staat er als Nederlandse tekst (voor logs en verbruik) en als code (`reden_code`: `publiek_domein`, `contributor_uit`, `rechtenlabel`, `niet_vrij`, `standaard_gekozen`) die de interface in gewone woorden toont, met een link naar Meta's uitleg van de Contributor-modus.
+Vervallen op 13-12-2026 (opdracht Olaf): tot dan gingen bestanden in het publiek domein zonder rechtenlabels naar de goedkopere Contributor-variant, waarbij Meta de invoer mocht gebruiken om te trainen (besluit Olaf 3-11-2026). Meta haalt `muse-spark-1.2-contributor` en `muse-spark-1.3-contributor` op 16-12-2026 om 8.00 uur (Pacific Time) uit de Model API; daarna mislukt elke aanroep. `BEELDMODEL_RECHTENVRIJ` en `BEELDMODEL_CONTRIBUTOR` doen niets meer, en een Contributor-model in `BEELDMODEL` wordt de standaardversie. Oude beschrijvingen houden hun model en hun reden (`model_reden_code`: `publiek_domein`, `contributor_uit`, `rechtenlabel`, `niet_vrij`, `standaard_gekozen`; nieuwe hebben `standaard`), en oude antwoorden blijven gratis te kiezen als eerdere beschrijving (`RETIRED_MODELS`).
 
 ### 6.4 Kosten en limieten
 
@@ -219,8 +213,8 @@ Op basis van de metingen in de Delpher Uitsnijder:
 | Aanwijzen (puntprompt), ook met een AI-hint | 1 SAM | $0,0025 (met een hint die al gezocht is: gratis) |
 | Tekenen met een AI-hint | 1 SAM | $0,0025 (zonder hint gratis) |
 | Alles detecteren | 8 SAM | $0,02 |
-| Wat staat hierop? (`low`) | 1 Muse | $0,005 (Standard), $0,0003 (Contributor) |
-| Wat staat op deze pagina? (`low`) | 1 Muse | $0,007 |
+| Wat staat hierop? (`low`) | 1 Muse | $0,007 (met `medium`, de standaard: $0,01) |
+| Wat staat op deze pagina? (`low`) | 1 Muse | $0,008 (met `medium`: $0,011) |
 | AI-suggesties en dan Alle objecten lokaliseren | 1 Muse + n SAM | ±$0,03 |
 | Een typische sessie: één bestand, Alles detecteren, tien beschrijvingen | 8 SAM + 10 Muse | ±$0,07 |
 
@@ -228,7 +222,7 @@ Limieten:
 
 - **Daglimiet per gebruiker** (`DAGLIMIET_PER_GEBRUIKER`, 100 aanroepen, besloten 3-11-2026) en een **algemene daglimiet** van **500 aanroepen** (`DAGLIMIET_AANROEPEN=500`) plus een **dagbudget van $2** (`DAGBUDGET_USD=2`), beide besloten door Olaf op 3-11-2026. Boven een limiet: 429 met de resterende tijd.
 - In live-modus vraagt de app vóór elke betaalde actie om bevestiging, met het bedrag (zoals nu).
-- Meta: 3000 verzoeken per minuut voor SAM; Contributor heeft lagere limieten.
+- Meta: 3000 verzoeken per minuut voor SAM en voor `muse-spark-1.3`.
 
 Wie betaalde aanroepen mag doen: zie 8.3 (een toegangslijst). De limieten zijn aan te passen in het beheerpaneel (8.4). Op Toolforge komt daar een starttegoed van ongeveer $0,25 per ingelogde gebruiker bij, en daarna een eigen Meta-sleutel (8.6, voorstel).
 
@@ -485,14 +479,14 @@ Eis van Olaf (3-11-2026): Olaf is nu de enige beheerder, maar wil andere beheerd
 - **Aanvragen**: aanvragen voor toegang, met naam, datum en een korte reden van de aanvrager; goedkeuren of afwijzen.
 - **Limieten en kosten**: daglimiet per gebruiker, algemene daglimiet, dagbudget in dollars.
 - **Noodknoppen**: betaalde aanroepen pauzeren (alle SAM- en Muse-aanroepen uit, voor iedereen) en uploaden naar Commons pauzeren.
-- **Modellen**: Contributor aan of uit; redeneerinspanning (`low` enzovoort).
+- **Modellen**: redeneerinspanning (`low` enzovoort).
 - **Bewaartermijnen**: originelen, uitsneden, cache (12.1).
 - **Overzicht**: verbruik vandaag en deze maand, per gebruiker; ruimte op schijf.
 - **Logboek** van alle wijzigingen in het paneel: wie, wat, wanneer, oude en nieuwe waarde.
 
 **Wat niet in het paneel kan:** geheimen. `MODEL_API_KEY`, `OAUTH_CLIENT_SECRET` en `FLASK_SECRET_KEY` blijven omgevingsvariabelen op Toolforge (`toolforge envvars`), en zijn ook voor beheerders niet te zien of te wijzigen in de app.
 
-**Opslag:** de instellingen, lijsten, aanvragen en het logboek staan in een kleine database: lokaal SQLite, op Toolforge ToolsDB (MariaDB), achter één opslaglaag in de code. SQLite op de gedeelde NFS-schijf van Toolforge is af te raden vanwege de bestandsvergrendeling; bij de bouw verifiëren. De omgevingsvariabelen uit 6.4 en 12.1 (`DAGLIMIET_*`, `DAGBUDGET_USD`, `BEWAAR_*`, `BEELDMODEL_CONTRIBUTOR`) zijn alleen nog de **beginwaarden**; zodra een beheerder iets in het paneel wijzigt, geldt de waarde uit de database.
+**Opslag:** de instellingen, lijsten, aanvragen en het logboek staan in een kleine database: lokaal SQLite, op Toolforge ToolsDB (MariaDB), achter één opslaglaag in de code. SQLite op de gedeelde NFS-schijf van Toolforge is af te raden vanwege de bestandsvergrendeling; bij de bouw verifiëren. De omgevingsvariabelen uit 6.4 en 12.1 (`DAGLIMIET_*`, `DAGBUDGET_USD`, `BEWAAR_*`) zijn alleen nog de **beginwaarden**; zodra een beheerder iets in het paneel wijzigt, geldt de waarde uit de database.
 
 **Beveiliging:** elke wijziging is een POST, PATCH of DELETE met een CSRF-token; alleen voor beheerders (anders 403); het paneel en de API eronder staan niet in de sitemap en hebben `noindex`.
 
@@ -558,7 +552,6 @@ Dit is iets anders dan de *eigen API-sleutel per gebruiker voor scripts* (11, fa
   3. Anders, zolang er tegoed is: de sleutel van de KB, één aanroep van het tegoed af.
   4. Anders: de knoppen met kosten zijn uitgeschakeld (niet verborgen, 10.4), met de uitleg *"Je tegoed is op. Voer je eigen sleutel in om verder te gaan."* en een link naar *Mijn account*.
 - **Welke sleutel betaalt** staat bij de bevestiging vóór elke betaalde actie: *"Kost 8 aanroepen, van je tegoed (72 van 100 over)"* of *"Kost ongeveer $0,02, op je eigen sleutel"*.
-- **Contributor of Standard** (6.3): dezelfde regels, ook met een eigen sleutel. Op *Mijn account* kan de gebruiker Contributor voor zijn eigen sleutel uitzetten, want het gaat dan om zijn eigen afspraak met Meta.
 - **Verbruik**: elke aanroep in het verbruikslog krijgt `betaald_door`: `kb` (toegangslijst of tegoed) of `eigen_sleutel`, nooit de sleutel zelf. Aanroepen met een eigen sleutel tellen niet mee voor het dagbudget van de KB. *Mijn account* toont je eigen verbruik per dag.
 
 #### 8.6.4 De sleutel beschermen
@@ -581,7 +574,7 @@ De sleutel is van de gebruiker en kost hem geld. Hij mag dus nooit uitlekken:
 | GET | `/api/v1/account` | Ingelogd: tegoed (aanroepen over, van het starttegoed), toegangslijst ja/nee, eigen sleutel (alleen of hij er is, de laatste vier tekens, gecontroleerd), eigen daglimiet, verbruik vandaag |
 | PUT | `/api/v1/account/meta-sleutel` | Een eigen sleutel opslaan of vervangen (`{"sleutel": "…", "onthouden": true}`). Controleert hem. 200 met dezelfde samenvatting als de GET, zonder de sleutel |
 | DELETE | `/api/v1/account/meta-sleutel` | De eigen sleutel verwijderen |
-| PATCH | `/api/v1/account` | Eigen daglimiet; Contributor uit voor de eigen sleutel |
+| PATCH | `/api/v1/account` | Eigen daglimiet |
 | PATCH | `/api/v1/beheer/toegang/{gebruiker}` | Uitgebreid: tegoed bijboeken of op nul zetten; een eigen sleutel verwijderen (alleen beheerders) |
 
 `/api/v1/status` noemt het tegoed of *eigen sleutel*, zodat de header het kan tonen. Een fout van Meta door een verkeerde of lege sleutel geeft een eigen code (`own_key_invalid`, `credit_exhausted`), met een vertaling in nl.json en en.json.
@@ -1116,7 +1109,7 @@ commons-mineventory/
 | Interface | Meteen tweetalig, Nederlands en Engels | 3 |
 | Categorie als invoer | Fase 2 | 5.1, 13 |
 | PDF en DjVu | De gerenderde pagina van Commons volstaat | 5.4 |
-| Contributor-model | Aan voor publiek domein, ook bij bestanden van anderen | 6.3 |
+| Contributor-model | Vervallen op 13-12-2026; alles met de standaardversie | 6.3 |
 | Volgcategorie en projectpagina | Beide; Olaf maakt ze aan | 9.3 |
 | Verbruikslog | Gebruikersnamen leesbaar, alleen zichtbaar voor de toegangslijst en beheerders | 8.3 |
 | Logo | Eigen icoon | 10.3 |

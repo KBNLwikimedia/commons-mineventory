@@ -95,7 +95,6 @@
           :busy="busy"
           :busy-elsewhere="Boolean(busyAt)"
           :inventory="inventory"
-          :page-usd="prices?.page ?? null"
           :objects="objects"
           :trash-terms="trashTerms"
           :last-result="lastResult"
@@ -804,7 +803,6 @@ async function goToPage(asked) {
       .then((plan) => {
         if (asked !== `${file.value?.mid}/${pageN.value}`) return; // not for a page left meanwhile
         inventory.value = plan.inventaris;
-        setPrices(plan);
       })
       .catch(() => {});
     if (start.object) {
@@ -1101,7 +1099,6 @@ async function askInventory(again = false, part = null, detail = undefined, desc
   askingInventory = true;
   try {
     const plan = await get(`${base}/inventaris`);
-    setPrices(plan);
     // The description or the search terms asked anew (there are some already): a window of its
     // own, where the prompt can be changed too (wish Olaf 13-11-2026). The first time goes with
     // the app's prompt.
@@ -1452,16 +1449,6 @@ async function mergeDuplicates(scope = "alle") {
 const toDescribe = computed(() => objects.value.filter((o) => o.status === "geselecteerd" && !o.beschrijving).length);
 // Everything visible without a description: "Describe all".
 const toDescribeAll = computed(() => visibleObjects.value.filter((o) => !o.beschrijving).length);
-// What Muse Spark costs for THIS file (bug found by Olaf 13-11-2026): a public-domain file without
-// rights labels goes to the cheaper Contributor model, so the general prices in the settings (the
-// standard model) were too high. Taken from the page's plan (GET …/inventaris, free): the price of
-// the whole image as the server estimates it, and per object the price of the model it chose.
-const prices = ref(null);
-function setPrices(plan) {
-  const cheap = plan?.model && plan.model === props.config.muse.rechtenvrij_model;
-  prices.value = plan ? { page: plan.kosten_schatting_usd, object: cheap ? props.config.muse.beschrijving_rechtenvrij_usd : props.config.muse.beschrijving_usd } : null;
-}
-const objectUsd = computed(() => prices.value?.object ?? props.config.muse.beschrijving_usd);
 // The line under the describe button: what it will do with the ticked objects.
 const describeNote = computed(() => {
   const selected = selectedCount.value;
@@ -1507,7 +1494,7 @@ async function describeAll(scope = "selectie") {
     objects: chosen.map((o) => ({ ...shownObject(o), ownPrompt: Boolean(o.prompt_eigen) })),
     paths: chosen.map((o) => objectPath(file.value.mid, pageN.value, o.id)),
     action,
-    unitUsd: objectUsd.value,
+    unitUsd: props.config.muse.beschrijving_usd,
     paid: Boolean(props.config.betaald),
     language: props.config.taal,
   });

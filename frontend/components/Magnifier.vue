@@ -1318,19 +1318,17 @@ function fixedValue(group, value) {
   const text = t(`${group}.${value}`);
   return text === `${group}.${value}` ? value : text;
 }
-// Why this model, in plain words. Descriptions stored before the reason had a
-// code fall back to the current choice for the file (the same rules).
+// Why this model, in plain words. Descriptions from before 13-12-2026 keep the reason of the choice
+// there was then (the cheaper Contributor version or the standard one).
 const modelReason = computed(() => {
   const d = description.value;
-  const code = d ? d.model_reden_code || plan.value?.reden_code : plan.value?.reden_code;
-  if (!code) return d?.model_reden || plan.value?.reden || "";
+  const code = d ? d.model_reden_code : plan.value?.reden_code;
+  if (!code) return d ? d.model_reden || "" : plan.value?.reden || "";
   const labels = (d?.model_reden_labels || plan.value?.labels || []).map((label) => t(`rights.${label}`)).join(", ");
   return t(`describe.reason_${code}`, { labels });
 });
-// "Contributor" links to Meta's explanation of that mode (cheaper; Meta may train on the input).
 const META_PRICING = "https://dev.meta.ai/docs/pricing-rate-limits";
 const reasonLinks = {
-  contributor: { href: `${META_PRICING}#contributor-mode`, label: t("describe.contributor_link") },
   // "the standard version" links to Meta's prices and terms as well (wish Olaf 2-12-2026).
   standard: { href: META_PRICING, label: t("describe.standard_link") },
 };

@@ -11,10 +11,9 @@ in Dutch and English, with at most three search terms for depicts
 (`wikidata_suggesties`); the app looks those up on Wikidata for free and the
 user chooses the item. The model never makes up Q-ids.
 
-Model choice (6.3): the cheap Contributor variant (Meta may train on the
-input) only for public-domain files (P6216 = Q19652 and a PD licence template,
-no CC) without the labels trademark, personality rights or original under
-discussion, and only when switched on; Standard otherwise.
+One model for every file (6.3): the standard version, for which Meta does not
+train on the input. The cheaper Contributor version went on 13-12-2026, because
+Meta removes it from the Model API on 16-12-2026.
 
 Tested only with constructed responses; no live calls without explicit
 permission from Olaf.
@@ -58,17 +57,17 @@ MAX_SIDE = 1024  # pixels of the image sent to the model
 MAX_PREVIEW_SIDE = 4000  # the larger preview in the lightbox, to read the text (never sent)
 CONTEXT_CHARS = 800  # at most this much of the Commons description in the question
 MAX_SUGGESTIONS = 10  # since 0.42.0 also what the longest description names (wish Olaf 17-11-2026)
-BLOCKING_LABELS = {"merk", "persoonlijkheidsrechten", "ter_discussie"}  # no Contributor (6.3)
 
 # USD per million tokens (input, output); docs/beeld-taalmodel.md of the Delpher Uitsnijder.
 PRICES = {
     "muse-spark-1.3": (1.25, 4.25),
-    "muse-spark-1.3-contributor": (0.10, 0.20),
     "muse-wonder-1.0": (4.00, 20.00),
 }
 # Input, output tokens per call, measured in the Delpher Uitsnijder (2-11-2026);
 # the answer is now bilingual, so the output estimates are a little higher.
 ESTIMATE_TOKENS = (1500, 2400)
+# Models no longer asked, whose saved answers can still be chosen as an earlier description (free).
+RETIRED_MODELS = ("muse-spark-1.3-contributor",)
 ESTIMATE_OUTPUT_PER_EFFORT = {"minimal": 600, "low": 1100, "medium": 1800, "high": 3000}
 # The reasoning efforts you may choose when asking a part of the page overview anew (wish Olaf
 # 13-11-2026); higher costs more, so the scale stops at "high".
@@ -1011,34 +1010,12 @@ def parse_inventory(text, max_terms=MAX_TERMS):
 # ---------------------------------------------------------------------------
 
 
-def choose_model(file, config):
-    """The model for a file, with the reason (6.3). Contributor only when it
-    is switched on, the file is public domain (P6216 and a PD template, no CC)
-    and none of the labels trademark, personality rights or under discussion
-    apply. Anything else goes to Standard.
-
-    Returns {"model", "rechtenvrij", "reden", "reden_code", "labels"}: the
-    reason as Dutch text (for logs and usage) and as a code the interface
-    translates."""
-    standard = config["BEELDMODEL"]
-    rights = file.get("rechten") or {}
-    blocking = BLOCKING_LABELS & set(rights.get("labels", []))
-    free = bool(rights.get("publiek_domein")) and not blocking
-    if free and config["BEELDMODEL_CONTRIBUTOR"]:
-        return {
-            "model": config["BEELDMODEL_RECHTENVRIJ"],
-            "rechtenvrij": True,
-            "reden": "Publiek domein: auteursrechtstatus Q19652 en een PD-sjabloon, zonder rechtenlabels.",
-            "reden_code": "publiek_domein",
-            "labels": [],
-        }
-    if free:
-        code, reason = "contributor_uit", "Publiek domein, maar de goedkope Contributor-route staat uit (BEELDMODEL_CONTRIBUTOR)."
-    elif blocking:
-        code, reason = "rechtenlabel", "Rechtenlabel op het origineel: " + ", ".join(sorted(blocking)) + "."
-    else:
-        code, reason = "niet_vrij", "Niet (zeker) publiek domein: een licentie met voorwaarden, of geen auteursrechtstatus Q19652."
-    return {"model": standard, "rechtenvrij": False, "reden": reason, "reden_code": code, "labels": sorted(blocking)}
+def choose_model(config):
+    """The model every file is described with (6.3), with the reason: as Dutch text (for logs and
+    usage) and as a code the interface translates. Descriptions from before 13-12-2026 can carry
+    the codes of the choice there was then (publiek_domein, contributor_uit, rechtenlabel,
+    niet_vrij, standaard_gekozen)."""
+    return {"model": config["BEELDMODEL"], "reden": "Standaardmodel; Meta traint niet op de invoer.", "reden_code": "standaard"}
 
 
 # ---------------------------------------------------------------------------
@@ -1542,17 +1519,10 @@ class DescriptionService:
         fixed = self.kinds.fixed_for(file.get("mid")) if self.kinds and file.get("mid") else None
         return prompt_kinds(self.kinds.own() if self.kinds else (), fixed), fixed
 
-    def _model(self, file, wanted):
-        choice = choose_model(file, self.config)
-        if wanted in (None, "", "auto"):
-            return choice
-        if wanted == "standaard":
-            return {"model": self.config["BEELDMODEL"], "rechtenvrij": choice["rechtenvrij"], "reden": "Standard gekozen.", "reden_code": "standaard_gekozen", "labels": []}
-        if wanted == "contributor":
-            if choice["model"] != self.config["BEELDMODEL_RECHTENVRIJ"]:
-                raise DetectionError(f"Contributor is voor dit bestand niet toegestaan. {choice['reden']}", status=409, code="contributor_not_allowed")
-            return choice
-        raise DetectionError("Geef model als 'auto', 'standaard' of 'contributor'.", status=400)
+    def _model(self, wanted):
+        if wanted not in (None, "", "auto", "standaard"):  # "contributor" until 13-12-2026
+            raise DetectionError("Geef model als 'auto' of 'standaard'.", status=400)
+        return choose_model(self.config)
 
     def _effort(self):
         return effort_of(self.config)
@@ -1560,19 +1530,16 @@ class DescriptionService:
     def plan(self, file, n, object_id, user=None):
         """What a description would cost, without calling anything."""
         obj = self.objects._find(file, n, object_id)
-        choice = choose_model(file, self.config)
+        choice = choose_model(self.config)
         paid = self.vision.betaald
         return {
             "beschrijving": obj.get("beschrijving"),
             "model": choice["model"],
             "reden": choice["reden"],
             "reden_code": choice["reden_code"],
-            "labels": choice["labels"],
-            "rechtenvrij": choice["rechtenvrij"],
             "betaald": paid,
             "redeneren": self._effort(),
             "kosten_schatting_usd": estimate(choice["model"], self._effort()) if paid else 0.0,
-            "kosten_standaard_usd": estimate(self.config["BEELDMODEL"], self._effort()) if paid else 0.0,
             # What a question costs per reasoning effort you may choose (AI steering, wish Olaf 17-11-2026),
             # and what search terms from the description cost (text only, no image).
             "kosten_per_redeneren": {e: (estimate(choice["model"], e) if paid else 0.0) for e in CHOSEN_EFFORTS},
@@ -1751,7 +1718,7 @@ class DescriptionService:
         `margin` the share of the box shown around it (default MARGIN); `detail` how many
         search terms (OBJECT_TERM_LEVELS); `effort` the reasoning effort (CHOSEN_EFFORTS)."""
         obj = self.objects._find(file, n, object_id)
-        choice = self._model(file, model)
+        choice = self._model(model)
         hint = clean_hint(hint)
         margin = clean_margin(margin)
         effort = self._chosen_effort(effort)
@@ -1794,8 +1761,6 @@ class DescriptionService:
                 "model": choice["model"],
                 "model_reden": choice["reden"],
                 "model_reden_code": choice["reden_code"],
-                "model_reden_labels": choice["labels"],
-                "rechtenvrij": choice["rechtenvrij"],
                 "redeneren": effort,
                 "tokens": tokens,
                 "kosten_usd": amount,
@@ -1840,7 +1805,7 @@ class DescriptionService:
         most, rule = OBJECT_TERM_LEVELS[detail]
         subject = description.get("onderwerp_en") or description.get("onderwerp") or "unknown"
         prompt = TERMS_FROM_TEXT.format(subject=subject, text=text, max_suggestions=most, terms_rule=rule)
-        choice = self._model(file, None)
+        choice = self._model(None)
         key = f"termen|{text}|{subject}|{choice['model']}|{effort}|{detail}|1"
         path = sharded(self.cache_dir, hashlib.sha1(key.encode()).hexdigest(), ".json")
         found = read_json(path, None, valid=_is_dict) if self.objects.counts_for_file(file, path) and not again else None
@@ -1916,7 +1881,7 @@ class DescriptionService:
         combination of model, hint and margin asked so far. So descriptions
         from before the history existed can be chosen again too."""
         combos = {("", MARGIN)} | self._asked_combinations()
-        models = dict.fromkeys([self.config["BEELDMODEL"], self.config["BEELDMODEL_RECHTENVRIJ"]])
+        models = dict.fromkeys([self.config["BEELDMODEL"], *RETIRED_MODELS])
         page_texts = dict.fromkeys(["", self._page_text(file, n)])
         found = []
         for model in models:
@@ -2152,7 +2117,7 @@ class DescriptionService:
         """The stored overview of a page (or None) and what a new one would
         cost. Free: never calls the model."""
         store = self.objects._load_store(file, n)
-        choice = choose_model(file, self.config)
+        choice = choose_model(self.config)
         paid = self.vision.betaald
         return {
             "inventaris": store.get("inventaris"),
@@ -2198,7 +2163,7 @@ class DescriptionService:
             description_level = (self.objects._load_store(file, n).get("inventaris") or {}).get("beschrijvingsniveau") or PAGE_DEFAULT_DESCRIPTION_LEVEL
         if description_level not in DESCRIPTION_LEVELS:
             raise DetectionError(f"Onbekend beschrijvingsniveau '{description_level}'; kies uit {', '.join(DESCRIPTION_LEVELS)}.", status=400, code="invalid_body")
-        choice = self._model(file, model)
+        choice = self._model(model)
         path = self._inventory_cache_path(file, n, choice["model"], part, detail)
         # Asking a part anew may go with a prompt of your own (wish Olaf 13-11-2026).
         own = self._own_page_prompt(file, n, part) if part in PAGE_PROMPT_KEYS else ""

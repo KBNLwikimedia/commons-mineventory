@@ -17,8 +17,6 @@ FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "muse" / "beschrijvin
 
 CONFIG = {
     "BEELDMODEL": "muse-spark-1.3",
-    "BEELDMODEL_RECHTENVRIJ": "muse-spark-1.3-contributor",
-    "BEELDMODEL_CONTRIBUTOR": True,
     "BEELDMODEL_REDENEREN": "low",
 }
 
@@ -52,10 +50,6 @@ def test_kinds_have_items_glosses_and_translations():
     assert answer["soort"] == "anders"
 
 
-def file_with(labels, public_domain):
-    return {"rechten": {"labels": labels, "publiek_domein": public_domain}}
-
-
 def test_hint_goes_into_the_prompt_and_the_cache_key():
     from cutter.beschrijving import build_prompt, clean_hint
 
@@ -82,18 +76,14 @@ def test_margin_is_clamped_and_changes_the_crop():
     assert framed.getpixel((51, 100))[0] > 180 and framed.getpixel((51, 100))[1] < 120  # the red outline
 
 
-def test_choose_model():
-    assert choose_model(file_with(["in_orde"], True), CONFIG)["model"] == "muse-spark-1.3-contributor"
-    assert choose_model(file_with(["naamsvermelding"], False), CONFIG)["model"] == "muse-spark-1.3"
-    blocked = choose_model(file_with(["persoonlijkheidsrechten"], True), CONFIG)
-    assert blocked["model"] == "muse-spark-1.3" and "persoonlijkheidsrechten" in blocked["reden"]
-    off = choose_model(file_with(["in_orde"], True), {**CONFIG, "BEELDMODEL_CONTRIBUTOR": False})
-    assert off["model"] == "muse-spark-1.3" and "staat uit" in off["reden"]
-    # A code the interface translates, with the blocking labels.
-    assert choose_model(file_with(["in_orde"], True), CONFIG)["reden_code"] == "publiek_domein"
-    assert (blocked["reden_code"], blocked["labels"]) == ("rechtenlabel", ["persoonlijkheidsrechten"])
-    assert off["reden_code"] == "contributor_uit"
-    assert choose_model(file_with(["naamsvermelding"], False), CONFIG)["reden_code"] == "niet_vrij"
+def test_one_model_for_every_file(monkeypatch):
+    """No Contributor any more (Meta removes it on 16-12-2026), also when an old .env still names it."""
+    from cutter.config import Config
+
+    assert choose_model(CONFIG) == {"model": "muse-spark-1.3", "reden": "Standaardmodel; Meta traint niet op de invoer.", "reden_code": "standaard"}
+    monkeypatch.setenv("BEELDMODEL", "muse-spark-1.3-contributor")
+    monkeypatch.setenv("BEELDMODEL_CONTRIBUTOR", "aan")
+    assert Config().BEELDMODEL == "muse-spark-1.3"
 
 
 def test_prompt_has_commons_context(book):
@@ -162,13 +152,17 @@ def test_describe_is_stored_cached_and_logged(objects, book, tmp_path):
     assert "beschrijving" not in objects._find(book, 1, region["id"])
 
 
-def test_contributor_refused_when_not_allowed(objects, client, tmp_path):
-    pdf = client.load_file("File:Heritage Album Paperwork - Polk Co SO - COMPLETE.pdf")
-    obj = objects.rectangle(pdf, 1, {"x": 0, "y": 0, "w": 100, "h": 100})["object"]
+def test_contributor_is_refused_but_its_answers_stay(objects, album, tmp_path):
+    """Asking for Contributor is an error; an answer it gave before can still be chosen (free)."""
+    obj = objects.rectangle(album, 1, {"x": 0, "y": 0, "w": 100, "h": 100})["object"]
     service = DescriptionService(DummyVision(), objects, CONFIG, tmp_path / "cache")
     with pytest.raises(DetectionError) as exc:
-        service.describe(pdf, 1, obj["id"], model="contributor")
-    assert exc.value.status == 409
+        service.describe(album, 1, obj["id"], model="contributor")
+    assert exc.value.status == 400
+    path = service._cache_path(album, 1, obj, "muse-spark-1.3-contributor")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"onderwerp": "oud", "beschrijving": "oud", "model": "muse-spark-1.3-contributor", "tijdstempel": "2026-12-01T10:00:00"}), encoding="utf-8")
+    assert [v["onderwerp"] for v in service._cached_variants(album, 1, obj)] == ["oud"]
 
 
 def test_dummy_description_and_inventory(objects, album, tmp_path):

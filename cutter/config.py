@@ -1,7 +1,7 @@
 """Configuration, read exclusively from environment variables (see .env.example).
 
 Settings an administrator may change later in the admin panel (limits,
-retention, the Contributor switch; functional design 8.4) are only the
+retention; functional design 8.4) are only the
 starting values here.
 """
 
@@ -47,11 +47,9 @@ class Config:
         self.DAGLIMIET_PER_GEBRUIKER = _env_int("DAGLIMIET_PER_GEBRUIKER", 100)
         self.DAGBUDGET_USD = _env_float("DAGBUDGET_USD", 2.0)
 
-        # Description by Muse Spark (functional design 6.2 and 6.3). Contributor
-        # only for public-domain files without rights signals, and only when on.
-        self.BEELDMODEL = _env("BEELDMODEL", "muse-spark-1.3")
-        self.BEELDMODEL_RECHTENVRIJ = _env("BEELDMODEL_RECHTENVRIJ", "muse-spark-1.3-contributor")
-        self.BEELDMODEL_CONTRIBUTOR = _env_bool("BEELDMODEL_CONTRIBUTOR", "aan")
+        # Description by Muse Spark (functional design 6.2 and 6.3). Meta removes the Contributor
+        # versions on 16-12-2026: one still set here becomes the standard version.
+        self.BEELDMODEL = _env("BEELDMODEL", "muse-spark-1.3").removesuffix("-contributor")
         # Medium by default (wish Olaf 13-11-2026): the descriptions are better, for a little more.
         self.BEELDMODEL_REDENEREN = _env("BEELDMODEL_REDENEREN", "medium")
 
